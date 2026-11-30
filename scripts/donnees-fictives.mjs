@@ -156,6 +156,32 @@ const biochimie = () => [
     },
     { interpretationA: INTERP_LONG }
   ),
+  // Gabarit dedie : hormone anti-mullerienne (page propre, tableau par age).
+  simple(
+    'AMH (Hormone anti-müllérienne)',
+    'Hormonologie',
+    '2.26',
+    '',
+    { statutInterpretation: true, methode: '' },
+    {
+      machineA: 'Minividas',
+      interpretationA: {
+        type: 'mixed',
+        content: {
+          columns: ['AGE', '2,5 PERCENTILE', 'MEDIANE', '97,5 PERCENTILE'],
+          rows: [
+            ['20 - 24 ans', '1,13', '3,94', '11,46'],
+            ['25 - 29 ans', '0,77', '3,01', '9,75'],
+            ['30 - 34 ans', '0,33', '2,74', '7,83'],
+            ['35 - 39 ans', '0,13', '1,93', '6,65'],
+            ['40 - 44 ans', '0,027', '0,85', '5,26'],
+            ['45 - 50 ans', '0,02', '0,17', '2,82'],
+          ],
+          text: 'Valeurs de référence pour la femme adulte (ng/mL)',
+        },
+      },
+    }
+  ),
 ]
 
 const hematologie = () => [
@@ -292,7 +318,12 @@ const calculs = () => [
   }),
   test('HPV (Papillomavirus) - génotypage', 'Virologie', {
     exceptions: {
-      hpv: { hpv16: 'Négative', hpv18et45: 'Positive', autresHpv: 'Négative' },
+      hpv: {
+        hpv16: 'Négative',
+        hpv18et45: 'Positive',
+        autresHpv: 'Négative',
+        indication: 'Dépistage',
+      },
     },
   }),
   test('PSA libre / PSA total', 'Marqueurs tumoraux', {

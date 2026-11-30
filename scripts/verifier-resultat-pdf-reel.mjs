@@ -125,7 +125,10 @@ const renseigne = (v) => {
 const compter = (k) => (types[k] = (types[k] || 0) + 1)
 
 for (const invoice of dossiers) {
-  const id = invoice.identifiant || invoice._id
+  const id = String(invoice.identifiant || invoice._id).replace(
+    /[^A-Za-z0-9_-]+/g,
+    '_'
+  )
   const rs = invoice.resultat || []
   const aSpermo = rs.some((r) => renseigne(r?.exceptions?.spermogramme))
   const cles = new Set()

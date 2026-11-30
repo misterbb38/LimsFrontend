@@ -30,7 +30,7 @@ const LIMITS = { left: 16.5, right: 190.6, bottom: 272.6, footer: 277 }
 // Borne = rubrique + titre + premier bloc insecable gardes ensemble (cas le
 // plus defavorable : une petite rubrique entiere reportee a la page suivante
 // plutot que de separer un titre de son tableau).
-const MAX_BLANC = 68
+const MAX_BLANC = 74
 
 export function rendre(invoice) {
   const doc = new jsPDF()
@@ -56,11 +56,12 @@ export function rendre(invoice) {
         y0: yy - fs * PT * 0.7,
         y1: yy + fs * PT * 0.2,
         s,
-        // Titre d'analyse : Courier gras 10 pt.
+        // Titre d'analyse : Times gras 11,5 pt (grille) ou 14 pt (examen
+        // redige, encadre).
         titre:
-          /courier/i.test(police.fontName) &&
+          /times/i.test(police.fontName) &&
           police.fontStyle === 'bold' &&
-          fs === 10,
+          (fs === 11.5 || fs === 14),
       })
     })
     return text0(text, x, y, options)
@@ -74,7 +75,10 @@ export function rendre(invoice) {
   return { doc, boxes, images, pages: doc.internal.getNumberOfPages() }
 }
 
-export function controler({ boxes, images, pages }, { sautVoulu }) {
+export function controler({ doc, boxes, images, pages }, { sautVoulu } = {}) {
+  // Pages terminees par un saut voulu (nouvel examen, antibiogramme sur une
+  // page a part) : le blanc en bas de ces pages est normal.
+  const sauts = new Set(doc?.__sautsVoulus || [])
   const errs = []
   const E = 0.25 // tolerance (mm)
   for (let p = 1; p <= pages; p++) {
@@ -124,7 +128,7 @@ export function controler({ boxes, images, pages }, { sautVoulu }) {
     if (p < pages) {
       const bas = Math.max(...contenu.map((b) => b.y1))
       const blanc = LIMITS.bottom - bas
-      if (blanc > MAX_BLANC && !sautVoulu)
+      if (blanc > MAX_BLANC && !sautVoulu && !sauts.has(p))
         errs.push(`p${p} grand blanc en bas de page : ${blanc.toFixed(0)} mm`)
     }
   }

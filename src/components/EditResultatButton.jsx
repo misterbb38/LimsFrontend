@@ -346,7 +346,7 @@ function EditResultatButton({ resultatId, analyseId, onResultatUpdated }) {
     mg: '',
   },
   chargeVirale: { log: '' },
-  hpv: { hpv16: '', hpv18et45: '', autresHpv: '' },
+  hpv: { hpv16: '', hpv18et45: '', autresHpv: '', indication: '' },
   widal: {
     ao: { statut: '', titre: '' },
     ah: { statut: '', titre: '' },
@@ -999,7 +999,12 @@ function EditResultatButton({ resultatId, analyseId, onResultatUpdated }) {
         }
         // HPV : garantir la structure sur les anciens resultats.
         if (!fetchedExceptions.hpv) {
-          fetchedExceptions.hpv = { hpv16: '', hpv18et45: '', autresHpv: '' }
+          fetchedExceptions.hpv = {
+            hpv16: '',
+            hpv18et45: '',
+            autresHpv: '',
+            indication: '',
+          }
         }
         // Widal : garantir la structure meme sur les anciens resultats
         // enregistres avant l'ajout de ce parametre.
@@ -2405,6 +2410,33 @@ if (data.data.exceptions) {
                   {selectedTestCategory === 'hpv' && (
                     <div className="border p-4 mt-4">
                       <h3 className="font-bold mb-2">HPV (Papillomavirus)</h3>
+                      <div className="flex flex-wrap gap-4 items-center mb-2">
+                        <span className="w-36">Indication</span>
+                        <input
+                          type="text"
+                          list="hpv-indications-edit"
+                          className="input input-bordered input-sm"
+                          placeholder="Dépistage"
+                          value={formData.exceptions.hpv?.indication || ''}
+                          onChange={(e) =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              exceptions: {
+                                ...prev.exceptions,
+                                hpv: {
+                                  ...prev.exceptions.hpv,
+                                  indication: e.target.value,
+                                },
+                              },
+                            }))
+                          }
+                        />
+                        <datalist id="hpv-indications-edit">
+                          <option value="Dépistage" />
+                          <option value="Contrôle" />
+                          <option value="Algies pelviennes" />
+                        </datalist>
+                      </div>
                       {[
                         { key: 'hpv16', label: 'HPV 16' },
                         { key: 'hpv18et45', label: 'HPV 18 et 45' },

@@ -65,6 +65,14 @@ export const clean = (v) => {
   return s === 'null' || s === 'undefined' ? '' : s
 }
 
+// Les polices standard du PDF n'ont pas les signes "superieur ou egal" et
+// "inferieur ou egal". Ils sont representes dans le texte par deux caracteres
+// de meme largeur que ">" (jamais utilises dans un compte rendu), puis
+// dessines pour de bon au moment de l'ecriture (voir ecrireSignes).
+const GE = '¬'
+const LE = '¤'
+const SIGNES = /([¬¤])/
+
 /**
  * Prepare un texte pour les polices standard du PDF (WinAnsi) :
  *  - decimales a la francaise ("2.4" -> "2,4") ;
@@ -73,8 +81,8 @@ export const clean = (v) => {
  */
 export const sanitize = (v) =>
   String(v ?? '')
-    .replace(/≥/g, '>=')
-    .replace(/≤/g, '<=')
+    .replace(/>=|≥/g, GE)
+    .replace(/<=|≤/g, LE)
     .replace(/≠/g, '<>')
     .replace(/[→➔]/g, '->')
     .replace(/μ/g, 'µ')
@@ -287,7 +295,7 @@ const unitFromRef = (reference) => {
   const num = '\\d[\\d.,]*'
   const m = r.match(
     new RegExp(
-      '^(?:[<>]=?\\s*)?' +
+      '^(?:(?:[<>]=?|[¬¤])\\s*)?' +
         num +
         '(?:\\s*(?:-|à)\\s*' +
         num +
@@ -298,7 +306,7 @@ const unitFromRef = (reference) => {
 }
 
 const isNumericLike = (s, maxLen = 9) =>
-  s.length <= maxLen && /^[<>=]{0,2}\s?[-+]?\d[\d\s.,]*\s?%?$/.test(s)
+  s.length <= maxLen && /^(?:[<>=]{0,2}|[¬¤])\s?[-+]?\d[\d\s.,]*\s?%?$/.test(s)
 
 // ============================================================================
 // Rendu principal
@@ -309,12 +317,50 @@ const isNumericLike = (s, maxLen = 9) =>
  * @param {object} assets  { logo: {data,width,height}, signature: {data,width,height}|null }
  */
 export function renderResultatPdf(doc, invoice, assets = {}) {
-  const GRAY = '#808080'
+  // Ecriture du texte : les signes >= et <= sont dessines (un chevron releve
+  // et une barre dessous) a l'emplacement de leur caractere de remplacement.
+  const ecrireBrut = doc.text
+  const ecrireSignes = (t, x, y, o) => {
+    if (typeof t !== 'string' || !SIGNES.test(t))
+      return ecrireBrut.call(doc, t, x, y, o)
+    const em = doc.getFontSize() * PT
+    const total = doc.getTextWidth(t)
+    let cx =
+      o?.align === 'right'
+        ? x - total
+        : o?.align === 'center'
+          ? x - total / 2
+          : x
+    t.split(SIGNES).forEach((seg) => {
+      if (!seg) return
+      const w = doc.getTextWidth(seg)
+      if (seg === GE || seg === LE) {
+        const g = seg === GE ? '>' : '<'
+        ecrireBrut.call(
+          doc,
+          g,
+          cx + (w - doc.getTextWidth(g)) / 2,
+          y - em * 0.13
+        )
+        doc.setDrawColor(doc.getTextColor())
+        doc.setLineWidth(em * 0.06)
+        doc.line(cx + w * 0.1, y - em * 0.02, cx + w * 0.9, y - em * 0.02)
+        doc.setDrawColor(0)
+      } else ecrireBrut.call(doc, seg, cx, y)
+      cx += w
+    })
+    return doc
+  }
+  doc.text = ecrireSignes
 
   // ----------------------------- Primitives --------------------------------
+  // Les tailles historiques de la grille (9 pt en Courier) sont agrandies de
+  // BUMP points en Times ; `raw: true` donne une taille exacte.
+  const BUMP = 1.5
+  const fsz = (c) => (c.size || 9) + (c.raw ? 0 : BUMP)
   const setFont = (c) => {
-    doc.setFont(c.font || 'Courier', c.style || 'normal')
-    doc.setFontSize(c.size || 9)
+    doc.setFont(c.font || 'Times', c.style || 'normal')
+    doc.setFontSize(fsz(c))
   }
 
   /** Decoupe le texte d'une cellule a sa largeur, avec SA police. */
@@ -333,17 +379,18 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
   /** Ecrit une ligne en mettant les noms de germes en italique. */
   const drawWithGermes = (line, x, y, c) => {
     const base = c.style || 'normal'
-    const ital = base === 'bold' ? 'bolditalic' : 'italic'
+    const ital = /bold/.test(base) ? 'bolditalic' : 'italic'
     let cx = x
     String(line)
       .split(GERMES_REGEX)
       .forEach((part) => {
         if (!part) return
-        doc.setFont(c.font || 'Courier', GERMES.includes(part) ? ital : base)
+        doc.setFont(c.font || 'Times', GERMES.includes(part) ? ital : base)
         doc.text(part, cx, y)
         cx += doc.getTextWidth(part)
       })
-    doc.setFont(c.font || 'Courier', base)
+    doc.setFont(c.font || 'Times', base)
+    return cx
   }
 
   /**
@@ -356,9 +403,9 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
     const padB = o.padB ?? 0.5
     const prepared = cells
       .filter((c) => c && clean(c.t) !== '')
-      .map((c) => ({ ...c, size: c.size || 9, lines: wrap(c) }))
+      .map((c) => ({ ...c, size: fsz(c), raw: true, lines: wrap(c) }))
     const maxSize =
-      prepared.reduce((m, c) => Math.max(m, c.size), o.minSize || 0) || 9
+      prepared.reduce((m, c) => Math.max(m, c.size), o.minSize || 0) || 9 + BUMP
     const textH = prepared.reduce(
       (m, c) => Math.max(m, c.lines.length * LH(c.size)),
       0
@@ -389,7 +436,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
   }
 
   const gap = (mm) => ({ gap: mm })
-  const pageBreak = () => ({ pageBreak: true })
+  const pageBreak = (o = {}) => ({ pageBreak: true, ...o })
   const group = (children, o = {}) => ({
     children: children.filter(Boolean),
     ...o,
@@ -495,19 +542,6 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
     return gridRow({ label, value, unit, ref, bold: o.bold })
   }
 
-  /** Ligne "Libelle : valeur" des examens de bacteriologie. */
-  const kvRow = (label, value, o = {}) =>
-    block([
-      { t: label, x: COL.TITLE, w: 78, germes: true },
-      {
-        t: value,
-        x: 100,
-        w: COL.END - 100,
-        style: o.valueStyle || 'normal',
-        germes: true,
-      },
-    ])
-
   const subTitle = (text, o = {}) =>
     block(
       [
@@ -520,40 +554,6 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
         },
       ],
       { padT: o.padT ?? 1.5, padB: 1 }
-    )
-
-  /** Bandeau gris de sous-section (spermogramme). */
-  const banner = (title) =>
-    block([{ t: title, x: PAGE.LEFT + 3, w: 160, size: 10, style: 'bold' }], {
-      padT: 3,
-      padB: 1.5,
-      before: (y, h) => {
-        doc.setFillColor(220, 220, 220)
-        doc.rect(PAGE.LEFT, y + 2, PAGE.RIGHT - PAGE.LEFT, h - 2.5, 'F')
-      },
-    })
-
-  const centeredTitle = (text) =>
-    block(
-      [
-        {
-          t: text,
-          x: PAGE.LEFT,
-          w: PAGE.RIGHT - PAGE.LEFT,
-          size: 12,
-          style: 'bold',
-          align: 'center',
-        },
-      ],
-      {
-        padT: 2,
-        padB: 3,
-        after: (y, h) => {
-          doc.setDrawColor(0)
-          doc.setLineWidth(0.3)
-          doc.line(PAGE.LEFT, y + h - 2, PAGE.RIGHT, y + h - 2)
-        },
-      }
     )
 
   const note = (text, o = {}) =>
@@ -1065,248 +1065,6 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
       )
     }
 
-    if (ex.spermogramme) out.push(...spermogrammeNodes(ex.spermogramme))
-
-    return out
-  }
-
-  // Spermogramme + spermocytogramme (normes OMS)
-  const spermogrammeNodes = (sp) => {
-    const hasVal = (cell) => {
-      if (!cell) return false
-      const v = cell.valeur ?? cell.count ?? cell.pourcentage
-      return filled(v)
-    }
-    const hasText = (s) => typeof s === 'string' && s.trim() !== ''
-    const line = (label, cell, o = {}) =>
-      hasVal(cell) ? cellRow(label, cell, {}, o) : null
-    const textLine = (label, s) =>
-      hasText(s) ? gridRow({ label, value: s }) : null
-    const section = (title, rows) => {
-      const list = rows.filter(Boolean)
-      return list.length
-        ? [group([banner(title), ...list], { head: 3 }), gap(1)]
-        : []
-    }
-
-    const out = []
-
-    const intro = [
-      hasVal(sp.dureeAbstinence)
-        ? gridRow({
-            label: "Durée d'abstinence",
-            value: sp.dureeAbstinence.valeur,
-            unit: 'jours',
-          })
-        : null,
-      textLine('Mode de prélèvement', sp.modePrelevement),
-    ].filter(Boolean)
-
-    const sections = [
-      ...section('Caractères généraux', [
-        line('Volume', sp.volume),
-        line('pH', sp.ph),
-        textLine('Viscosité', sp.viscosite),
-        textLine('Aspect', sp.aspect),
-      ]),
-      ...section('Numération des spermatozoïdes', [
-        line('Numération', sp.numeration, {
-          value: hasVal(sp.numeration)
-            ? formatThousand(sp.numeration.valeur)
-            : '',
-        }),
-        line('Soit/éjaculat', sp.ejaculatTotal, {
-          value: hasVal(sp.ejaculatTotal)
-            ? formatThousand(sp.ejaculatTotal.valeur)
-            : '',
-        }),
-        textLine('Agglutinats spontanés', sp.agglutinatsSpontanes),
-        textLine('Leucocytes', sp.leucocytes),
-        textLine('Hématies', sp.hematies),
-        textLine('Cellules rondes', sp.cellulesRondes),
-      ]),
-      ...section(
-        'Étude de la vitalité des spermatozoïdes',
-        hasVal(sp.spermatozoidesVivants)
-          ? [
-              line('Spermatozoïdes vivants', sp.spermatozoidesVivants),
-              note("(Test de Williams : effectué 1 heure après l'émission)"),
-            ]
-          : []
-      ),
-      ...section('Étude de la mobilité des spermatozoïdes', [
-        line('Spermatozoïdes à mobilité progressive', sp.mobiliteProgressive),
-        line(
-          'Spermatozoïdes à mobilité non progressive',
-          sp.mobiliteNonProgressive
-        ),
-        line('Spermatozoïdes immobiles', sp.immobiles),
-      ]),
-    ]
-
-    if (intro.length || sections.length) {
-      out.push(
-        group([centeredTitle('SPERMOGRAMME'), ...intro], { head: 3 }),
-        gap(1),
-        ...sections
-      )
-    }
-
-    // --- Spermocytogramme (morphologie) ---
-    const morphoRows = [
-      ['morphoNormal', 'Normal'],
-      ['morphoAnormal', 'Anormal'],
-    ]
-    const classifRows = [
-      ['morphoNormal', 'Normal'],
-      ['defautsTete', 'Défauts de la tête'],
-      ['defautsPieceInter', 'Défauts de la pièce intermédiaire'],
-      ['defautsFlagelle', 'Défauts du flagelle'],
-      ['resteCytoplasmique', 'Reste cytoplasmique'],
-    ]
-    const PCT_X = 112
-    const PCT_W = 18
-    const morphoHeader = (withNormes) =>
-      block([
-        {
-          t: 'Total',
-          x: COL.VAL_L,
-          w: COL.VAL_R - COL.VAL_L,
-          style: 'bold',
-          align: 'right',
-        },
-        { t: '%', x: PCT_X, w: PCT_W, style: 'bold', align: 'right' },
-        withNormes
-          ? { t: 'Normes', x: COL.REF, w: COL.END - COL.REF, style: 'bold' }
-          : null,
-      ])
-    const morphoRow = (label, cell, norme) =>
-      block([
-        { t: label, x: COL.LABEL, w: COL.LABEL_END - COL.LABEL },
-        {
-          t: clean(cell?.count),
-          x: COL.VAL_L,
-          w: COL.VAL_R - COL.VAL_L,
-          align: 'right',
-        },
-        { t: clean(cell?.pourcentage), x: PCT_X, w: PCT_W, align: 'right' },
-        { t: norme, x: COL.REF, w: COL.END - COL.REF },
-      ])
-
-    const anyMorpho =
-      morphoRows.some(([k]) => hasVal(sp[k])) ||
-      classifRows.some(([k]) => hasVal(sp[k])) ||
-      hasVal(sp.indexAnomaliesMultiples)
-
-    if (anyMorpho) {
-      // Pratique du laboratoire : le spermocytogramme commence toujours en
-      // haut d'une nouvelle page (isole visuellement du spermogramme).
-      if (out.length) out.push(pageBreak())
-      out.push(centeredTitle('SPERMOCYTOGRAMME'))
-      if (morphoRows.some(([k]) => hasVal(sp[k]))) {
-        out.push(
-          group(
-            [
-              banner('Morphologie'),
-              morphoHeader(true),
-              ...morphoRows
-                .filter(([k]) => hasVal(sp[k]))
-                .map(([k, label]) =>
-                  morphoRow(
-                    label,
-                    sp[k],
-                    k === 'morphoNormal'
-                      ? clean(sp.morphoNormal?.reference) || '>= 4'
-                      : ''
-                  )
-                ),
-            ],
-            { head: 3 }
-          ),
-          gap(1)
-        )
-      }
-      if (classifRows.some(([k]) => hasVal(sp[k]))) {
-        out.push(
-          group(
-            [
-              banner('Classification basique'),
-              morphoHeader(false),
-              ...classifRows
-                .filter(([k]) => hasVal(sp[k]))
-                .map(([k, label]) => morphoRow(label, sp[k], '')),
-            ],
-            { head: 3 }
-          ),
-          gap(1)
-        )
-      }
-      if (hasVal(sp.indexAnomaliesMultiples)) {
-        out.push(
-          group([
-            gridRow({
-              label: 'Index anomalies multiples',
-              labelStyle: 'bold',
-              value: sp.indexAnomaliesMultiples.valeur,
-              ref: clean(sp.indexAnomaliesMultiples.reference) || '< 1,6',
-            }),
-            note('(total anomalies relevées / spermatozoïdes anormaux)'),
-          ]),
-          gap(1)
-        )
-      }
-    }
-
-    const commentaires = Array.isArray(sp.commentaires)
-      ? sp.commentaires.filter(Boolean)
-      : []
-    if (commentaires.length) {
-      out.push(
-        group(
-          [
-            banner('Commentaires'),
-            ...commentaires.map((c) =>
-              block([
-                { t: '-', x: PAGE.LEFT + 4, w: 3 },
-                { t: c, x: PAGE.LEFT + 8, w: PAGE.RIGHT - PAGE.LEFT - 8 },
-              ])
-            ),
-          ],
-          { head: 2 }
-        ),
-        gap(1)
-      )
-    }
-
-    if (
-      hasText(sp.conclusionSpermogramme) ||
-      hasText(sp.conclusionSpermocytogramme)
-    ) {
-      const concl = (label, s) =>
-        hasText(s)
-          ? block([
-              {
-                t: `${label} : ${s}`,
-                x: PAGE.LEFT + 4,
-                w: PAGE.RIGHT - PAGE.LEFT - 4,
-                size: 10,
-                style: 'bold',
-              },
-            ])
-          : null
-      out.push(
-        group(
-          [
-            banner('CONCLUSION'),
-            concl('Spermogramme', sp.conclusionSpermogramme),
-            concl('Spermocytogramme', sp.conclusionSpermocytogramme),
-          ],
-          { head: 3 }
-        ),
-        gap(1.5)
-      )
-    }
-
     return out
   }
 
@@ -1347,7 +1105,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
       // la colonne "Valeurs de reference" de la grille, alignee avec les
       // references des autres analyses.
       const estNorme = (c) =>
-        /^[<>=\s]*\d[\d\s.,]*(?:(?:-|à)\s*\d[\d\s.,]*)?\S{0,12}$/.test(
+        /^[<>=¬¤\s]*\d[\d\s.,]*(?:(?:-|à)\s*\d[\d\s.,]*)?\S{0,12}$/.test(
           sanitize(clean(c)).trim()
         )
       const normes =
@@ -1395,301 +1153,1143 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
     return [gap(1), group(children, { head: 3, repeat }), gap(1)]
   }
 
-  // ------------------------- Examens de bacteriologie ----------------------
-  const observationNodes = (test, hasMacro) => {
-    const out = []
-    const obs = test.observations || {}
-    const section = (title, rows, o = {}) => {
-      const list = rows.filter(Boolean)
-      if (list.length)
-        out.push(group([subTitle(title, o), ...list], { head: 3 }), gap(1.5))
-    }
+  // ---------------- Compte rendu redige (charte des rendus du labo) --------
+  // Les examens de bacteriologie / parasitologie sont rendus comme le labo les
+  // redige : une phrase par constat ("Absence de cristaux"), sous-titres gras
+  // soulignes, conclusion en gras, antibiogramme en tableau S / I / R sur une
+  // page a part.
+  const TXT = {
+    x: PAGE.LEFT + 2,
+    w: PAGE.RIGHT - PAGE.LEFT - 4,
+    size: 12,
+    raw: true,
+  }
 
-    if (hasMacro) {
-      const origine = [clean(test.typePrelevement), clean(test.lieuPrelevement)]
-        .filter(Boolean)
-        .join(' : ')
-      const head = [origine, formatDate(test.datePrelevement)]
-        .filter(Boolean)
-        .join('   ')
-      if (head)
-        out.push(
-          block([{ t: head, x: COL.TITLE, w: COL.END - COL.TITLE, size: 10 }]),
-          gap(1)
-        )
+  /** Ligne(s) de texte courant ; noms de germes en italique. */
+  const texte = (t, o = {}) => paragraph(t, { ...TXT, germes: true, ...o })
 
-      // Ancien format : une simple chaine au lieu d'une liste.
-      const valeurs = []
-        .concat(obs.macroscopique || [])
-        .map((o) => (typeof o === 'string' ? o : o?.valeur))
-        .filter((v) => typeof v === 'string' && v.trim())
-      let texte = ''
-      if (valeurs.length === 1) texte = valeurs[0]
-      else if (valeurs.length === 2) texte = valeurs.join(' et ')
-      else if (valeurs.length > 2)
-        texte = `${valeurs.slice(0, -1).join(', ')} et ${valeurs[valeurs.length - 1]}`
-      section(
-        'EXAMEN MACROSCOPIQUE',
-        texte ? paragraph(texte, { x: COL.TITLE, w: COL.END - COL.TITLE }) : []
-      )
-    }
+  /** Sous-titre gras souligne ("Examen macroscopique"). */
+  const sousTitre = (t, o = {}) => {
+    const c = { ...TXT, style: 'bold', ...o, t }
+    setFont(c)
+    const w = doc.getTextWidth(sanitize(t))
+    const padT = o.padT ?? 3.2
+    return block([c], {
+      padT,
+      padB: 1.4,
+      after: (y) => {
+        const yb = y + padT + ASC(fsz(c)) + 0.9
+        doc.setDrawColor(0)
+        doc.setLineWidth(0.25)
+        doc.line(c.x, yb, c.x + w, yb)
+      },
+    })
+  }
 
-    const micro = obs.microscopique
-    if (micro && hasMacro) {
-      const txt = (v) => (typeof v === 'string' && v.trim() ? v : '')
-      const present = (v) => (clean(v) && v !== 'Absence' ? v : '')
-      const withDetails = (v, details) => {
-        const base = present(v)
-        const d = Array.isArray(details) ? details.filter(Boolean) : []
-        if (!base) return ''
-        return d.length ? `${base} (${d.join(', ')})` : base
+  /** Sous-sous-titre a losange ("Etat Frais", "Gram"). */
+  const puce = (t) => {
+    const c = { ...TXT, x: TXT.x + 10, w: TXT.w - 10, style: 'bold', t }
+    return block([c], {
+      padT: 1,
+      padB: 0.6,
+      before: (y) => {
+        const cx = TXT.x + 6
+        const cy = y + 1 + ASC(fsz(c)) - 1.5
+        const r = 1.25
+        doc.setFillColor(0, 0, 0)
+        doc.triangle(cx - r, cy, cx, cy - r, cx + r, cy, 'F')
+        doc.triangle(cx - r, cy, cx, cy + r, cx + r, cy, 'F')
+      },
+    })
+  }
+
+  /** Ligne a styles melanges : [{ t, style }]. Trop longue : texte simple. */
+  const riche = (parts, o = {}) => {
+    const c0 = { ...TXT, ...o }
+    const ps = parts
+      .filter((p) => p && clean(p.t) !== '')
+      .map((p) => ({ ...c0, ...p, t: sanitize(p.t) }))
+    if (!ps.length) return []
+    let total = 0
+    ps.forEach((p) => {
+      setFont(p)
+      total += doc.getTextWidth(p.t)
+    })
+    if (total > c0.w) return texte(ps.map((p) => p.t).join(''), o)
+    return [
+      {
+        h: LH(fsz(c0)),
+        draw: (y) => {
+          let x = c0.x
+          ps.forEach((p) => {
+            setFont(p)
+            x = drawWithGermes(p.t, x, y + ASC(fsz(c0)), p)
+          })
+        },
+      },
+    ]
+  }
+
+  /** Titre d'examen : encadre, centre, gras, sur fond gris. */
+  const titreExamen = (nom, suite) =>
+    block(
+      [
+        {
+          t: upperNoAccent(nom) + (suite ? ' (suite)' : ''),
+          x: PAGE.LEFT + 4,
+          w: PAGE.RIGHT - PAGE.LEFT - 8,
+          size: 14,
+          raw: true,
+          style: 'bold',
+          align: 'center',
+        },
+      ],
+      {
+        padT: 2.4,
+        padB: 5.4,
+        before: (y, h) => {
+          doc.setFillColor(217, 217, 217)
+          doc.setDrawColor(0)
+          doc.setLineWidth(0.3)
+          doc.rect(PAGE.LEFT, y, PAGE.RIGHT - PAGE.LEFT, h - 3.4, 'FD')
+        },
       }
-      const uniteMicro = micro.unite ? ` /${micro.unite}` : ''
-      const kv = (label, v, o) => (v ? kvRow(label, v, o) : null)
-      section('EXAMEN MICROSCOPIQUE', [
-        kv(
-          'Leucocytes:',
-          txt(micro.leucocytes) && `${micro.leucocytes}${uniteMicro}`
-        ),
-        kv(
-          'Hématies:',
-          txt(micro.hematies) && `${micro.hematies}${uniteMicro}`
-        ),
-        kv('Monocytes:', txt(micro.monocytes)),
-        kv(
-          'Polynucléaires neutrophiles altérés:',
-          txt(micro.polynucleairesNeutrophilesAlterees)
-        ),
-        kv(
-          'Polynucléaires neutrophiles non altérés:',
-          txt(micro.polynucleairesNeutrophilesNonAlterees)
-        ),
-        kv('Éosinophiles:', txt(micro.eosinophiles)),
-        kv('Basophiles:', txt(micro.basophiles)),
-        kv('Parasites:', withDetails(micro.parasites, micro.parasitesDetails)),
-        kv('Filaments mucus:', txt(micro.filamentMucus)),
-        kv('Cellules épithéliales:', txt(micro.cellulesEpitheliales)),
-        kv('Cristaux:', withDetails(micro.cristaux, micro.cristauxDetails)),
-        kv('Cylindres:', present(micro.cylindres)),
-        kv('Levures:', txt(micro.levures)),
-        kv('Spermatozoïdes:', txt(micro.spermatozoides)),
-        kv('Bactéries:', txt(micro.bacterie)),
-        kv('Germes:', txt(micro.germe), { valueStyle: 'italic' }),
-        kv('Éléments levuriformes:', present(micro.elementsLevuriforme)),
-        kv('Filaments mycéliens:', present(micro.filamentsMyceliens)),
-        kv('Trichomonas vaginalis:', present(micro.trichomonasVaginalis)),
-        kv('Trichomonas intestinalis:', present(micro.trichomonasIntestinales)),
-        kv('Oeufs de bilharzies:', present(micro.oeufsDeBilharzies)),
-        kv('Clue cells:', present(micro.clueCells)),
-        kv('Gardnerella vaginalis:', present(micro.gardnerellaVaginalis)),
-        kv('Bacilles de Döderlein:', present(micro.bacillesDeDoderlein)),
-        kv('pH:', txt(micro.ph)),
-        kv(
-          'Type de flore:',
-          txt(micro.typeDeFlore).replace(
-            /des[ée]quilibr[ée]e?/i,
-            'déséquilibrée'
-          )
-        ),
-        kv('Recherche de Streptocoque B:', txt(micro.rechercheDeStreptocoqueB)),
-      ])
-    }
+    )
 
-    const chimie = obs.chimie
-    if (chimie) {
-      const rows = [
-        ['albumine', 'Albumine:'],
-        ['sucre', 'Sucre:'],
-        ['corpscetoniques', 'Corps cétoniques:'],
-        ['pigmentsbiliaire', 'Pigments biliaires:'],
-        ['urobilinogene', 'Urobilinogène:'],
-        ['sang', 'Sang:'],
-        ['leucocytes', 'Leucocytes:'],
-        ['nitrites', 'Nitrites:'],
-        ['ph', 'pH:'],
-        ['proteinesTotales', 'Protéines totales:'],
-        ['proteinesArochies', 'Protéinorachie:'],
-        ['glycorachie', 'Glycorachie:'],
-        ['acideUrique', 'Acide urique:'],
-        ['LDH', 'LDH:'],
+  /** Un champ contient-il une valeur saisie ? (sous-documents vides exclus) */
+  const renseigne = (v) => {
+    if (v === null || v === undefined) return false
+    if (Array.isArray(v)) return v.some(renseigne)
+    if (typeof v === 'object')
+      return Object.entries(v).some(
+        ([k, x]) => k !== '_id' && k !== 'unite' && renseigne(x)
+      )
+    return clean(v) !== ''
+  }
+
+  /** Examen rendu en compte rendu redige (ECBU, PV, pus, selles, LCR...). */
+  const isNarrative = (test) => {
+    const obs = test?.observations || {}
+    return (
+      renseigne(obs.macroscopique) ||
+      renseigne(obs.microscopique) ||
+      renseigne(obs.chimie) ||
+      renseigne(obs.rechercheChlamydia) ||
+      renseigne(obs.rechercheMycoplasmes) ||
+      renseigne(test?.gram) ||
+      renseigne(test?.culture)
+    )
+  }
+
+  const majResultat = (v) => {
+    const s = clean(v)
+    if (/^n[ée]gati/i.test(s)) return 'NEGATIVE'
+    if (/^positi/i.test(s)) return 'POSITIVE'
+    return upperNoAccent(s)
+  }
+
+  /** Tableau d'antibiogramme : ANTIBIOTIQUES | S | I | R, une croix par ligne. */
+  const antibiogrammeNode = (germe) => {
+    const entries = Object.entries(germe?.antibiogramme || {}).filter(([a]) =>
+      clean(a)
+    )
+    if (!entries.length) return null
+    const W = [82, 14, 14, 14]
+    const X0 = 105 - (W[0] + W[1] + W[2] + W[3]) / 2
+    const XS = [X0, X0 + W[0], X0 + W[0] + W[1], X0 + W[0] + W[1] + W[2]]
+    const ligne = (cells) =>
+      block(cells, {
+        padT: 1.7,
+        padB: 1.7,
+        after: (y, h) => {
+          doc.setDrawColor(0)
+          doc.setLineWidth(0.2)
+          W.forEach((w, i) => doc.rect(XS[i], y, w, h))
+        },
+      })
+    const col = (i, t, style) => ({
+      t,
+      x: XS[i],
+      w: W[i],
+      size: 9.5,
+      raw: true,
+      align: 'center',
+      style,
+    })
+    const header = ligne([
+      col(0, 'ANTIBIOTIQUES'),
+      col(1, 'S'),
+      col(2, 'I'),
+      col(3, 'R'),
+    ])
+    const titre = (suite) => {
+      const a = { ...TXT, size: 13, style: 'bold', t: 'ANTIBIOGRAMME :  ' }
+      const b = {
+        ...TXT,
+        size: 12,
+        style: 'bolditalic',
+        t: sanitize(clean(germe.nom) + (suite ? ' (suite)' : '')),
+      }
+      setFont(a)
+      const wa = doc.getTextWidth(a.t)
+      setFont(b)
+      const wb = doc.getTextWidth(b.t)
+      const x = Math.max(PAGE.LEFT, 105 - (wa + wb) / 2)
+      return {
+        h: 10,
+        draw: (y) => {
+          setFont(a)
+          doc.text(a.t, x, y + 6)
+          setFont(b)
+          doc.text(b.t, x + wa, y + 6)
+        },
+      }
+    }
+    const rows = entries.map(([antibiotique, sensibilite]) => {
+      const s = clean(sensibilite).toUpperCase()
+      const i = s.startsWith('S')
+        ? 1
+        : s.startsWith('I')
+          ? 2
+          : s.startsWith('R')
+            ? 3
+            : 0
+      const cells = [
+        { t: antibiotique, x: XS[0] + 2, w: W[0] - 4, size: 9.5, raw: true },
       ]
-      section(
-        'EXAMEN CHIMIQUE',
-        rows.map(([key, label]) =>
-          typeof chimie[key] === 'string' && chimie[key].trim()
-            ? kvRow(label, chimie[key])
-            : null
+      if (i) cells.push(col(i, 'X', i === 3 ? 'bold' : 'normal'))
+      // Valeur autre que S / I / R : ecrite telle quelle, jamais perdue.
+      else if (s) cells.push({ ...col(2, clean(sensibilite)), size: 8 })
+      return ligne(cells)
+    })
+    const legende = block(
+      [
+        {
+          t: 'S : sensible     I : intermédiaire     R : résistant',
+          x: X0,
+          w: W[0] + W[1] + W[2] + W[3],
+          size: 9,
+          raw: true,
+          align: 'center',
+        },
+      ],
+      { padT: 2.5 }
+    )
+    return group([titre(false), header, ...rows, legende], {
+      keepMax: 212,
+      head: 4,
+      repeat: () => [titre(true), header],
+    })
+  }
+
+  /**
+   * Corps d'un examen redige. Renvoie le noeud de l'examen et, a part, les
+   * tableaux d'antibiogramme (places chacun sur une nouvelle page).
+   */
+  const buildExam = (test) => {
+    const obs = test.observations || {}
+    const micro = obs.microscopique || {}
+    const out = []
+    const section = (title, rows) => {
+      const list = rows.flat().filter(Boolean)
+      if (list.length) out.push(group([sousTitre(title), ...list], { head: 3 }))
+    }
+    const libre = (label, v) =>
+      clean(v) ? texte(`${label} : ${clean(v)}`) : null
+    const resultat = (label, v) =>
+      clean(v)
+        ? riche([{ t: `${label} : ` }, { t: majResultat(v), style: 'bold' }])
+        : null
+
+    const origine = [clean(test.typePrelevement), clean(test.lieuPrelevement)]
+      .filter(Boolean)
+      .join(' : ')
+    if (origine) out.push(...texte(origine))
+
+    // Un resultat chiffre ou qualitatif saisi en plus n'est jamais perdu.
+    const direct = [
+      clean(test.valeur),
+      clean(test.qualitatif) ? `(${clean(test.qualitatif)})` : '',
+    ]
+      .filter(Boolean)
+      .join(' ')
+    if (direct)
+      out.push(...riche([{ t: 'Résultat : ' }, { t: direct, style: 'bold' }]))
+
+    // --- Examen macroscopique (ancien format : une simple chaine)
+    const valeurs = []
+      .concat(obs.macroscopique || [])
+      .map((o) => (typeof o === 'string' ? o : o?.valeur))
+      .filter((v) => typeof v === 'string' && v.trim())
+    let macro = ''
+    if (valeurs.length === 1) macro = valeurs[0]
+    else if (valeurs.length === 2) macro = valeurs.join(' et ')
+    else if (valeurs.length > 2)
+      macro = `${valeurs.slice(0, -1).join(', ')} et ${valeurs[valeurs.length - 1]}`
+    section('Examen macroscopique', macro ? texte(macro) : [])
+
+    // --- Examen microscopique : une phrase par constat, absences comprises
+    const unite = clean(micro.unite)
+      ? `/${clean(micro.unite).replace(/mm3/i, 'mm³')}`
+      : ''
+    const nombre = (label, v) => {
+      const s = clean(v).replace(/mm3/gi, 'mm³')
+      if (!s) return null
+      return texte(`${label} : ${s}${s.includes('/') ? '' : unite}`)
+    }
+    const constat = (v, de, nom, details) => {
+      const s = clean(v)
+      if (!s) return null
+      const d = Array.isArray(details) ? details.filter(Boolean) : []
+      const suf = d.length ? ` (${d.join(', ')})` : ''
+      if (/^absence$/i.test(s)) return texte(`Absence ${de}${nom}`)
+      if (/^pr[ée]sence$/i.test(s)) return texte(`Présence ${de}${nom}${suf}`)
+      return texte(`${nom.charAt(0).toUpperCase()}${nom.slice(1)} : ${s}${suf}`)
+    }
+    const flore = clean(micro.typeDeFlore).replace(
+      /des[ée]quilibr[ée]e?/i,
+      'déséquilibrée'
+    )
+    const etatFrais = [
+      nombre('Leucocytes', micro.leucocytes),
+      nombre('Hématies', micro.hematies),
+      libre(
+        'Polynucléaires neutrophiles altérés',
+        micro.polynucleairesNeutrophilesAlterees
+      ),
+      libre(
+        'Polynucléaires neutrophiles non altérés',
+        micro.polynucleairesNeutrophilesNonAlterees
+      ),
+      libre('Monocytes', micro.monocytes),
+      libre('Éosinophiles', micro.eosinophiles),
+      libre('Basophiles', micro.basophiles),
+      constat(micro.cellulesEpitheliales, 'de ', 'cellules épithéliales'),
+      constat(micro.elementsLevuriforme, "d'", 'éléments levuriformes'),
+      constat(micro.filamentsMyceliens, 'de ', 'filaments mycéliens'),
+      constat(micro.trichomonasVaginalis, 'de ', 'Trichomonas vaginalis'),
+      constat(micro.trichomonasIntestinales, 'de ', 'Trichomonas intestinalis'),
+      constat(micro.parasites, 'de ', 'parasites', micro.parasitesDetails),
+      constat(micro.oeufsDeBilharzies, "d'", 'oeufs de Bilharzies'),
+      constat(micro.cristaux, 'de ', 'cristaux', micro.cristauxDetails),
+      constat(micro.cylindres, 'de ', 'cylindres'),
+      constat(micro.bacillesDeDoderlein, 'de ', 'bacilles de Döderlein'),
+      constat(micro.gardnerellaVaginalis, 'de ', 'Gardnerella vaginalis'),
+      constat(micro.clueCells, 'de ', 'Clue cells'),
+      // Champs d'anciens resultats
+      libre('Filaments de mucus', micro.filamentMucus),
+      libre('Levures', micro.levures),
+      libre('Spermatozoïdes', micro.spermatozoides),
+      libre('Bactéries', micro.bacterie),
+      libre('Germes', micro.germe),
+      libre('pH', micro.ph),
+      flore
+        ? riche([
+            { t: 'Type de flore : ', style: 'bold' },
+            { t: /^(I|II|III|IV)$/.test(flore) ? `Type ${flore}` : flore },
+          ])
+        : null,
+      clean(micro.rechercheDeStreptocoqueB)
+        ? riche([
+            {
+              t: `Recherche de streptocoque B : ${majResultat(micro.rechercheDeStreptocoqueB)}`,
+              style: 'bold',
+            },
+          ])
+        : null,
+    ]
+      .flat()
+      .filter(Boolean)
+    const gram = clean(test.gram)
+    const gramLignes = gram
+      ? texte(
+          /^(bacilles|cocci|coccobacilles|diplocoques|levures)/i.test(gram)
+            ? `Présence de ${gram}`
+            : gram
         )
+      : []
+    const microRows = []
+    if (etatFrais.length) microRows.push(puce('Etat Frais'), ...etatFrais)
+    if (gramLignes.length) microRows.push(puce('Gram'), ...gramLignes)
+    section('Examen microscopique', microRows)
+
+    // --- Examen biochimique (liquides de ponction, LCR, bandelette)
+    const chimie = obs.chimie || {}
+    section(
+      'Examen biochimique',
+      [
+        ['albumine', 'Albumine'],
+        ['sucre', 'Sucre'],
+        ['corpscetoniques', 'Corps cétoniques'],
+        ['pigmentsbiliaire', 'Pigments biliaires'],
+        ['urobilinogene', 'Urobilinogène'],
+        ['sang', 'Sang'],
+        ['leucocytes', 'Leucocytes'],
+        ['nitrites', 'Nitrites'],
+        ['ph', 'pH'],
+        ['proteinesTotales', 'Protéines totales'],
+        ['proteinesArochies', 'Protéinorachie'],
+        ['glycorachie', 'Glycorachie'],
+        ['acideUrique', 'Acide urique'],
+        ['LDH', 'LDH'],
+      ].map(([key, label]) => libre(label, chimie[key]))
+    )
+
+    // --- Culture
+    const germes = Array.isArray(test.culture?.germeIdentifie)
+      ? test.culture.germeIdentifie.filter((g) => g && clean(g.nom))
+      : []
+    if (test.culture) {
+      const etat = clean(test.culture.culture)
+      const lignes = []
+      if (clean(test.culture.description))
+        lignes.push(clean(test.culture.description))
+      if (germes.length) {
+        germes.forEach((g) => {
+          const nom = clean(g.nom)
+          lignes.push(
+            `Isolement d'une souche ${/^[aeiouyhéèê]/i.test(nom) ? "d'" : 'de '}${nom}`
+          )
+        })
+      } else if (/^n[ée]gati/i.test(etat)) lignes.push('Culture négative')
+      else if (/non contrib/i.test(etat)) lignes.push('Non contributive')
+      else if (etat) lignes.push(etat)
+      section(
+        'Culture :',
+        lignes.map((l) => texte(`-   ${l}`, { x: TXT.x + 7, w: TXT.w - 7 }))
       )
     }
 
-    if (clean(test.gram)) {
-      section('EXAMEN APRES COLORATION DE GRAM', [kvRow('Gram:', test.gram)])
-    }
+    // --- Recherches specifiques
+    const ch = obs.rechercheChlamydia || {}
+    section('RECHERCHE DE CHLAMYDIAE', [
+      libre('Nature du prélèvement', ch.naturePrelevement),
+      resultat(
+        "Recherche d'antigène de Chlamydiae trachomatis",
+        ch.rechercheAntigeneChlamydiaTrochomatis
+      ),
+    ])
+    const my = obs.rechercheMycoplasmes || {}
+    section('RECHERCHE DE MYCOPLASMES', [
+      libre('Nature du prélèvement', my.naturePrelevement),
+      resultat(
+        "Recherche d'Ureaplasma urealyticum",
+        my.rechercheUreaplasmaUrealyticum
+      ),
+      resultat(
+        'Recherche de Mycoplasma hominis',
+        my.rechercheMycoplasmaHominis
+      ),
+    ])
 
-    if (test.culture) {
-      const { culture, germeIdentifie, description } = test.culture
-      const germes = Array.isArray(germeIdentifie)
-        ? germeIdentifie.map((g) => g?.nom).filter(Boolean)
-        : []
-      section('CULTURES SUR MILIEUX SPECIFIQUES :', [
-        clean(culture) ? kvRow('Cultures:', culture) : null,
-        germes.length
-          ? kvRow('Germe(s) identifié(s):', germes.join(', '), {
-              valueStyle: 'italic',
-            })
-          : null,
-        clean(description) ? kvRow('Numération:', description) : null,
-      ])
-    }
-
-    const ch = obs.rechercheChlamydia
-    if (ch) {
-      section('RECHERCHE DE CHLAMYDIA', [
-        clean(ch.naturePrelevement)
-          ? kvRow('Nature du prélèvement:', ch.naturePrelevement)
-          : null,
-        clean(ch.rechercheAntigeneChlamydiaTrochomatis)
-          ? kvRow(
-              "Recherche d'antigène de Chlamydia trachomatis:",
-              ch.rechercheAntigeneChlamydiaTrochomatis
-            )
-          : null,
-      ])
-    }
-
-    const my = obs.rechercheMycoplasmes
-    if (my) {
-      section('RECHERCHE DE MYCOPLASMES', [
-        clean(my.naturePrelevement)
-          ? kvRow('Nature du prélèvement:', my.naturePrelevement)
-          : null,
-        clean(my.rechercheUreaplasmaUrealyticum)
-          ? kvRow(
-              "Recherche d'Ureaplasma urealyticum:",
-              my.rechercheUreaplasmaUrealyticum
-            )
-          : null,
-        clean(my.rechercheMycoplasmaHominis)
-          ? kvRow(
-              'Recherche de Mycoplasma hominis:',
-              my.rechercheMycoplasmaHominis
-            )
-          : null,
-      ])
-    }
-
-    if (clean(test.conclusion)) {
+    // --- Conclusion et commentaire
+    if (clean(test.conclusion))
+      section('Conclusion', [texte(test.conclusion, { style: 'bold' })])
+    if (clean(test.remarque))
       out.push(
+        gap(2),
+        group(texte(test.remarque, { style: 'italic', size: 11 }))
+      )
+
+    const nom = test.testId.nom
+    return {
+      node: group([titreExamen(nom, false), ...out], {
+        keepMax: 0,
+        head: 4,
+        repeat: () => [titreExamen(nom, true)],
+      }),
+      antibiogrammes: germes.map(antibiogrammeNode).filter(Boolean),
+    }
+  }
+
+  /** Conclusion d'une analyse de la grille (hors examens rediges). */
+  const conclusionNodes = (test) =>
+    clean(test.conclusion)
+      ? [
+          group(
+            [
+              subTitle('CONCLUSION', { size: 11 }),
+              ...paragraph(test.conclusion, {
+                x: COL.TITLE,
+                w: COL.END - COL.TITLE,
+                style: 'bold',
+                size: 11,
+                germes: true,
+              }),
+            ],
+            { head: 3 }
+          ),
+          gap(2),
+        ]
+      : []
+
+  // ------------- Gabarits dedies : spermogramme, HPV, AMH ------------------
+  // Ces examens ont, dans les rendus du labo, leur propre page et leur propre
+  // presentation. Chaque gabarit renvoie une liste de "parties" ; chacune
+  // commence sur une nouvelle page, sous le cadre d'identite.
+
+  /** Technique d'un test : automate (selon le choix A/B) et methode. */
+  const techniqueDe = (test) =>
+    [
+      clean(test.statutMachine ? test.testId.machineA : test.testId.machineB),
+      clean(test.methode) ? `(${clean(test.methode)})` : '',
+    ]
+      .filter(Boolean)
+      .join(' ')
+
+  /** Ligne centree (technique, mention). */
+  const centre = (t, o = {}) =>
+    block(
+      [
+        {
+          t,
+          x: PAGE.LEFT,
+          w: PAGE.RIGHT - PAGE.LEFT,
+          size: 11,
+          raw: true,
+          align: 'center',
+          style: 'bolditalic',
+          ...o,
+        },
+      ],
+      { padT: 0.6, padB: 0.6 }
+    )
+
+  /** Bandeau pleine largeur (titre de gabarit). */
+  const bandeau = (t, o = {}) =>
+    block(
+      [
+        {
+          t,
+          x: PAGE.LEFT + 3,
+          w: PAGE.RIGHT - PAGE.LEFT - 6,
+          size: o.size || 12,
+          raw: true,
+          font: 'Helvetica',
+          style: 'bold',
+          align: 'center',
+          color: o.color || '#000000',
+        },
+      ],
+      {
+        padT: 1.8,
+        padB: 4,
+        before: (y, h) => {
+          doc.setFillColor(...(o.fill || [200, 200, 200]))
+          doc.rect(PAGE.LEFT, y, PAGE.RIGHT - PAGE.LEFT, h - 2.6, 'F')
+        },
+      }
+    )
+
+  /** Lignes communes en fin de gabarit : anteriorite, commentaire. */
+  const complements = (test) => {
+    const out = []
+    const ant = clean(test.dernierResultatAnterieur?.valeur)
+    if (ant) {
+      const d = formatDate(test.dernierResultatAnterieur?.date)
+      out.push(gap(2), ...texte(`Antériorité : ${ant}${d ? ` (${d})` : ''}`))
+    }
+    if (clean(test.remarque))
+      out.push(
+        gap(2),
+        group(texte(test.remarque, { style: 'italic', size: 11 }))
+      )
+    return out
+  }
+
+  // --- Spermogramme (page 1) et spermocytogramme (page 2)
+  const buildSpermogramme = (test) => {
+    const sp = test.exceptions?.spermogramme || {}
+    const S = { size: 11.5, raw: true }
+    const X = { label: TXT.x, val: 104, unit: 136, norm: 156 }
+    const hasVal = (cell) =>
+      !!cell && filled(cell.valeur ?? cell.count ?? cell.pourcentage)
+    const hasText = (s) => typeof s === 'string' && s.trim() !== ''
+    // Ecriture des nombres du labo : "04" jours, "09,38" %, "00" formes.
+    const deux = (v) => {
+      const n = Number(v)
+      return clean(v) !== '' && Number.isInteger(n) && n >= 0 && n < 100
+        ? String(n).padStart(2, '0')
+        : clean(v)
+    }
+    const pct = (v) => {
+      const n = Number(v)
+      if (clean(v) === '' || !Number.isFinite(n) || n < 0) return clean(v)
+      const [ent, dec] = n.toFixed(2).split('.')
+      return `${ent.padStart(2, '0')},${dec}`
+    }
+    const row = (label, value, unit, norm) =>
+      block(
+        [
+          { ...S, t: label, x: X.label, w: X.val - X.label - 2 },
+          { ...S, t: `: ${clean(value)}`, x: X.val, w: X.unit - X.val - 2 },
+          { ...S, t: unit, x: X.unit, w: X.norm - X.unit - 2 },
+          {
+            ...S,
+            t: clean(norm) ? `(${clean(norm)})` : '',
+            x: X.norm,
+            w: PAGE.RIGHT - X.norm,
+          },
+        ],
+        { padT: 0.9, padB: 0.9 }
+      )
+    const mesure = (label, cell, o = {}) => {
+      if (!hasVal(cell)) return null
+      const { ref, unit } = splitRef(cell.reference, cell.unite || o.unite)
+      return row(label, o.value ?? cell.valeur, unit, ref)
+    }
+    const constat = (label, s) => (hasText(s) ? row(label, s, '', '') : null)
+    const rubrique = (t) =>
+      block([{ ...TXT, t: upperNoAccent(t), size: 11.5, style: 'bold' }], {
+        padT: 2.2,
+        padB: 1,
+      })
+    const section = (title, rows, sous) => {
+      const list = rows.filter(Boolean)
+      if (!list.length) return []
+      return [
+        group([rubrique(title), ...(sous ? [sous] : []), ...list], { head: 3 }),
+      ]
+    }
+    const technique = techniqueDe(test)
+    const enTete = () => (technique ? [centre(technique)] : [])
+
+    // ---- Page 1 : spermogramme
+    const mode = clean(sp.modePrelevement)
+    const intro = [
+      hasVal(sp.dureeAbstinence)
+        ? texte(`Durée d'abstinence : ${deux(sp.dureeAbstinence.valeur)} jours`)
+        : [],
+      mode
+        ? texte(
+            /apport/i.test(mode)
+              ? 'Sperme apporté au laboratoire'
+              : /labo/i.test(mode)
+                ? 'Sperme émis au laboratoire'
+                : `Mode de prélèvement : ${mode}`
+          )
+        : [],
+    ].flat()
+    const corps = [
+      ...section('Caractères généraux', [
+        mesure('Volume', sp.volume),
+        mesure('pH', sp.ph),
+        constat('Viscosité', sp.viscosite),
+        constat('Aspect', sp.aspect),
+      ]),
+      ...section('Numération des spermatozoïdes', [
+        mesure('Numération', sp.numeration, {
+          value: hasVal(sp.numeration)
+            ? formatThousand(sp.numeration.valeur)
+            : '',
+        }),
+        mesure('Soit/éjaculat', sp.ejaculatTotal, {
+          value: hasVal(sp.ejaculatTotal)
+            ? formatThousand(sp.ejaculatTotal.valeur)
+            : '',
+        }),
+        constat('Agglutinats spontanés', sp.agglutinatsSpontanes),
+        constat('Leucocytes', sp.leucocytes),
+        constat('Hématies', sp.hematies),
+        constat('Cellules rondes', sp.cellulesRondes),
+      ]),
+      ...section(
+        'Étude de la vitalité des spermatozoïdes',
+        [
+          mesure('Spermatozoïdes vivants', sp.spermatozoidesVivants, {
+            value: pct(sp.spermatozoidesVivants?.valeur),
+          }),
+        ],
+        block(
+          [
+            {
+              ...TXT,
+              t: "(Test de Williams : effectué 1 heure après l'émission)",
+              size: 8.5,
+            },
+          ],
+          { padT: 0, padB: 0.8 }
+        )
+      ),
+      ...section('Étude de la mobilité des spermatozoïdes', [
+        mesure(
+          'Spermatozoïdes à mobilité progressive',
+          sp.mobiliteProgressive,
+          {
+            value: pct(sp.mobiliteProgressive?.valeur),
+          }
+        ),
+        mesure(
+          'Spermatozoïdes à mobilité non progressive',
+          sp.mobiliteNonProgressive,
+          { value: pct(sp.mobiliteNonProgressive?.valeur) }
+        ),
+        mesure('Spermatozoïdes immobiles', sp.immobiles, {
+          value: pct(sp.immobiles?.valeur),
+        }),
+      ]),
+    ]
+    const page1 = []
+    if (intro.length || corps.length) {
+      page1.push(
+        bandeau('F E C O N D I T E'),
+        ...enTete(),
+        block(
+          [
+            {
+              ...S,
+              t: 'Valeurs normales',
+              x: X.norm - 10,
+              w: PAGE.RIGHT - X.norm + 10,
+              align: 'right',
+            },
+          ],
+          { padT: 0.5, padB: 0 }
+        ),
+        group([sousTitre('SPERMOGRAMME', { padT: 0.5 }), ...intro], {
+          head: 3,
+        }),
+        ...corps
+      )
+    }
+
+    // ---- Page 2 : spermocytogramme
+    const MX = { total: [104, 124], pct: [134, 156], norme: 164 }
+    const grise = (cells) =>
+      block(cells, {
+        padT: 1.4,
+        padB: 1.4,
+        before: (y, h) => {
+          doc.setFillColor(231, 230, 230)
+          doc.rect(PAGE.LEFT, y, PAGE.RIGHT - PAGE.LEFT, h, 'F')
+        },
+      })
+    const colonnes = (withNormes) =>
+      block(
+        [
+          {
+            ...S,
+            t: 'Total',
+            x: MX.total[0],
+            w: MX.total[1] - MX.total[0],
+            style: 'bold',
+            align: 'right',
+          },
+          {
+            ...S,
+            t: '%',
+            x: MX.pct[0],
+            w: MX.pct[1] - MX.pct[0],
+            style: 'bold',
+            align: 'right',
+          },
+          withNormes
+            ? { ...S, t: 'Normes', x: MX.norme, w: 24, style: 'bold' }
+            : null,
+        ],
+        { padT: 1.5, padB: 1 }
+      )
+    const morpho = (label, cell, norme) =>
+      block(
+        [
+          { ...S, t: label, x: X.label, w: MX.total[0] - X.label - 2 },
+          {
+            ...S,
+            t: deux(cell?.count),
+            x: MX.total[0],
+            w: MX.total[1] - MX.total[0],
+            align: 'right',
+          },
+          {
+            ...S,
+            t: pct(cell?.pourcentage),
+            x: MX.pct[0],
+            w: MX.pct[1] - MX.pct[0],
+            align: 'right',
+          },
+          { ...S, t: norme, x: MX.norme, w: 24 },
+        ],
+        { padT: 0.9, padB: 0.9 }
+      )
+    const tableau = (titre, lignes, withNormes) => {
+      const list = lignes.filter(([k]) => hasVal(sp[k]))
+      if (!list.length) return []
+      return [
         group(
           [
-            subTitle('CONCLUSION', { size: 11 }),
-            ...paragraph(test.conclusion, {
-              x: COL.TITLE,
-              w: COL.END - COL.TITLE,
-              font: 'Times',
-              style: 'bold',
-              size: 11,
-              germes: true,
-            }),
+            grise([{ ...S, t: titre, x: X.label + 4, w: 100, style: 'bold' }]),
+            colonnes(withNormes),
+            ...list.map(([k, label]) =>
+              morpho(
+                label,
+                sp[k],
+                withNormes && k === 'morphoNormal'
+                  ? clean(sp.morphoNormal?.reference) || '>= 4'
+                  : ''
+              )
+            ),
           ],
           { head: 3 }
         ),
+        gap(2),
+      ]
+    }
+    const cyto = [
+      ...tableau(
+        'Morphologie',
+        [
+          ['morphoNormal', 'Normal'],
+          ['morphoAnormal', 'Anormal'],
+        ],
+        true
+      ),
+      ...tableau(
+        'Classification basique',
+        [
+          ['morphoNormal', 'Normal'],
+          ['defautsTete', 'Défauts de la tête'],
+          ['defautsPieceInter', 'Défauts de la pièce intermédiaire'],
+          ['defautsFlagelle', 'Défauts du flagelle'],
+          ['resteCytoplasmique', 'Reste cytoplasmique'],
+        ],
+        false
+      ),
+    ]
+    if (hasVal(sp.indexAnomaliesMultiples)) {
+      cyto.push(
+        grise([
+          {
+            ...S,
+            t: 'Index anomalies multiples',
+            x: X.label,
+            w: MX.total[0] - X.label - 2,
+            style: 'bold',
+          },
+          {
+            ...S,
+            t: clean(sp.indexAnomaliesMultiples.valeur),
+            x: MX.total[0],
+            w: MX.total[1] - MX.total[0],
+            align: 'right',
+          },
+          {
+            ...S,
+            t: clean(sp.indexAnomaliesMultiples.reference)
+              ? `(${clean(sp.indexAnomaliesMultiples.reference)})`
+              : '',
+            x: MX.norme,
+            w: 24,
+          },
+        ]),
         gap(2)
       )
     }
 
-    if (hasMacro && clean(test.remarque)) {
-      out.push(
+    // ---- Commentaires et conclusion (a la suite de la derniere page)
+    const fin = []
+    const commentaires = Array.isArray(sp.commentaires)
+      ? sp.commentaires.filter(Boolean)
+      : []
+    if (commentaires.length) {
+      fin.push(
         group(
-          paragraph(`Commentaires: ${test.remarque}`, {
-            x: COL.TITLE,
-            w: COL.END - COL.TITLE,
-            style: 'italic',
-          })
-        ),
-        gap(1.5)
+          [
+            sousTitre('Commentaires'),
+            ...commentaires.flatMap((c) =>
+              texte(`-   ${c}`, { x: TXT.x + 4, w: TXT.w - 4 })
+            ),
+          ],
+          { head: 3 }
+        )
       )
     }
+    const concl = (label, s) =>
+      hasText(s) ? riche([{ t: `${label} : `, style: 'bold' }, { t: s }]) : []
+    const conclusions = [
+      ...concl('Spermogramme', sp.conclusionSpermogramme),
+      ...(hasText(sp.conclusionSpermogramme) &&
+      hasText(sp.conclusionSpermocytogramme)
+        ? [gap(1.5)]
+        : []),
+      ...concl('Spermocytogramme', sp.conclusionSpermocytogramme),
+    ]
+    if (conclusions.length)
+      fin.push(group([sousTitre('CONCLUSION'), ...conclusions], { head: 3 }))
+    fin.push(...complements(test))
 
-    // Antibiogrammes : un tableau par germe identifie
-    const germes = Array.isArray(test.culture?.germeIdentifie)
-      ? test.culture.germeIdentifie
-      : []
-    germes.forEach((germe) => {
-      const entries = Object.entries(germe?.antibiogramme || {}).filter(([a]) =>
-        clean(a)
+    const parts = []
+    const partie = (children, repeat) =>
+      group(children, { keepMax: 0, head: 4, repeat })
+    if (page1.length)
+      parts.push(
+        partie(cyto.length ? page1 : [...page1, ...fin], () => [
+          sousTitre('SPERMOGRAMME (suite)', { padT: 0.5 }),
+        ])
       )
-      if (!entries.length) return
-      const X0 = 30
-      const W_ATB = 95
-      const W_SENS = 30
-      const boxed = (cells) =>
-        block(cells, {
-          padT: 1,
-          padB: 1,
-          after: (y, h) => {
-            doc.setDrawColor(0)
-            doc.setLineWidth(0.2)
-            doc.rect(X0, y, W_ATB, h)
-            doc.rect(X0 + W_ATB, y, W_SENS, h)
-          },
-        })
-      const titre = (suite) =>
-        block(
+    if (cyto.length)
+      parts.push(
+        partie(
           [
-            {
-              t: `ANTIBIOGRAMME : ${clean(germe.nom)}${suite ? ' (suite)' : ''}`,
-              x: X0,
-              w: W_ATB + W_SENS,
-              size: 10,
-              style: 'bold',
-              germes: true,
-            },
+            ...enTete(),
+            sousTitre('SPERMOCYTOGRAMME', { padT: 2 }),
+            gap(2),
+            ...cyto,
+            ...fin,
           ],
-          { padT: 2, padB: 1.5 }
+          () => [sousTitre('SPERMOCYTOGRAMME (suite)', { padT: 0.5 })]
         )
-      const header = boxed([
-        { t: 'Antibiotique', x: X0 + 2, w: W_ATB - 4, style: 'bold' },
-        { t: 'Sensibilité', x: X0 + W_ATB + 2, w: W_SENS - 4, style: 'bold' },
-      ])
-      out.push(
-        group(
+      )
+    if (!parts.length && fin.length)
+      parts.push(partie([bandeau('F E C O N D I T E'), ...fin]))
+    return parts
+  }
+
+  // --- Recherche d'ADN de papillomavirus (HPV)
+  const hpvRenseigne = (test) => {
+    const h = test?.exceptions?.hpv
+    return !!h && (!!h.hpv16 || !!h.hpv18et45 || !!h.autresHpv)
+  }
+  const buildHpv = (test) => {
+    const h = test.exceptions.hpv
+    const S = { ...TXT, font: 'Helvetica', size: 11.5 }
+    const maj = (v) => {
+      const s = clean(v)
+      if (/^n[ée]gati/i.test(s)) return 'NEGATIF'
+      if (/^positi/i.test(s)) return 'POSITIF'
+      return upperNoAccent(s)
+    }
+    const lignes = [
+      ['hpv16', 'HPV 16'],
+      ['hpv18et45', 'HPV 18 et 45'],
+      ['autresHpv', 'Autres HPV'],
+    ].filter(([k]) => clean(h[k]))
+    const technique = techniqueDe(test)
+    const children = [
+      bandeau(
+        "RECHERCHE D'ADN DE PAPILLOMAVIRUS HUMAINS GENITAUX POTENTIELLEMENT ONCOGENES",
+        { size: 10.5, color: '#FFFFFF', fill: [47, 84, 150] }
+      ),
+    ]
+    if (technique)
+      children.push(
+        centre(/^\(/.test(technique) ? technique : `(${technique})`, {
+          font: 'Helvetica',
+          style: 'italic',
+          size: 10,
+        }),
+        gap(2)
+      )
+    if (clean(test.typePrelevement))
+      children.push(
+        ...texte(`Type d'échantillon : ${clean(test.typePrelevement)}`, S),
+        gap(3)
+      )
+    if (clean(h.indication))
+      children.push(
+        ...riche(
           [
-            titre(false),
-            header,
-            ...entries.map(([antibiotique, sensibilite]) =>
-              boxed([
-                { t: antibiotique, x: X0 + 2, w: W_ATB - 4 },
-                {
-                  t: clean(sensibilite),
-                  x: X0 + W_ATB + 2,
-                  w: W_SENS - 4,
-                  style: clean(sensibilite).toUpperCase().startsWith('R')
-                    ? 'bold'
-                    : 'normal',
-                },
-              ])
-            ),
-            block(
-              [
-                {
-                  t: 'S : Sensible    I : Intermédiaire    R : Résistant',
-                  x: X0,
-                  w: W_ATB + W_SENS,
-                  size: 8,
-                },
-              ],
-              { padT: 1.5 }
-            ),
+            { t: 'Indication', style: 'bold' },
+            { t: ` : ${clean(h.indication)}` },
           ],
-          { head: 5, repeat: () => [titre(true), header] }
+          S
         ),
         gap(3)
       )
-    })
+    children.push(
+      group(
+        [
+          block([{ ...S, t: 'Résultats', x: TXT.x + 50, w: 60, size: 13 }], {
+            padT: 2,
+            padB: 1.5,
+          }),
+          ...lignes.map(([k, label]) =>
+            block(
+              [
+                { ...S, t: label, x: TXT.x + 2, w: 46 },
+                { ...S, t: maj(h[k]), x: TXT.x + 50, w: 80, style: 'bold' },
+              ],
+              { padT: 1.3, padB: 1.3 }
+            )
+          ),
+        ],
+        { head: 4 }
+      )
+    )
+    // Conclusion saisie ; a defaut, la phrase du labo quand tout est negatif.
+    const toutNegatif =
+      lignes.length === 3 && lignes.every(([k]) => maj(h[k]) === 'NEGATIF')
+    const conclusion =
+      clean(test.conclusion) ||
+      (toutNegatif
+        ? "Absence de détection d'un Papillomavirus humain correspondant aux amorces et sondes utilisées."
+        : '')
+    if (conclusion) {
+      const lab = { ...S, t: 'Conclusion : ', style: 'bold' }
+      setFont(lab)
+      const lw = doc.getTextWidth(lab.t)
+      children.push(
+        gap(6),
+        block(
+          [
+            { ...lab, w: lw + 2 },
+            { ...S, t: conclusion, x: TXT.x + lw, w: TXT.w - lw, germes: true },
+          ],
+          { padT: 0.5, padB: 0.5 }
+        )
+      )
+    }
+    children.push(...interpretationNodes(test), ...complements(test))
+    return [
+      group(children, {
+        keepMax: 0,
+        head: 4,
+        repeat: () => [
+          bandeau('RECHERCHE DE PAPILLOMAVIRUS (suite)', {
+            size: 10.5,
+            color: '#FFFFFF',
+            fill: [47, 84, 150],
+          }),
+        ],
+      }),
+    ]
+  }
 
-    return out
+  // --- Hormone anti-mullerienne (AMH)
+  const estAmh = (test) =>
+    /\bAMH\b|ANTI[- ]?MULLERIEN/.test(upperNoAccent(test?.testId?.nom || '')) &&
+    clean(test?.valeur) !== ''
+  const buildAmh = (test) => {
+    const technique = techniqueDe(test)
+    const refBrute = clean(
+      test.statutMachine
+        ? test.testId.valeurMachineA
+        : test.testId.valeurMachineB
+    )
+    const valeur = sanitize(clean(test.valeur))
+    const uniteRef = isNumericLike(valeur) ? unitFromRef(refBrute) : ''
+    // A defaut d'unite dans la valeur de reference, celle ecrite dans le
+    // tableau d'interpretation du catalogue ("(ng/mL)") ; sinon aucune.
+    const it = test.statutMachine
+      ? test.testId.interpretationA
+      : test.testId.interpretationB
+    const texteInterp = [
+      ...(Array.isArray(it?.content?.columns) ? it.content.columns : []),
+      typeof it?.content === 'string' ? it.content : it?.content?.text || '',
+    ].join(' ')
+    const uniteInterp = texteInterp.match(
+      /(ng|pg|µg|pmol|nmol)[ ]*[/][ ]*(mL|dL|L)/i
+    )
+    const unite = !isNumericLike(valeur)
+      ? ''
+      : uniteRef || (uniteInterp ? `${uniteInterp[1]}/${uniteInterp[2]}` : '')
+    // Nom du catalogue : il distingue par exemple "AMH" et "AMH HOMME".
+    const nom = {
+      ...TXT,
+      size: 14,
+      style: 'bold',
+      t: clean(test.testId.nom),
+    }
+    const tech = { ...TXT, size: 10, t: technique ? ` (${technique}) :` : ' :' }
+    const val = { ...TXT, size: 14, style: 'bold' }
+    setFont(nom)
+    const wn = doc.getTextWidth(sanitize(nom.t))
+    setFont(tech)
+    const wt = doc.getTextWidth(sanitize(tech.t))
+    const XV = 128
+    // Une technique tres longue passe sous le nom plutot que sous la valeur.
+    const surDeuxLignes = TXT.x + wn + wt > XV - 4
+    const ligne = {
+      h: LH(14) + (surDeuxLignes ? LH(10) : 0) + 6,
+      draw: (y) => {
+        const yb = y + 3 + ASC(14)
+        setFont(nom)
+        doc.text(sanitize(nom.t), TXT.x, yb)
+        setFont(tech)
+        if (surDeuxLignes) doc.text(sanitize(tech.t).trim(), TXT.x, yb + LH(10))
+        else doc.text(sanitize(tech.t), TXT.x + wn, yb)
+        setFont(val)
+        doc.text(valeur, XV, yb)
+        if (unite)
+          doc.text(sanitize(unite), XV + doc.getTextWidth(valeur) + 6, yb)
+      },
+    }
+    const titre = (suite) => {
+      const c = {
+        ...TXT,
+        t: `HORMONOLOGIE${suite ? ' (suite)' : ''}`,
+        x: PAGE.LEFT,
+        w: PAGE.RIGHT - PAGE.LEFT,
+        size: 16,
+        style: 'bold',
+        align: 'center',
+      }
+      setFont(c)
+      const w = doc.getTextWidth(c.t)
+      return block([c], {
+        padT: 4,
+        padB: 6,
+        after: (y) => {
+          const yb = y + 4 + ASC(16) + 1
+          doc.setDrawColor(0)
+          doc.setLineWidth(0.3)
+          doc.line(105 - w / 2, yb, 105 + w / 2, yb)
+        },
+      })
+    }
+    const children = [titre(false), ligne]
+    if (clean(test.qualitatif))
+      children.push(...texte(`(${clean(test.qualitatif)})`, { x: XV }))
+    if (refBrute)
+      children.push(gap(2), ...texte(`Valeurs de référence : ${refBrute}`))
+    // Tableau de reference (par age) dans un cadre, comme sur le rendu du labo.
+    const interp = interpretationNodes(test)
+    const tableau = interp.find(isGroup)
+    if (tableau) {
+      const H = height(tableau)
+      tableau.keepMax = 150
+      tableau.children.unshift({
+        h: 0,
+        draw: (y) => {
+          doc.setDrawColor(0)
+          doc.setLineWidth(0.25)
+          doc.rect(PAGE.LEFT, y - 1, PAGE.RIGHT - PAGE.LEFT, H + 4)
+        },
+      })
+    }
+    children.push(
+      gap(3),
+      ...interp,
+      gap(3),
+      ...conclusionNodes(test),
+      ...complements(test)
+    )
+    return [
+      group(children, { keepMax: 0, head: 3, repeat: () => [titre(true)] }),
+    ]
+  }
+
+  /** Le spermogramme contient-il au moins une valeur saisie ? */
+  const spermoRenseigne = (test) => {
+    const walk = (v) => {
+      if (v === null || v === undefined) return false
+      if (Array.isArray(v)) return v.some(walk)
+      if (typeof v === 'object')
+        return Object.entries(v).some(
+          ([k, x]) =>
+            k !== '_id' && k !== 'unite' && k !== 'reference' && walk(x)
+        )
+      return clean(v) !== ''
+    }
+    return walk(test?.exceptions?.spermogramme)
+  }
+
+  /** Gabarit dedie d'un test, ou null s'il reste dans la grille. */
+  const gabaritDe = (test) => {
+    if (isNarrative(test)) return 'examen'
+    if (spermoRenseigne(test)) return 'spermogramme'
+    if (hpvRenseigne(test)) return 'hpv'
+    if (estAmh(test)) return 'amh'
+    return null
   }
 
   // --------------------------------- Test ----------------------------------
@@ -1733,7 +2333,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
         padB: 0.8,
         before: (y) => {
           doc.setFillColor(0, 0, 0)
-          doc.circle(18.2, y + 1 + ASC(10) - 1.1, 0.9, 'F')
+          doc.circle(18.2, y + 1 + ASC(10 + BUMP) - 1.2, 0.9, 'F')
         },
       }
     )
@@ -1741,10 +2341,9 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
 
   const buildTest = (test) => {
     const children = [testTitle(test, false)]
-    const hasMacro = (test.observations?.macroscopique?.length || 0) > 0
     let grid = false
 
-    if (!hasMacro) {
+    {
       const ex = test.exceptions
       const iono = ex?.ionogramme
       const hasIonogramme =
@@ -1806,7 +2405,16 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
         ldlDose !== '' &&
         ldlDose !== null
 
-      const value = hideMainValue ? '' : clean(test.valeur)
+      // Resultat qualitatif seul ("Négatif") : il prend la place du resultat,
+      // sur la meme ligne que la valeur de reference. Avec une valeur
+      // chiffree, il reste entre parentheses sur la ligne suivante.
+      const qualitatif = hideMainValue ? '' : clean(test.qualitatif)
+      const qualitatifSeul = !clean(test.valeur) && qualitatif !== ''
+      const value = hideMainValue
+        ? ''
+        : qualitatifSeul
+          ? qualitatif
+          : clean(test.valeur)
       const ant = clean(test.dernierResultatAnterieur?.valeur)
       // L'unite ecrite dans la valeur de reference ("< 2,00 g/L") est affichee
       // a cote du resultat ; la reference garde ses bornes dans sa colonne.
@@ -1834,7 +2442,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
         )
         grid = true
       }
-      if (!hideMainValue && clean(test.qualitatif)) {
+      if (qualitatif && !qualitatifSeul) {
         children.push(
           gridRow({
             label: '',
@@ -1880,9 +2488,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
       children.push(...interpretationNodes(test))
     }
 
-    if (test.observations || test.culture || test.gram || test.conclusion) {
-      children.push(...observationNodes(test, hasMacro))
-    }
+    children.push(...conclusionNodes(test))
 
     // Les espaces en fin de test ne servent a rien (l'espace entre deux
     // tests est gere par l'appelant).
@@ -1974,8 +2580,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
           padT: 2,
           padB: 2,
           after: (y, h) => {
-            doc.setFont('Courier', 'bold')
-            doc.setFontSize(12)
+            setFont({ size: 12, style: 'bold' })
             const w = doc.getTextWidth('Validation technique')
             doc.setLineWidth(0.3)
             doc.line(
@@ -2076,8 +2681,8 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
   }
 
   const drawFooter = () => {
-    doc.setFillColor(GRAY)
-    doc.rect(PAGE.LEFT, PAGE.FOOTER_Y, PAGE.RIGHT - PAGE.LEFT, 0.5, 'F')
+    doc.setFillColor(0, 0, 0)
+    doc.rect(PAGE.LEFT, PAGE.FOOTER_Y, PAGE.RIGHT - PAGE.LEFT, 0.25, 'F')
     doc.setTextColor('#000000')
     centered(
       'Rufisque Ouest, rond-point SOCABEG vers cité SIPRES - Sortie 9 autoroute à péage Dakar Sénégal Aut. minist. n° 013545-28/03/19',
@@ -2098,100 +2703,163 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
 
   const patient = invoice?.userId || {}
   const nomComplet =
-    `${clean(patient.prenom).toUpperCase()} ${clean(patient.nom).toUpperCase()}`.trim()
+    `${clean(patient.prenom)} ${clean(patient.nom).toUpperCase()}`.trim()
   const dateDossier = formatDate(invoice?.createdAt)
 
-  /** Bandeau d'identite des pages 2+ (identite du patient sur chaque page). */
-  const drawPageHeader = () => {
-    const t = [
-      `Nº Dossier: ${clean(invoice?.identifiant)}`,
-      `Nom: ${nomComplet}`,
-      clean(patient.nip) ? `NIP: ${clean(patient.nip)}` : '',
-      dateDossier ? `Date: ${dateDossier}` : '',
-    ]
-      .filter(Boolean)
-      .join('   ')
-    const b = block(
-      [
-        {
-          t,
-          x: PAGE.LEFT,
-          w: PAGE.RIGHT - PAGE.LEFT,
-          size: 8,
-          color: '#555555',
-        },
-      ],
-      { padT: 0, padB: 0 }
-    )
-    b.draw(10)
-    doc.setDrawColor(170)
-    doc.setLineWidth(0.15)
-    doc.line(PAGE.LEFT, 10 + b.h + 1.5, PAGE.RIGHT, 10 + b.h + 1.5)
-    doc.setDrawColor(0)
-    return 10 + b.h + 5
-  }
-
-  /** En-tete complet de la premiere page ; retourne le Y de debut du contenu. */
-  const drawFirstPageHeader = () => {
+  /**
+   * En-tete du laboratoire, identique sur toutes les pages (comme l'en-tete
+   * des rendus Word du labo). Retourne le Y de debut du contenu.
+   */
+  const drawHeader = () => {
     const logo = assets.logo
     if (logo && logo.width && logo.height) {
-      const w = 30
-      const h = Math.min(32, w * (logo.height / logo.width))
+      const w = 26
+      const h = Math.min(26, w * (logo.height / logo.width))
       try {
-        doc.addImage(logo.data, logo.format || 'PNG', PAGE.LEFT, 5, w, h)
+        doc.addImage(logo.data, logo.format || 'PNG', PAGE.LEFT, 6, w, h)
       } catch (e) {
         // Logo illisible : on continue sans.
       }
     }
     doc.setTextColor('#000000')
-    const cx = (t, y, size) => {
-      doc.setFont('Times', 'normal')
-      doc.setFontSize(size)
-      doc.text(sanitize(t), 120, y, { align: 'center' })
+    const CX = 120
+    const cx = (t, y, size, style = 'normal') => {
+      const s = sanitize(t)
+      doc.setFont('Helvetica', style)
+      let fs = size
+      doc.setFontSize(fs)
+      // Une ligne trop longue est reduite plutot que de toucher le logo.
+      while (doc.getTextWidth(s) > 138 && fs > 6) {
+        fs -= 0.25
+        doc.setFontSize(fs)
+      }
+      doc.text(s, CX, y, { align: 'center' })
     }
-    cx("LABORATOIRE D'ANALYSES MEDICALES", 10, 13)
+    cx("LABORATOIRE D'ANALYSES MEDICALES", 13, 17, 'bold')
     cx(
       'Hématologie - Immuno-Hématologie - Biochimie - Immunologie - Bactériologie - Virologie - Parasitologie',
-      15,
+      18.5,
       8
     )
-    cx('24H/24 7J/7', 18.5, 8)
-    cx('Prélèvement à domicile sur rendez-vous', 22, 8)
-    cx('Tel. 78 601 09 09 / 33 836 99 98 email : contact@bioram.org', 25.5, 8)
-    doc.setFillColor(GRAY)
-    doc.rect(PAGE.LEFT, 40, PAGE.RIGHT - PAGE.LEFT, 0.5, 'F')
+    cx('Mycologie - Allergologie - Spermogramme', 22, 8)
+    cx('24H/24 7J/7 - Prélèvement à domicile sur rendez-vous', 25.5, 8)
+    cx('Tel. 78 601 09 09 / 33 836 99 98   Email : contact@bioram.org', 29, 8)
+    doc.setFillColor(0, 0, 0)
+    doc.rect(PAGE.LEFT, 34, PAGE.RIGHT - PAGE.LEFT, 0.3, 'F')
+    return 38
+  }
 
-    // Bloc identite : deux colonnes mesurees (un nom long passe a la ligne).
-    const b = (t) => ({ t, size: 11, style: 'bold' })
+  /** Rappel d'identite des pages de suite (identite sur chaque page). */
+  const drawIdentityStrip = (y0) => {
+    const c = { size: 10, raw: true }
+    const parts = [
+      ['N° de Dossier : ', clean(invoice?.identifiant)],
+      clean(patient.nip) ? ['NIP : ', clean(patient.nip)] : null,
+      ['Prénom-nom : ', nomComplet],
+    ].filter(Boolean)
+    let x = PAGE.LEFT
+    const y = y0 + ASC(10)
+    parts.forEach(([label, value]) => {
+      setFont(c)
+      doc.text(sanitize(label), x, y)
+      x += doc.getTextWidth(sanitize(label))
+      setFont({ ...c, style: 'bold' })
+      // Un nom tres long est coupe a la largeur restante (il figure en
+      // entier dans le cadre d'identite).
+      const max = PAGE.RIGHT - x
+      let v = sanitize(value)
+      if (doc.getTextWidth(v) > max) {
+        while (v.length > 1 && doc.getTextWidth(v + '...') > max)
+          v = v.slice(0, -1)
+        v += '...'
+      }
+      doc.text(v, x, y)
+      x += doc.getTextWidth(v) + 7
+    })
+    return y0 + LH(10) + 3.5
+  }
+
+  /**
+   * Cadre d'identite du patient (charte des rendus du labo) : dates et
+   * prescripteur a gauche, dossier / nom / sexe / age / telephone a droite.
+   * Seuls le numero de dossier et le nom sont en gras.
+   */
+  const identite = (datePrelevement) => {
+    const X = PAGE.LEFT
+    const W = PAGE.RIGHT - PAGE.LEFT
+    const XL = X + 3
+    const XR = X + W * 0.5
+    const WL = XR - XL - 4
+    const WR = X + W - XR - 3
+    const c = { size: 12, raw: true }
+    const ligne = (label, value, x, w, bold) => {
+      setFont(c)
+      const lw = doc.getTextWidth(sanitize(label))
+      return block(
+        [
+          { ...c, t: label, x, w: lw + 2 },
+          {
+            ...c,
+            t: value,
+            x: x + lw,
+            w: w - lw,
+            style: bold ? 'bold' : 'normal',
+          },
+        ],
+        { padT: 1.1, padB: 1.1 }
+      )
+    }
+    const sx = clean(patient.sexe).toLowerCase()
+    const sexe = /^f/.test(sx) ? 'F' : /^(h|m)/.test(sx) ? 'M' : ''
+    const age = formatAgeSexe(patient.dateNaissance, patient.age)
     const left = [
-      `NIP: ${clean(patient.nip)}`,
-      `Date: ${dateDossier}`,
+      ligne('Enregistré le : ', dateDossier, XL, WL),
+      formatDate(datePrelevement)
+        ? ligne('Prélevé le : ', formatDate(datePrelevement), XL, WL)
+        : null,
       clean(invoice?.prescripteur)
-        ? `Prescripteur: ${clean(invoice.prescripteur)}`
-        : '',
+        ? ligne('Prescripteur : ', clean(invoice.prescripteur), XL, WL)
+        : null,
+      clean(patient.nip) ? ligne('NIP : ', clean(patient.nip), XL, WL) : null,
     ].filter(Boolean)
     const right = [
-      `Nº Dossier: ${clean(invoice?.identifiant)}`,
-      `Nom: ${nomComplet}`,
-      `Âge: ${formatAgeSexe(patient.dateNaissance, patient.age, patient.sexe)}`,
-      `Tel: ${formatTel(patient.telephone)}`,
-    ]
-    let yl = 43
-    left.forEach((t) => {
-      const bl = block([{ ...b(t), x: 30, w: 88 }], { padT: 0.4, padB: 0.4 })
-      bl.draw(yl)
-      yl += bl.h
-    })
-    let yr = 43
-    right.forEach((t) => {
-      const bl = block([{ ...b(t), x: 122, w: PAGE.RIGHT - 122 }], {
-        padT: 0.4,
-        padB: 0.4,
-      })
-      bl.draw(yr)
-      yr += bl.h
-    })
-    return Math.max(yl, yr) + 7
+      ligne('N° de Dossier : ', clean(invoice?.identifiant), XR, WR, true),
+      ligne('Prénom-nom : ', nomComplet, XR, WR, true),
+      sexe || age
+        ? ligne(
+            '',
+            [sexe ? `Sexe : ${sexe}` : '', age ? `Age : ${age}` : '']
+              .filter(Boolean)
+              .join('          '),
+            XR,
+            WR
+          )
+        : null,
+      formatTel(patient.telephone)
+        ? ligne('Tel. ', formatTel(patient.telephone), XR, WR)
+        : null,
+    ].filter(Boolean)
+    const sum = (rows) => rows.reduce((s, r) => s + r.h, 0)
+    const inner = Math.max(sum(left), sum(right))
+    const PADV = 1.8
+    return {
+      h: inner + 2 * PADV + 6,
+      draw: (y) => {
+        doc.setDrawColor(0)
+        doc.setLineWidth(0.25)
+        doc.rect(X, y, W, inner + 2 * PADV)
+        let yl = y + PADV
+        left.forEach((r) => {
+          r.draw(yl)
+          yl += r.h
+        })
+        let yr = y + PADV
+        right.forEach((r) => {
+          r.draw(yr)
+          yr += r.h
+        })
+      },
+    }
   }
 
   // ------------------------------ Moteur a flux ----------------------------
@@ -2258,11 +2926,14 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
   const st = { y: 0, fresh: false, stack: [], pages: 0, leaves: 0 }
   const rem = () => PAGE.BOTTOM - st.y
 
-  const breakPage = () => {
+  const breakPage = (plain = false) => {
     doc.addPage()
     st.pages += 1
     drawFooter()
-    st.y = drawPageHeader()
+    st.y = drawHeader()
+    // Page de suite : rappel d'identite. Debut d'examen (plain) : le cadre
+    // d'identite complet suit, le rappel serait un doublon.
+    if (!plain) st.y = drawIdentityStrip(st.y)
     st.fresh = true
     // En-tetes de continuation des groupes en cours (exterieur -> interieur).
     st.stack.forEach((fn) => {
@@ -2295,7 +2966,14 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
       return
     }
     if (isBreak(n)) {
-      if (!st.fresh) breakPage()
+      if (!st.fresh) {
+        // Saut voulu (nouvel examen, antibiogramme) : le blanc qu'il laisse en
+        // bas de page est normal ; les scripts de controle s'en servent.
+        doc.__sautsVoulus = (doc.__sautsVoulus || []).concat(
+          doc.internal.getNumberOfPages()
+        )
+        breakPage(n.plain === true)
+      }
       return
     }
     if (!isGroup(n)) {
@@ -2324,7 +3002,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
     // fin courte qui le suit)
     const lead = leadHeight(n, n.head ?? 3)
     const leadNeed =
-      H - lead + after <= TAIL_MIN && H + after <= KEEP_TAIL_MAX
+      !force && H - lead + after <= TAIL_MIN && H + after <= KEEP_TAIL_MAX
         ? H + after
         : lead
     if (leadNeed > rem() && !st.fresh) breakPage()
@@ -2378,59 +3056,102 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
   // ------------------------------- Assemblage ------------------------------
   doc.setTextColor('#000000')
   drawFooter()
-  st.y = drawFirstPageHeader()
+  st.y = drawHeader()
   st.fresh = true
 
-  const categories = sortResultsByCategory(invoice?.resultat)
-    .map((g) => ({
-      name: g.category,
-      // Un resultat dont le test n'existe plus au catalogue reste affiche
-      // (un resultat saisi ne doit jamais disparaitre du compte rendu).
-      tests: g.results
-        .filter(Boolean)
-        .map((t) =>
-          t.testId && typeof t.testId === 'object'
-            ? t
-            : { ...t, testId: { nom: 'Analyse (libellé indisponible)' } }
-        )
-        .map(buildTest),
-    }))
-    .filter((c) => c.tests.length)
+  // Un resultat dont le test n'existe plus au catalogue reste affiche (un
+  // resultat saisi ne doit jamais disparaitre du compte rendu).
+  const resultats = (Array.isArray(invoice?.resultat) ? invoice.resultat : [])
+    .filter(Boolean)
+    .map((t) =>
+      t.testId && typeof t.testId === 'object'
+        ? t
+        : { ...t, testId: { nom: 'Analyse (libellé indisponible)' } }
+    )
+  const premiereDate = (tests) =>
+    tests.map((t) => t.datePrelevement).find((d) => formatDate(d)) || null
 
+  // Une "section" commence par le cadre d'identite. La premiere regroupe les
+  // analyses de la grille ; chaque examen redige (bacteriologie...) forme
+  // ensuite sa propre section sur une nouvelle page, et chaque antibiogramme
+  // une page a part, comme dans les rendus du laboratoire.
+  const sections = []
+
+  const grille = resultats.filter((t) => !gabaritDe(t))
+  const categories = sortResultsByCategory(grille)
+    .map((g) => ({ name: g.category, tests: g.results.map(buildTest) }))
+    .filter((c) => c.tests.length)
+  if (categories.length) {
+    const nodes = []
+    categories.forEach((cat, ci) => {
+      const hasGrid = cat.tests.some((t) => t.grid)
+      const children = [categoryBanner(cat.name)]
+      if (hasGrid) children.push(columnHeader())
+      cat.tests.forEach((t, ti) => {
+        if (ti > 0) children.push(gap(3))
+        children.push(t.node)
+      })
+      if (ci > 0) nodes.push(gap(6))
+      nodes.push(
+        group(children, {
+          keepMax: 0,
+          head: hasGrid ? 5 : 4,
+          repeat: hasGrid ? () => [columnHeader()] : undefined,
+        })
+      )
+    })
+    const derniere = categories[categories.length - 1].tests
+    sections.push({
+      date: premiereDate(grille),
+      nodes,
+      cible: derniere[derniere.length - 1].node,
+    })
+  }
+
+  sortResultsByCategory(resultats.filter(gabaritDe)).forEach((g) => {
+    g.results.forEach((t) => {
+      const type = gabaritDe(t)
+      if (type === 'examen') {
+        const exam = buildExam(t)
+        sections.push({
+          date: t.datePrelevement,
+          nodes: [exam.node],
+          cible: exam.node,
+        })
+        exam.antibiogrammes.forEach((a) =>
+          sections.push({ suite: true, nodes: [a], cible: a })
+        )
+        return
+      }
+      const parts =
+        type === 'spermogramme'
+          ? buildSpermogramme(t)
+          : type === 'hpv'
+            ? buildHpv(t)
+            : buildAmh(t)
+      parts.forEach((node) =>
+        sections.push({ date: t.datePrelevement, nodes: [node], cible: node })
+      )
+    })
+  })
+
+  // La validation est attachee au dernier bloc : elle ne se retrouve jamais
+  // seule en haut d'une page et suit immediatement le contenu.
   const signature = validationNode()
   let signaturePlaced = false
+  if (signature && sections.length) {
+    sections[sections.length - 1].cible.children.push(gap(7), signature)
+    signaturePlaced = true
+  }
 
-  // Toutes les rubriques forment un seul flux : une derniere rubrique tres
-  // courte emmene ainsi la fin de la precedente au lieu de partir seule.
   const flux = []
-  categories.forEach((cat, ci) => {
-    const hasGrid = cat.tests.some((t) => t.grid)
-    const children = [categoryBanner(cat.name)]
-    if (hasGrid) children.push(columnHeader())
-    cat.tests.forEach((t, ti) => {
-      if (ti > 0) children.push(gap(3))
-      // La validation est attachee au dernier test : elle ne se retrouve
-      // jamais seule en haut d'une page et suit immediatement le contenu.
-      if (
-        signature &&
-        ci === categories.length - 1 &&
-        ti === cat.tests.length - 1
-      ) {
-        t.node.children.push(gap(7), signature)
-        signaturePlaced = true
-      }
-      children.push(t.node)
-    })
-    if (ci > 0) flux.push(gap(6))
-    flux.push(
-      group(children, {
-        keepMax: 0,
-        head: hasGrid ? 5 : 4,
-        repeat: hasGrid ? () => [columnHeader()] : undefined,
-      })
-    )
+  if (!sections.length) flux.push(identite(null))
+  sections.forEach((s, i) => {
+    if (i > 0) flux.push(pageBreak({ plain: !s.suite }))
+    if (!s.suite) flux.push(identite(s.date))
+    flux.push(...s.nodes)
   })
-  if (flux.length) place(group(flux, { keepMax: 0 }))
+  place(group(flux, { keepMax: 0 }))
 
   if (signature && !signaturePlaced) {
     place(gap(7))
@@ -2449,5 +3170,6 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
     })
   }
 
+  doc.text = ecrireBrut
   return doc
 }

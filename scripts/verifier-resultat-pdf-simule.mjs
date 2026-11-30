@@ -241,7 +241,11 @@ const defauts = {}
 const exemplesEcrits = new Set()
 
 for (const invoice of dossiers) {
-  const id = `${invoice.identifiant || invoice._id}-${invoice.variante}`
+  const id =
+    `${invoice.identifiant || invoice._id}-${invoice.variante}`.replace(
+      /[^A-Za-z0-9_-]+/g,
+      '_'
+    )
   nbResultats += invoice.resultat.length
   let r
   try {
@@ -262,7 +266,11 @@ for (const invoice of dossiers) {
   const compact = texte.replace(/\s/g, '')
   for (const x of invoice.resultat) {
     const nom = norm(upperNoAccent(x.testId.nom || ''))
-    if (nom && !texte.includes(nom))
+    // Les gabarits dedies impriment le titre du labo, pas le nom du catalogue.
+    const gabarit =
+      (x.exceptions?.hpv && texte.includes('PAPILLOMAVIRUS HUMAINS')) ||
+      (x.exceptions?.spermogramme && texte.includes('F E C O N D I T E'))
+    if (nom && !texte.includes(nom) && !gabarit)
       errs.push(`analyse absente du PDF : "${nom}"`)
     const ref = norm(x.testId.valeurMachineA || '')
     const sansException =

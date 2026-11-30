@@ -60,7 +60,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
     // Charge virale : resultat complementaire en log UI/mL.
     chargeVirale: { log: '' },
     // HPV : 3 resultats Positive/Négative.
-    hpv: { hpv16: '', hpv18et45: '', autresHpv: '' },
+    hpv: { hpv16: '', hpv18et45: '', autresHpv: '', indication: '' },
     // Sérologie de Widal et Félix : 8 antigènes, chacun avec un statut
     // (Positive/Négative) et un titre (1/20 ... 1/2560) si positif.
     widal: {
@@ -932,7 +932,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
       hgpo: { t0: '', t60: '', t120: '' },
       ionogramme: { na: '', k: '', cl: '', ca: '', mg: '' },
       chargeVirale: { log: '' },
-      hpv: { hpv16: '', hpv18et45: '', autresHpv: '' },
+      hpv: { hpv16: '', hpv18et45: '', autresHpv: '', indication: '' },
       widal: {
         ao: { statut: '', titre: '' },
         ah: { statut: '', titre: '' },
@@ -1984,6 +1984,27 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
             {selectedTestCategory === 'hpv' && (
               <div className="mt-4 w-full">
                 <h3 className="font-bold mb-2">HPV (Papillomavirus)</h3>
+                <div className="flex flex-wrap gap-4 items-center mb-2">
+                  <span className="w-36">Indication</span>
+                  <input
+                    type="text"
+                    list="hpv-indications"
+                    className="input input-bordered input-sm"
+                    placeholder="Dépistage"
+                    value={excepValues.hpv?.indication || ''}
+                    onChange={(e) =>
+                      setExcepValues((prev) => ({
+                        ...prev,
+                        hpv: { ...prev.hpv, indication: e.target.value },
+                      }))
+                    }
+                  />
+                  <datalist id="hpv-indications">
+                    <option value="Dépistage" />
+                    <option value="Contrôle" />
+                    <option value="Algies pelviennes" />
+                  </datalist>
+                </div>
                 {[
                   { key: 'hpv16', label: 'HPV 16' },
                   { key: 'hpv18et45', label: 'HPV 18 et 45' },
