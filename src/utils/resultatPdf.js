@@ -560,6 +560,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
           w: COL.END - (o.x ?? COL.TITLE),
           size: o.size || 9,
           style: 'bold',
+          font: o.font,
         },
       ],
       { padT: o.padT ?? 1.5, padB: 1 }
@@ -1105,7 +1106,13 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
 
     const X = COL.LABEL
     const W = COL.END - X
-    const children = [subTitle('Interprétation :', { x: X, size: 10, padT: 1 })]
+    // Police "machine a ecrire" des comptes rendus d'origine, identique pour
+    // le titre, les tableaux de seuils et le texte libre.
+    const POLICE = 'Courier'
+    const TAILLE = 8.5
+    const children = [
+      subTitle('Interprétation :', { x: X, size: 10, padT: 1, font: POLICE }),
+    ]
     let repeat
 
     if (hasTable) {
@@ -1126,12 +1133,44 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
       const normes =
         n === 2 &&
         rows.every((r) => !Array.isArray(r) || !clean(r[1]) || estNorme(r[1]))
-      const xs = normes
-        ? [X, COL.REF]
-        : Array.from({ length: n }, (_, i) => X + i * cw)
+      // Largeur des colonnes proportionnelle a leur contenu (le Courier est
+      // large : a largeur egale, les mots longs etaient coupes).
+      setFont({ font: POLICE, size: TAILLE, style: 'bold' })
+      const naturel = Array.from({ length: n }, (_, i) =>
+        Math.max(
+          ...[cols, ...rows].map((r) =>
+            Array.isArray(r) ? doc.getTextWidth(sanitize(clean(r[i]))) : 0
+          ),
+          0
+        )
+      )
+      const MINI = Math.min(22, cw)
+      const voulu = naturel.map((v) => Math.max(MINI, v + 4))
+      const totalVoulu = voulu.reduce((t, v) => t + v, 0)
+      // Trop large : les colonnes courtes (seuils) gardent leur largeur, les
+      // plus longues se partagent le reste a parts egales et sont renvoyees
+      // a la ligne.
+      let larg = voulu
+      if (totalVoulu > W) {
+        let plafond = W / n
+        for (let k = 0; k < n; k++) {
+          const courtes = voulu.filter((v) => v <= plafond)
+          const reste = W - courtes.reduce((t, v) => t + v, 0)
+          const longues = n - courtes.length
+          if (!longues) break
+          const nouveau = reste / longues
+          if (Math.abs(nouveau - plafond) < 0.01) break
+          plafond = nouveau
+        }
+        larg = voulu.map((v) => Math.min(v, plafond))
+      }
+      const debuts = larg.map((_, i) =>
+        larg.slice(0, i).reduce((t, v) => t + v, X)
+      )
+      const xs = normes ? [X, COL.REF] : debuts
       const ws = normes
         ? [COL.REF - X - 4, COL.END - COL.REF]
-        : xs.map(() => cw - 2)
+        : larg.map((v) => v - 2)
       const tableRow = (cells, style) =>
         block(
           Array.from({ length: n }, (_, i) => ({
@@ -1139,6 +1178,8 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
             x: xs[i],
             w: ws[i],
             style,
+            font: POLICE,
+            size: TAILLE,
           }))
         )
       const header = cols.some((c) => clean(c)) ? tableRow(cols, 'bold') : null
@@ -1158,8 +1199,8 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
         ...paragraph(textBody, {
           x: X,
           w: W,
-          font: 'Times',
-          size: 9,
+          font: POLICE,
+          size: TAILLE,
           germes: true,
         })
       )
@@ -2831,8 +2872,8 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
   // Courier gras 11, sans cadre, deux colonnes : la disposition d'origine des
   // comptes rendus, completee des dates (avec l'heure) et de "Transmis par".
   const identite = (datePrelevement) => {
-    const XL = PAGE.LEFT + 2
-    const XR = PAGE.LEFT + (PAGE.RIGHT - PAGE.LEFT) * 0.54
+    const XL = PAGE.LEFT + 5
+    const XR = PAGE.LEFT + (PAGE.RIGHT - PAGE.LEFT) * 0.56
     const WL = XR - XL - 3
     const WR = PAGE.RIGHT - XR
     const c = { size: 11, raw: true, font: 'Courier', style: 'bold' }
@@ -2844,7 +2885,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
           { ...c, t: label, x, w: lw + 2 },
           { ...c, t: value, x: x + lw, w: w - lw },
         ],
-        { padT: 0.9, padB: 0.9 }
+        { padT: 1.6, padB: 1.6 }
       )
     }
     const left = [
@@ -2855,9 +2896,6 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
         ? ligne('Prélèvement du: ', formatDateHeure(datePrelevement), XL, WL)
         : null,
       ligne('Transmis par: ', transmisPar, XL, WL),
-      clean(invoice?.prescripteur)
-        ? ligne('Prescripteur: ', clean(invoice.prescripteur), XL, WL)
-        : null,
     ].filter(Boolean)
     const ageSexe = formatAgeSexe(
       patient.dateNaissance,
@@ -2871,12 +2909,18 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
       formatTel(patient.telephone)
         ? ligne('Tel: ', formatTel(patient.telephone), XR, WR)
         : null,
+      // Le prescripteur passe a droite : cinq lignes de chaque cote.
+      clean(invoice?.prescripteur)
+        ? ligne('Prescripteur: ', clean(invoice.prescripteur), XR, WR)
+        : null,
     ].filter(Boolean)
     const sum = (rows) => rows.reduce((t, r) => t + r.h, 0)
     const inner = Math.max(sum(left), sum(right))
+    const HAUT = 2.5 // air sous le filet de l'en-tete
     return {
-      h: inner + 6,
-      draw: (y) => {
+      h: HAUT + inner + 9,
+      draw: (y0) => {
+        const y = y0 + HAUT
         let yl = y
         left.forEach((r) => {
           r.draw(yl)
