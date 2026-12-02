@@ -1833,11 +1833,11 @@ function AddTestForm({ onTestChange }) {
   const [prixClinique, setPrixClinique] = useState('220')
   const [interpretationA, setInterpretationA] = useState({
     type: 'text',
-    content: { columns: [], rows: [] },
+    content: '',
   })
   const [interpretationB, setInterpretationB] = useState({
     type: 'text',
-    content: { columns: [], rows: [] },
+    content: '',
   })
 
   // Ajout : gestion des nouveaux champs
@@ -1884,14 +1884,13 @@ function AddTestForm({ onTestChange }) {
         body: JSON.stringify({
           nom,
           description,
-          prixAssurance,
-          prixIpm,
-          prixPaf,
-          prixClinique,
+          prixAssurance: prixAssurance === '' ? undefined : Number(prixAssurance),
+          prixIpm: prixIpm === '' ? undefined : Number(prixIpm),
+          prixPaf: prixPaf === '' ? undefined : Number(prixPaf),
+          prixClinique: prixClinique === '' ? undefined : Number(prixClinique),
           coeficiantB,
           categories,
-          valeur,
-          prixSococim, // Nouveau champ pour le prix Sococim
+          prixSococim: prixSococim === '' ? undefined : Number(prixSococim),
           interpretationA,
           interpretationB,
           valeurMachineA,
@@ -1910,7 +1909,9 @@ function AddTestForm({ onTestChange }) {
         resetForm()
       } else {
         const errorData = await response.json()
-        setToastMessage(errorData.message || "Échec de l'ajout du test")
+        setToastMessage(
+          errorData.message || errorData.error || "Échec de l'ajout du test"
+        )
         setIsSuccess(false)
       }
     } catch (error) {
@@ -1926,16 +1927,18 @@ function AddTestForm({ onTestChange }) {
   const resetForm = () => {
     setNom('')
     setDescription('')
-    setPrixAssurance('')
-    setPrixIpm('')
-    setPrixClinique('')
-    setPrixPaf('')
+    // Memes valeurs par defaut qu'a l'ouverture (un prix vide etait
+    // enregistre a null, donc un test facture 0).
+    setPrixAssurance('260')
+    setPrixIpm('200')
+    setPrixClinique('220')
+    setPrixPaf('220')
     setCoeficiantB('')
     setCategories('')
     setValeur('')
-    setPrixSococim('')
-    setInterpretationA({ type: 'text', content: { columns: [], rows: [] } })
-    setInterpretationB({ type: 'text', content: { columns: [], rows: [] } })
+    setPrixSococim('180')
+    setInterpretationA({ type: 'text', content: '' })
+    setInterpretationB({ type: 'text', content: '' })
     setConclusions([])
     setValeurMachineA('')
     setValeurMachineB('')
@@ -2212,6 +2215,7 @@ function AddTestForm({ onTestChange }) {
           </label>
           <br />
           <textarea
+            required
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             className="input input-bordered input-primary w-full max-w-xs"
@@ -2224,6 +2228,7 @@ function AddTestForm({ onTestChange }) {
           <br />
           <input
             type="number"
+            required
             value={coeficiantB}
             onChange={(e) => setCoeficiantB(e.target.value)}
             className="input input-bordered input-primary w-full max-w-xs"

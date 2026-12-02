@@ -327,7 +327,7 @@ function GenerateTicketButton({ invoice }) {
 
   const generateTicketPDF = async () => {
     const doc = new jsPDF('portrait', 'mm', 'a4') // A4 size
-    const userColor = getColorValue(user.couleur)
+    const userColor = getColorValue(user?.couleur || '')
 
     const loadImage = (src) =>
       new Promise((resolve, reject) => {

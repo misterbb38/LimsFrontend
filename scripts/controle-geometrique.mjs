@@ -89,7 +89,9 @@ export function controler({ doc, boxes, images, pages }, { sautVoulu } = {}) {
         errs.push(
           `p${p} hors marges [${b.x0.toFixed(1)} ; ${b.x1.toFixed(1)}] : "${b.s}"`
         )
-      if (b.y1 > LIMITS.bottom)
+      // La mention "Résultats révisés" est posee volontairement au-dessus du
+      // filet du pied de page ; ses chevauchements restent controles.
+      if (b.y1 > LIMITS.bottom && !/^Résultats révisés/.test(b.s))
         errs.push(
           `p${p} dans le pied de page (y=${b.y1.toFixed(1)}) : "${b.s}"`
         )

@@ -200,6 +200,8 @@ function EditHistoriqueButton({ historiqueId, onHistoriqueUpdated }) {
                     'Annulé',
                     'Information',
                     'Validation technique',
+                    'Modification',
+                    'Salle de prelevement',
                   ].map((status) => (
                     <option key={status} value={status}>
                       {status}

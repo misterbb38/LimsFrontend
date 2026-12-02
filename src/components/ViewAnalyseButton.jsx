@@ -86,6 +86,7 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
       if (data.success) {
         setIsSuccess(true)
         setToastMessage('SMS envoyé avec succès')
+        fetchAnalyseData()
       } else {
         setIsSuccess(false)
         setToastMessage("Échec de l'envoi du SMS")
@@ -271,7 +272,7 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
                 "telecharger PDF" visible) plutot que analyseData refetche
                 a part : garantit un PDF identique a celui du download. */}
             {(sourceFacture || analyseData) && (
-              <ShareResultatButton invoice={sourceFacture || analyseData} />
+              <ShareResultatButton invoice={analyseData || sourceFacture} />
             )}
             <span className="ml-1 text-sm text-base-content/60">
               {analyseData?.smsCount === 0

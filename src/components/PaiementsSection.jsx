@@ -14,6 +14,15 @@ function PaiementsSection({ value, onChange, prixPatient }) {
     Array.isArray(value) && value.length > 0 ? value : []
   )
 
+  // Synchronise depuis le parent : remise a zero du formulaire, ou
+  // paiements charges apres l'ouverture (modification d'une analyse).
+  useEffect(() => {
+    const recu = Array.isArray(value) ? value : []
+    setRows((prev) =>
+      JSON.stringify(prev) === JSON.stringify(recu) ? prev : recu
+    )
+  }, [value])
+
   // Synchronise vers le parent
   useEffect(() => {
     onChange(rows)

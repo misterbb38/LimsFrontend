@@ -154,7 +154,10 @@ function PartenaireList() {
                       />
                       <button
                         className="btn btn-error"
-                        onClick={() => deletepartenaire(partenaire._id)}
+                        onClick={() => {
+                          if (window.confirm('Supprimer ce partenaire ?'))
+                            deletepartenaire(partenaire._id)
+                        }}
                       >
                         <FontAwesomeIcon icon={faTrash} />
                       </button>

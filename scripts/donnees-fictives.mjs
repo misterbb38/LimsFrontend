@@ -616,7 +616,20 @@ export const dossier = (resultat, o = {}) => ({
     sexe: 'F',
     telephone: '+221789676767',
   },
-  resultat,
+  // Saisie a 15h10, validation a 16h00, rectification le lendemain : la
+  // mention "Résultats révisés" est donc controlee sur tous les rendus.
+  resultat: (resultat || []).map((r) =>
+    r
+      ? {
+          createdAt: '2026-11-19T15:10:00Z',
+          updatedAt: o.sansRevision
+            ? '2026-11-19T15:10:00Z'
+            : '2026-11-20T10:25:00Z',
+          ...r,
+        }
+      : r
+  ),
+  cliniquePartenaireId: o.clinique ? { nom: o.clinique } : undefined,
   historiques: o.technique
     ? [
         {
@@ -627,6 +640,7 @@ export const dossier = (resultat, o = {}) => ({
     : [
         {
           status: 'Validé',
+          date: '2026-11-19T16:00:00Z',
           updatedBy: {
             prenom: 'Dr Ibrahima',
             nom: 'Sarr',

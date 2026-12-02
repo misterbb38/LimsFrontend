@@ -61,7 +61,11 @@ const SignUp = ({ onUser, fixedUserType }) => {
     // Charger les partenaires
     const fetchPartenaires = async () => {
       try {
-        const response = await fetch(`${apiUrl}/api/partenaire`)
+        const response = await fetch(`${apiUrl}/api/partenaire`, {
+          headers: {
+            Authorization: `Bearer ${JSON.parse(localStorage.getItem('userInfo'))?.token}`,
+          },
+        })
         const data = await response.json()
         if (response.ok) {
           setPartenaires(data.data)
@@ -156,9 +160,9 @@ const SignUp = ({ onUser, fixedUserType }) => {
           email,
           password: generatedPassword, // Utiliser le mot de passe généré
           dateNaissance: dateNaissanceEffective || undefined,
-          userType,
+          userType: userType || 'patient',
           adresse,
-          sexe,
+          sexe: sexe || undefined,
           partenaireId: userType === 'partenaire' ? partenaireId : undefined, // Inclure partenaireId si userType est partenaire
           forcePhone,
         }),

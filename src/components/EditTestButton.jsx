@@ -3,7 +3,7 @@ import PropTypes from 'prop-types'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faEdit } from '@fortawesome/free-solid-svg-icons'
 
-function EditTestButton({ testId, ontestUpdated }) {
+function EditTestButton({ testId, onTestUpdated }) {
   const [showModal, setShowModal] = useState(false)
   const [showToast, setShowToast] = useState(false)
   const [formData, setFormData] = useState({
@@ -318,7 +318,7 @@ function EditTestButton({ testId, ontestUpdated }) {
           setShowToast(true)
           setTimeout(() => setShowToast(false), 3000)
           setShowModal(false)
-          ontestUpdated()
+          onTestUpdated()
         } else {
           console.error('La mise à jour a échoué.')
         }
@@ -843,7 +843,7 @@ function EditTestButton({ testId, ontestUpdated }) {
 
 EditTestButton.propTypes = {
   testId: PropTypes.string.isRequired,
-  ontestUpdated: PropTypes.func.isRequired,
+  onTestUpdated: PropTypes.func.isRequired,
 }
 
 export default EditTestButton

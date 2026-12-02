@@ -34,7 +34,13 @@ function ShareResultatButton({ invoice, className = '' }) {
 
   // Recupere les coordonnees depuis l'invoice
   const patient = invoice?.userId || {}
-  const partenaire = invoice?.partenaireId || {}
+  // Assurance/IPM, sinon clinique partenaire
+  const partenaire =
+    (invoice?.partenaireId?.email && invoice.partenaireId) ||
+    (invoice?.cliniquePartenaireId?.email && invoice.cliniquePartenaireId) ||
+    invoice?.partenaireId ||
+    invoice?.cliniquePartenaireId ||
+    {}
   const patientPhone = String(patient.telephone || '').replace(/\D/g, '')
   const patientEmail = patient.email || ''
   const partenaireEmail = partenaire.email || ''
@@ -154,7 +160,9 @@ function ShareResultatButton({ invoice, className = '' }) {
   const shareEmailPartenaire = () =>
     wrap('partner', async () => {
       if (!partenaireEmail)
-        throw new Error("Email du partenaire manquant (clinique/assurance non renseignée)")
+        throw new Error(
+          "Email du partenaire manquant : renseignez-le dans la fiche du partenaire"
+        )
       const url = await uploadPdfToCloudinary()
       openMailDraft({
         to: partenaireEmail,

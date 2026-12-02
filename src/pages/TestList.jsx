@@ -20,13 +20,13 @@ function TestList() {
     fetchTests()
   }, [currentPage]) // Recharger à chaque changement de page
 
-  const fetchTests = async () => {
+  const fetchTests = async (page = currentPage) => {
     setLoading(true)
     try {
       const userInfo = JSON.parse(localStorage.getItem('userInfo'))
       const token = userInfo?.token
       const response = await fetch(
-        `${apiUrl}/api/test?page=${currentPage}&search=${searchTerm}`,
+        `${apiUrl}/api/test?page=${page}&search=${encodeURIComponent(searchTerm)}`,
         {
           method: 'GET',
           headers: {
@@ -50,7 +50,7 @@ function TestList() {
 
   const handleSearch = () => {
     setCurrentPage(1) // Réinitialiser à la première page lors de la recherche
-    fetchTests()
+    fetchTests(1)
   }
 
   const paginate = (pageNumber) => setCurrentPage(pageNumber)
@@ -181,7 +181,7 @@ function TestList() {
                       <div className="flex space-x-1">
                         <EditTestButton
                           testId={test._id}
-                          onTestUpdated={fetchTests}
+                          onTestUpdated={() => fetchTests()}
                         />
                         <ViewTestButton testId={test._id} />
                         <button

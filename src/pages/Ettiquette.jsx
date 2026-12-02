@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import NavigationBreadcrumb from '../components/NavigationBreadcrumb'
 import FiltreEtiquette from '../components/FiltreEtiquette'
 import EditDateEtiquetteButton from '../components/EditDateEtiquetteButton'
@@ -14,6 +14,13 @@ function EtiquetteList() {
   useEffect(() => {
     fetchEtiquettes()
   }, [])
+
+  // Dernier filtre applique : reapplique quand la liste est rechargee.
+  const dernierFiltre = useRef(null)
+  useEffect(() => {
+    if (dernierFiltre.current) handleFilter(dernierFiltre.current, true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [etiquettes])
 
   const fetchEtiquettes = async () => {
     try {
@@ -39,11 +46,12 @@ function EtiquetteList() {
     }
   }
 
-  const handleFilter = (filters) => {
+  const handleFilter = (filters, garderPage = false) => {
+    dernierFiltre.current = filters
     const isFiltersEmpty = Object.values(filters).every((value) => value === '')
     if (isFiltersEmpty) {
       setFilteredEtiquettes(etiquettes)
-      setCurrentPage(1)
+      if (!garderPage) setCurrentPage(1)
       return
     }
 

@@ -227,7 +227,12 @@ function Personnel() {
                       />
                       <button
                         className="btn btn-error"
-                        onClick={() => deletePatient(patient._id)}
+                        onClick={() => {
+                          if (
+                            window.confirm('Supprimer ce membre du personnel ?')
+                          )
+                            deletePatient(patient._id)
+                        }}
                       >
                         <FontAwesomeIcon icon={faTrash} />
                       </button>

@@ -60,6 +60,10 @@ function EditFileResultatButton({
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (!newFile) {
+      alert('Choisissez le nouveau fichier avant d’enregistrer.')
+      return
+    }
     const userInfo = JSON.parse(localStorage.getItem('userInfo'))
     const ownerUser = userInfo?._id
     const formData = new FormData()
@@ -124,7 +128,7 @@ function EditFileResultatButton({
                   <div className="form-control">
                     <label className="label">Fichier actuel</label>
                     <a
-                      href={`${apiUrl}/resultatExterne/${fileData.path.split('\\').pop()}`}
+                      href={fileData.path}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="link link-primary"

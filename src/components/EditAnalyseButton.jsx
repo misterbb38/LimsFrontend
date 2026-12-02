@@ -112,9 +112,6 @@ const [pc2Quantity, setPc2Quantity] = useState(0)
     setSelectedPartenaireType('')
   }
 
-  useEffect(() => {
-    setHasReduction(reductionValue > 0 ? 'oui' : 'non')
-  }, [reductionValue])
 
   const fetchAnalyseData = async () => {
     const userInfo = JSON.parse(localStorage.getItem('userInfo'))
@@ -256,6 +253,12 @@ setPc2Quantity(data.data.pc2 > 0 ? Math.round(data.data.pc2 / 4000) : 0)
 
     const userconnect = userInfo?._id
 
+    if (selectedTests.length === 0) {
+      alert('Choisissez au moins un paramètre')
+      setIsLoading(false)
+      return
+    }
+
     const formData = new FormData()
     selectedTests.forEach((test) => {
       formData.append('tests', test._id) // Ajouter chaque ID de test individuellement
@@ -293,7 +296,7 @@ formData.append('pc2', pc2Quantity * 4000) // Calculer le montant total PC2
       formData.append('pourcentageCouverture', '0')
     }
     // De même, pour la réduction, vérifie que reductionType n'est pas vide
-    if (reductionType && reductionValue > 0) {
+    if (hasReduction === 'oui' && reductionType && reductionValue > 0) {
       formData.append('reduction', reductionValue.toString()) // Convertir en chaîne si nécessaire
       formData.append('typeReduction', reductionType)
     }
@@ -326,13 +329,16 @@ formData.append('pc2', pc2Quantity * 4000) // Calculer le montant total PC2
       })
       const data = await response.json()
       if (data.success) {
-        console.log(formData)
         setShowModal(false)
         onAnalyseUpdated()
+      } else {
+        alert(
+          data.error || data.message || "Échec de la modification de l'analyse"
+        )
       }
     } catch (error) {
       console.error("Erreur lors de la mise à jour de l'analyse:", error)
-      console.log(formData)
+      alert("Erreur lors de la modification de l'analyse : " + error.message)
     } finally {
       setIsLoading(false) // Fin du chargement
     }
@@ -397,7 +403,11 @@ formData.append('pc2', pc2Quantity * 4000) // Calculer le montant total PC2
                 <select
                   className="select select-bordered"
                   defaultValue=""
-                  onChange={(e) => handleTestSelection(e.target.value)}
+                  onChange={(e) => {
+                    handleTestSelection(e.target.value)
+                    // Deselectionne l'option : un test retire peut etre rechoisi.
+                    e.target.selectedIndex = -1
+                  }}
                   multiple
                 >
                   <option disabled value="">

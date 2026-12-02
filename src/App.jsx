@@ -15,8 +15,6 @@ import Analyse from './pages/Analyse'
 import PatientHome from './pages/PatientHome'
 import PartenaireClinique from './pages/partenaireCliniqueHome'
 import Ettiquette from './pages/Ettiquette'
-import Devis from './pages/Devis'
-import Formulaire from './pages/Formulaire'
 import Instruction from './pages/Instruction'
 import Parametre from './pages/Parametre'
 import PatientList from './pages/patientList'
@@ -144,7 +142,6 @@ function App() {
         <Route path="/dash" element={<AppLayout />}>
           <Route index element={<HomeContent />} />
           <Route path="Analyse" element={<Analyse />} />
-          <Route path="Devis" element={<Devis />} />
           <Route path="patient" element={<PatientList />} />
           <Route path="personnel" element={<Personnel />} />
           <Route
@@ -154,7 +151,6 @@ function App() {
           <Route path="test" element={<TestList />} />
           <Route path="partenaire" element={<PartenaireList />} />
           <Route path="ettiquette" element={<Ettiquette />} />
-          <Route path="Formulaire" element={<Formulaire />} />
           <Route path="partenairefacture" element={<PartenaireFacture />} />
           <Route path="compta" element={<Compta />} />
           <Route path="logs" element={<Logs />} />

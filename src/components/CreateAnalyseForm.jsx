@@ -260,6 +260,13 @@ const [pc2Quantity, setPc2Quantity] = useState(0)
   setSearchTermClinique('')
   setSearchTermIpm('')
   setPaiements([])
+  // Ces champs restaient remplis pour le patient suivant.
+  setPrescripteur('')
+  setDeplacement(0)
+  setDateDeRecuperation('')
+  setTypeAnalyse('Interne')
+  setModeTest(false)
+  setNumeroTest('')
 }
 
   // Calcul LIVE des prix (reproduction de la logique du controller
@@ -335,6 +342,15 @@ const [pc2Quantity, setPc2Quantity] = useState(0)
     const userInfo = JSON.parse(localStorage.getItem('userInfo'))
     const token = userInfo?.token
     const userconnect = userInfo?._id
+
+    if (selectedTests.length === 0) {
+      setToastMessage('Choisissez au moins un paramètre')
+      setIsSuccess(false)
+      setIsLoading(false)
+      setShowToast(true)
+      setTimeout(() => setShowToast(false), 3000)
+      return
+    }
 
     // Utiliser FormData pour envoyer le fichier et les autres données
     const formData = new FormData()
@@ -415,7 +431,9 @@ if (pc2Quantity > 0) formData.append('pc2', pc2Quantity * 4000)
 
         resetForm() // Réinitialiser le formulaire
       } else {
-        setToastMessage(data.message || "Échec de l'ajout de l'analyse")
+        setToastMessage(
+          data.message || data.error || "Échec de l'ajout de l'analyse"
+        )
         setIsSuccess(false)
       }
     } catch (error) {
@@ -524,9 +542,11 @@ if (pc2Quantity > 0) formData.append('pc2', pc2Quantity * 4000)
             </label>
             <select
               className="select select-primary w-full max-w-xs"
-              onChange={(e) => handleTestSelection(e.target.value)}
-              defaultValue=""
-              required
+              onChange={(e) => {
+                handleTestSelection(e.target.value)
+                // Deselectionne l'option : un test retire peut etre rechoisi.
+                e.target.selectedIndex = -1
+              }}
               multiple
             >
               <option disabled value="">

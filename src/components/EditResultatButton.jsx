@@ -1070,7 +1070,28 @@ if (data.data.exceptions) {
 }
         // Ensuite, si le back renvoie nfs :
         if (data.data.exceptions && data.data.exceptions.nfs) {
-          fetchedExceptions.nfs = data.data.exceptions.nfs
+          // Fusion avec la structure par defaut : un ancien NFS sans les
+          // blastes faisait planter l'ecran de modification.
+          const fusion = (defaut, recu) => {
+            if (recu === undefined || recu === null) return defaut
+            if (
+              typeof defaut !== 'object' ||
+              defaut === null ||
+              Array.isArray(defaut) ||
+              typeof recu !== 'object' ||
+              Array.isArray(recu)
+            )
+              return recu
+            const out = { ...defaut }
+            Object.keys(recu).forEach((k) => {
+              out[k] = fusion(defaut[k], recu[k])
+            })
+            return out
+          }
+          fetchedExceptions.nfs = fusion(
+            fetchedExceptions.nfs,
+            data.data.exceptions.nfs
+          )
         }
 
         const datePrelevementFormatted = data.data.datePrelevement
@@ -1115,6 +1136,10 @@ if (data.data.exceptions) {
                 '',
               cristaux: data.data.observations?.microscopique?.cristaux || '',
               cylindres: data.data.observations?.microscopique?.cylindres || '',
+              // Sans ces deux champs, modifier un ECBU ou des selles effacait
+              // l'unite (/champ, /mm3) et la ligne "Parasites".
+              unite: data.data.observations?.microscopique?.unite || '',
+              parasites: data.data.observations?.microscopique?.parasites || '',
               parasitesDetails:
                 data.data.observations?.microscopique?.parasitesDetails || [],
               cristauxDetails:
@@ -1194,6 +1219,17 @@ if (data.data.exceptions) {
         })
         setAntibiogrammes(antibiogrammesInitial)
         setSelectedConclusion(data.data.conclusion)
+        // Un examen redige (ECBU, PV...) s'ouvre directement en vue complexe.
+        const obs = data.data.observations || {}
+        const aDuComplexe =
+          !!data.data.gram ||
+          !!data.data.culture?.culture ||
+          (data.data.culture?.germeIdentifie || []).length > 0 ||
+          (Array.isArray(obs.macroscopique) && obs.macroscopique.length > 0) ||
+          Object.values(obs.microscopique || {}).some((v) =>
+            Array.isArray(v) ? v.length > 0 : !!v
+          )
+        if (aDuComplexe) setCurrentView('complexe')
       }
     } catch (error) {
       console.error('Erreur lors de la récupération du résultat:', error)
@@ -1455,6 +1491,17 @@ if (data.data.exceptions) {
     }))
   }
 
+  // Vide la liste de details (cristaux, parasites) quand on quitte « Présence »
+  const handleDetailRemovalAll = (field) => {
+    setFormData((prev) => ({
+      ...prev,
+      observations: {
+        ...prev.observations,
+        microscopique: { ...prev.observations.microscopique, [field]: [] },
+      },
+    }))
+  }
+
   const handleDetailRemoval = (field, index) => {
     setFormData((prevFormData) => {
       const currentDetails =
@@ -1659,7 +1706,8 @@ if (data.data.exceptions) {
     return Object.keys(antibiogrammes).reduce((acc, germeNom) => {
       acc[germeNom] = antibiogrammes[germeNom].reduce(
         (map, { antibiotique, sensibilite }) => {
-          map[antibiotique] = sensibilite
+          // Lignes vides ou incompletes ignorees (comme a la saisie)
+          if (antibiotique && sensibilite) map[antibiotique] = sensibilite
           return map
         },
         {}
@@ -1710,9 +1758,14 @@ if (data.data.exceptions) {
         onResultatUpdated() // Callback to refresh result data
       } else {
         console.error('La mise à jour a échoué.')
+        alert(
+          'Le résultat n’a pas été enregistré : ' +
+            (data.message || data.error || 'erreur inconnue')
+        )
       }
     } catch (error) {
       console.error('Erreur lors de la mise à jour du résultat:', error)
+      alert('Le résultat n’a pas été enregistré : ' + error.message)
     } finally {
       setIsLoading(false)
     }
@@ -1871,10 +1924,10 @@ if (data.data.exceptions) {
                       onChange={handleChange}
                     >
                       <option value="">Sélectionner une option</option>
-                      <option value="Prélevé au laboratoire">
+                      <option value="Prélevé(es) au laboratoire">
                         Prélevé au laboratoire
                       </option>
-                      <option value="Apporté au laboratoire">
+                      <option value="Apporté(es) au laboratoire">
                         Apporté au laboratoire
                       </option>
                     </select>
@@ -4825,7 +4878,7 @@ if (data.data.exceptions) {
                                 'cristaux',
                                 e.target.value
                               )
-                              if (e.target.value === 'Non concerner') {
+                              if (e.target.value !== 'Présence') {
                                 // Assurez-vous de nettoyer les détails des cristaux si 'Non concerner' est sélectionné
                                 handleDetailRemovalAll('cristauxDetails')
                               }
@@ -4902,7 +4955,7 @@ if (data.data.exceptions) {
                                 'parasites',
                                 e.target.value
                               )
-                              if (e.target.value === 'Non concerner') {
+                              if (e.target.value !== 'Présence') {
                                 // Nettoyer les détails des parasites si 'Non concerner' est sélectionné
                                 handleDetailRemovalAll('parasitesDetails')
                               }
@@ -5584,7 +5637,7 @@ if (data.data.exceptions) {
                           }
                         >
                           <option value="">Sélectionnez</option>
-                          <option value="cervical">Cervical</option>
+                          <option value="Cervical">Cervical</option>
                           <option value="urine">Urine</option>
                           <option value="sperme">Sperme</option>
                           <option value="uretral">Urétral</option>
@@ -5608,8 +5661,8 @@ if (data.data.exceptions) {
                           }
                         >
                           <option value="">Sélectionnez</option>
-                          <option value="négative">Négative</option>
-                          <option value="positive">Positive</option>
+                          <option value="Négative">Négative</option>
+                          <option value="Positive">Positive</option>
                         </select>
                       </div>
 
@@ -5632,7 +5685,7 @@ if (data.data.exceptions) {
                           }
                         >
                           <option value="">Sélectionnez</option>
-                          <option value="cervical">Cervical</option>
+                          <option value="Cervical">Cervical</option>
                           <option value="urine">Urine</option>
                           <option value="sperme">Sperme</option>
                           <option value="uretral">Urétral</option>
@@ -5656,8 +5709,8 @@ if (data.data.exceptions) {
                           }
                         >
                           <option value="">Sélectionnez</option>
-                          <option value="négative">Négative</option>
-                          <option value="positive">Positive</option>
+                          <option value="Négative">Négative</option>
+                          <option value="Positive">Positive</option>
                         </select>
                       </div>
                       <div>
@@ -5678,8 +5731,8 @@ if (data.data.exceptions) {
                           }
                         >
                           <option value="">Sélectionnez</option>
-                          <option value="négative">Négative</option>
-                          <option value="positive">Positive</option>
+                          <option value="Négative">Négative</option>
+                          <option value="Positive">Positive</option>
                         </select>
                       </div>
                     </div>

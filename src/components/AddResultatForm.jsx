@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import PropTypes from 'prop-types'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faTimes } from '@fortawesome/free-solid-svg-icons'
@@ -354,6 +354,8 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
       },
     },
   })
+  // Etat de depart, repris quand on change de parametre.
+  const excepInitial = useRef(excepValues)
   const [selectedTestCategory, setSelectedTestCategory] = useState('')
   const [methode, setMethode] = useState('')
   const [machineA, setMachineA] = useState('')
@@ -716,6 +718,11 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
     }))
   }
 
+  // Vide la liste de details (cristaux, parasites) quand on quitte « Présence »
+  const handleDetailRemovalAll = (field) => {
+    setMicroscopique((prev) => ({ ...prev, [field]: [] }))
+  }
+
   const handleDetailRemoval = (field, index) => {
     setMicroscopique((prev) => ({
       ...prev,
@@ -867,7 +874,8 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
               }
             : undefined,
         gram: currentView === 'complexe' ? gram : undefined,
-        conclusion: currentView === 'complexe' ? selectedConclusion : undefined,
+        // La liste "Conclusion" est affichee dans les deux vues.
+        conclusion: selectedConclusion || undefined,
         // ** Ajout important : exceptions (champs QBC, etc.) **
         exceptions: excepValues, // On envoie l'objet complet
       }
@@ -913,7 +921,9 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
     setMethode('')
     setMachineA('')
     setMachineB('')
-    setStatutMachine(false)
+    // Machine A par defaut, comme a l'ouverture (sinon le 2e resultat
+    // saisi passait sans le dire sur les references de la machine B).
+    setStatutMachine(true)
     setStatutInterpretation(false)
     setTypePrelevement('')
     setQualitatif('')
@@ -1127,7 +1137,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
       },
     })
     setAntibiogrammes([])
-    setMacroscopique('')
+    setMacroscopique([])
     setMicroscopique({
       leucocytes: '',
       hematies: '',
@@ -1138,6 +1148,8 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
       cristaux: '',
       cylindres: '',
       parasites: '',
+      parasitesDetails: [],
+      cristauxDetails: [],
       trichomonasIntestinales: '',
       oeufsDeBilharzies: '',
       clueCells: '',
@@ -1173,8 +1185,9 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
       germeIdentifie: [],
       culture: '',
     })
-    setGram('Non effectué')
-    setConclusion('')
+    setGram('')
+    setConclusion([])
+    setSelectedConclusion('')
   }
 
   function getTestCategory(testName) {
@@ -1426,7 +1439,12 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
           <select
             className="select select-bordered w-full max-w-xs"
             value={testId}
-            onChange={(e) => setTestId(e.target.value)}
+            onChange={(e) => {
+              setTestId(e.target.value)
+              // Les valeurs specialisees (NFS, groupe sanguin, QBC...) du
+              // parametre precedent ne doivent pas suivre sur le nouveau.
+              setExcepValues(excepInitial.current)
+            }}
             required
           >
             <option value="">Sélectionner un paramettre</option>
@@ -4362,7 +4380,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                     value={microscopique.cristaux}
                     onChange={(e) => {
                       handleMicroscopiqueChange('cristaux', e.target.value)
-                      if (e.target.value === 'Non concerner') {
+                      if (e.target.value !== 'Présence') {
                         // Assurez-vous de nettoyer les détails des cristaux si 'Non concerner' est sélectionné
                         handleDetailRemovalAll('cristauxDetails')
                       }
@@ -4423,7 +4441,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                     value={microscopique.parasites}
                     onChange={(e) => {
                       handleMicroscopiqueChange('parasites', e.target.value)
-                      if (e.target.value === 'Non concerner') {
+                      if (e.target.value !== 'Présence') {
                         // Nettoyer les détails des parasites si 'Non concerner' est sélectionné
                         handleDetailRemovalAll('parasitesDetails')
                       }

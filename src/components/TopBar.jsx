@@ -20,6 +20,15 @@ function TopBar({ toggleSidebar, isSidebarOpen }) {
   // const [loading, setLoading] = useState(true);
 
   const navigate = useNavigate() // Hook pour naviguer
+  // Espace de l'utilisateur connecte (personnel, patient ou partenaire)
+  const typeConnecte = (JSON.parse(localStorage.getItem('userInfo')) || {})
+    .userType
+  const baseEspace =
+    typeConnecte === 'patient'
+      ? '/patient-dash'
+      : typeConnecte === 'partenaire'
+        ? '/partenaire-dash'
+        : '/dash'
 
   const [user, setUser] = useState({
     nom: '',
@@ -125,7 +134,10 @@ function TopBar({ toggleSidebar, isSidebarOpen }) {
           <FiBell
             className="cursor-pointer text-base-content"
             size={24}
-            onClick={() => navigate('/dash/notification')} // Naviguez vers la page de notifications au clic
+            onClick={() => {
+              // Seul l'espace du personnel a une page de notifications.
+              if (baseEspace === '/dash') navigate('/dash/notification')
+            }}
           />
           {/* {unreadCount > 0 && (
     <span className="indicator-item badge badge-secondary">{unreadCount}</span>
@@ -144,7 +156,7 @@ function TopBar({ toggleSidebar, isSidebarOpen }) {
           {isSettingsMenuOpen && (
             <div className="absolute right-0 mt-2 py-2 w-48 bg-base-100 rounded-md shadow-xl z-50">
               <a
-                href="/dash/Parametre"
+                href={`${baseEspace}/parametre`}
                 className="block px-4 py-2 text-sm text-base-content hover:bg-base-200"
               >
                 Réglages

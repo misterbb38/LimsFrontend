@@ -4,6 +4,7 @@ import PropTypes from 'prop-types'
 function AddPartenaireForm({ onPartenaireChange }) {
   const [nom, setNom] = useState('')
   const [telephone, setTelephone] = useState('')
+  const [email, setEmail] = useState('')
   const [typePartenaire, setTypePartenaire] = useState('')
 
   const [isLoading, setIsLoading] = useState(false) // État pour le chargement
@@ -30,6 +31,7 @@ function AddPartenaireForm({ onPartenaireChange }) {
         body: JSON.stringify({
           nom,
           telephone,
+          email: email.trim() || undefined,
           typePartenaire,
         }),
       })
@@ -87,6 +89,16 @@ function AddPartenaireForm({ onPartenaireChange }) {
             type="txt"
             value={telephone}
             onChange={(e) => setTelephone(e.target.value)}
+            className="w-80 mt-2 rounded border border-stroke bg-gray py-3 pl-11.5 pr-4.5 base-content focus:border-primary focus-visible:outline-none dark:border-strokedark bg-base-300  dark:focus:border-primary"
+          />
+        </div>
+        <div>
+          <label className="text-sm font-medium base-content">Email</label>
+          <br />
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             className="w-80 mt-2 rounded border border-stroke bg-gray py-3 pl-11.5 pr-4.5 base-content focus:border-primary focus-visible:outline-none dark:border-strokedark bg-base-300  dark:focus:border-primary"
           />
         </div>

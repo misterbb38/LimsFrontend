@@ -114,6 +114,15 @@ const formatDate = (d) => {
   return `${p(date.getDate())}/${p(date.getMonth() + 1)}/${date.getFullYear()}`
 }
 
+// Date suivie de l'heure : "28/11/2026 à 08h45".
+const formatDateHeure = (d) => {
+  if (!d) return ''
+  const date = new Date(d)
+  if (isNaN(date.getTime())) return ''
+  const p = (n) => String(n).padStart(2, '0')
+  return `${formatDate(date)} à ${p(date.getHours())}h${p(date.getMinutes())}`
+}
+
 const formatTel = (raw) => {
   if (!raw) return ''
   let digits = String(raw).replace(/\D/g, '')
@@ -958,7 +967,13 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
     // LDL dose : la valeur remplace la valeur principale (masquee plus haut)
     if (ex.cholesterolLdl?.ldl?.valeur) {
       const c = ex.cholesterolLdl.ldl
-      const { ref, unit } = splitRef(c.reference, c.unite)
+      // Le calcul n'enregistre pas de reference : on prend celle du catalogue.
+      const refCatalogue = clean(
+        test.statutMachine
+          ? test.testId?.valeurMachineA
+          : test.testId?.valeurMachineB
+      )
+      const { ref, unit } = splitRef(c.reference || refCatalogue, c.unite)
       push([
         gridRow({
           label: '',
@@ -1144,7 +1159,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
           x: X,
           w: W,
           font: 'Times',
-          size: 10,
+          size: 9,
           germes: true,
         })
       )
@@ -1687,7 +1702,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
     const ant = clean(test.dernierResultatAnterieur?.valeur)
     if (ant) {
       const d = formatDate(test.dernierResultatAnterieur?.date)
-      out.push(gap(2), ...texte(`Antériorité : ${ant}${d ? ` (${d})` : ''}`))
+      out.push(gap(2), ...texte(`Antériorités : ${ant}${d ? ` (${d})` : ''}`))
     }
     if (clean(test.remarque))
       out.push(
@@ -2365,7 +2380,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
 
       if (clean(test.typePrelevement)) {
         const detail = [
-          formatDate(test.datePrelevement),
+          formatDateHeure(test.datePrelevement),
           clean(test.typePrelevement),
         ]
           .filter(Boolean)
@@ -2536,11 +2551,10 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
     })
     return block(
       [
-        c('Paramètre / Technique', COL.TITLE, 60),
         c('Résultat', COL.VAL_L, COL.VAL_R - COL.VAL_L, 'right'),
         c('Unité', COL.UNIT, 20),
         c('Valeurs de référence', COL.REF, 35),
-        c('Antériorité', COL.ANT, COL.END - COL.ANT),
+        c('Antériorités', COL.ANT, COL.END - COL.ANT),
       ],
       {
         padT: 0,
@@ -2703,8 +2717,38 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
 
   const patient = invoice?.userId || {}
   const nomComplet =
-    `${clean(patient.prenom)} ${clean(patient.nom).toUpperCase()}`.trim()
-  const dateDossier = formatDate(invoice?.createdAt)
+    `${clean(patient.prenom)} ${clean(patient.nom)}`.trim().toUpperCase()
+  const dateDossier = formatDateHeure(invoice?.createdAt)
+
+  const tousResultats = (
+    Array.isArray(invoice?.resultat) ? invoice.resultat : []
+  ).filter(Boolean)
+  const plusRecent = (champ) =>
+    tousResultats
+      .map((r) => new Date(r[champ]).getTime())
+      .filter((t) => !isNaN(t))
+      .reduce((m, t) => Math.max(m, t), 0)
+  // "Édité le" : date de saisie des resultats (la derniere saisie).
+  const dateEdition = plusRecent('createdAt')
+    ? formatDateHeure(plusRecent('createdAt'))
+    : ''
+  // "Transmis par" : la clinique partenaire qui a adresse le dossier, sinon
+  // le laboratoire lui-meme.
+  const transmisPar =
+    clean(invoice?.cliniquePartenaireId?.nom) || 'Laboratoire Bioram'
+  // "Résultats révisés" : un resultat modifie apres la validation du dossier.
+  const dateValidation = (
+    Array.isArray(invoice?.historiques) ? invoice.historiques : []
+  )
+    .filter((h) => h && h.status === 'Validé')
+    .map((h) => new Date(h.date || h.createdAt).getTime())
+    .filter((t) => !isNaN(t))
+    .reduce((m, t) => (m === 0 ? t : Math.min(m, t)), 0)
+  const derniereModif = plusRecent('updatedAt')
+  const dateRevision =
+    dateValidation && derniereModif > dateValidation + 60 * 1000
+      ? formatDateHeure(derniereModif)
+      : ''
 
   /**
    * En-tete du laboratoire, identique sur toutes les pages (comme l'en-tete
@@ -2784,76 +2828,61 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
    * prescripteur a gauche, dossier / nom / sexe / age / telephone a droite.
    * Seuls le numero de dossier et le nom sont en gras.
    */
+  // Courier gras 11, sans cadre, deux colonnes : la disposition d'origine des
+  // comptes rendus, completee des dates (avec l'heure) et de "Transmis par".
   const identite = (datePrelevement) => {
-    const X = PAGE.LEFT
-    const W = PAGE.RIGHT - PAGE.LEFT
-    const XL = X + 3
-    const XR = X + W * 0.5
-    const WL = XR - XL - 4
-    const WR = X + W - XR - 3
-    const c = { size: 12, raw: true }
-    const ligne = (label, value, x, w, bold) => {
+    const XL = PAGE.LEFT + 2
+    const XR = PAGE.LEFT + (PAGE.RIGHT - PAGE.LEFT) * 0.54
+    const WL = XR - XL - 3
+    const WR = PAGE.RIGHT - XR
+    const c = { size: 11, raw: true, font: 'Courier', style: 'bold' }
+    const ligne = (label, value, x, w) => {
       setFont(c)
       const lw = doc.getTextWidth(sanitize(label))
       return block(
         [
           { ...c, t: label, x, w: lw + 2 },
-          {
-            ...c,
-            t: value,
-            x: x + lw,
-            w: w - lw,
-            style: bold ? 'bold' : 'normal',
-          },
+          { ...c, t: value, x: x + lw, w: w - lw },
         ],
-        { padT: 1.1, padB: 1.1 }
+        { padT: 0.9, padB: 0.9 }
       )
     }
-    const sx = clean(patient.sexe).toLowerCase()
-    const sexe = /^f/.test(sx) ? 'F' : /^(h|m)/.test(sx) ? 'M' : ''
-    const age = formatAgeSexe(patient.dateNaissance, patient.age)
     const left = [
-      ligne('Enregistré le : ', dateDossier, XL, WL),
-      formatDate(datePrelevement)
-        ? ligne('Prélevé le : ', formatDate(datePrelevement), XL, WL)
+      ligne('NIP: ', clean(patient.nip), XL, WL),
+      ligne('Enregistré le: ', dateDossier, XL, WL),
+      dateEdition ? ligne('Édité le: ', dateEdition, XL, WL) : null,
+      formatDateHeure(datePrelevement)
+        ? ligne('Prélèvement du: ', formatDateHeure(datePrelevement), XL, WL)
         : null,
+      ligne('Transmis par: ', transmisPar, XL, WL),
       clean(invoice?.prescripteur)
-        ? ligne('Prescripteur : ', clean(invoice.prescripteur), XL, WL)
+        ? ligne('Prescripteur: ', clean(invoice.prescripteur), XL, WL)
         : null,
-      clean(patient.nip) ? ligne('NIP : ', clean(patient.nip), XL, WL) : null,
     ].filter(Boolean)
+    const ageSexe = formatAgeSexe(
+      patient.dateNaissance,
+      patient.age,
+      patient.sexe
+    )
     const right = [
-      ligne('N° de Dossier : ', clean(invoice?.identifiant), XR, WR, true),
-      ligne('Prénom-nom : ', nomComplet, XR, WR, true),
-      sexe || age
-        ? ligne(
-            '',
-            [sexe ? `Sexe : ${sexe}` : '', age ? `Age : ${age}` : '']
-              .filter(Boolean)
-              .join('          '),
-            XR,
-            WR
-          )
-        : null,
+      ligne('Nº Dossier: ', clean(invoice?.identifiant), XR, WR),
+      ligne('Prénom et nom: ', nomComplet, XR, WR),
+      ageSexe ? ligne('Âge: ', ageSexe, XR, WR) : null,
       formatTel(patient.telephone)
-        ? ligne('Tel. ', formatTel(patient.telephone), XR, WR)
+        ? ligne('Tel: ', formatTel(patient.telephone), XR, WR)
         : null,
     ].filter(Boolean)
-    const sum = (rows) => rows.reduce((s, r) => s + r.h, 0)
+    const sum = (rows) => rows.reduce((t, r) => t + r.h, 0)
     const inner = Math.max(sum(left), sum(right))
-    const PADV = 1.8
     return {
-      h: inner + 2 * PADV + 6,
+      h: inner + 6,
       draw: (y) => {
-        doc.setDrawColor(0)
-        doc.setLineWidth(0.25)
-        doc.rect(X, y, W, inner + 2 * PADV)
-        let yl = y + PADV
+        let yl = y
         left.forEach((r) => {
           r.draw(yl)
           yl += r.h
         })
-        let yr = y + PADV
+        let yr = y
         right.forEach((r) => {
           r.draw(yr)
           yr += r.h
@@ -3168,6 +3197,16 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
     doc.text(`Page ${i}/${pageCount}`, PAGE.RIGHT, PAGE.FOOTER_Y + 13, {
       align: 'right',
     })
+    if (dateRevision) {
+      doc.setFont('Times', 'bolditalic')
+      doc.setFontSize(9)
+      doc.text(
+        sanitize(`Résultats révisés le ${dateRevision}`),
+        PAGE.RIGHT,
+        PAGE.FOOTER_Y - 1.5,
+        { align: 'right' }
+      )
+    }
   }
 
   doc.text = ecrireBrut

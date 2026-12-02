@@ -45,12 +45,14 @@ function ViewTestButton({ testId }) {
       <font></font>
       <button
         className="btn btn-primary"
-        onClick={() => document.getElementById('my_modal_5').showModal()}
+        onClick={() =>
+          document.getElementById(`view_test_${testId}`).showModal()
+        }
       >
         <FontAwesomeIcon icon={faEye} />
       </button>
       <font></font>
-      <dialog id="my_modal_5" className="modal modal-bottom sm:modal-middle">
+      <dialog id={`view_test_${testId}`} className="modal modal-bottom sm:modal-middle">
         <font></font>
         <div className="modal-box">
           <h3 className="font-bold text-lg text-center mb-4">

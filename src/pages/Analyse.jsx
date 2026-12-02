@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import EditAnalyseButton from '../components/EditAnalyseButton'
 import GeneratePDFButton from '../components/GeneratePDFButton'
 import GenerateResultatButton from '../components/GenerateResultatButton'
@@ -33,6 +33,14 @@ function Facture() {
     fetchFactures()
   }, [])
 
+  // Dernier filtre applique : reapplique quand la liste est rechargee
+  // (apres une modification, une suppression...).
+  const dernierFiltre = useRef(null)
+  useEffect(() => {
+    if (dernierFiltre.current) handleFilter(dernierFiltre.current, true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allFactures])
+
   const fetchFactures = async () => {
     try {
       // Récupérer le token de l'utilisateur stocké localement
@@ -64,8 +72,8 @@ function Facture() {
     }
   }
 
-  const handleFilter = (filters) => {
-    setLoading(true)
+  const handleFilter = (filters, garderPage = false) => {
+    dernierFiltre.current = filters
 
     const filteredFactures = allFactures.filter((facture) => {
       let match = true // Initialise comme true; la facture correspond aux filtres jusqu'à preuve du contraire.
@@ -73,7 +81,7 @@ function Facture() {
       // Filtrage par nom (si spécifié)
       if (
         filters.name &&
-        !facture.userId.prenom
+        !`${facture.userId?.prenom || ''} ${facture.userId?.nom || ''}`
           .toLowerCase()
           .includes(filters.name.toLowerCase())
       ) {
@@ -100,7 +108,7 @@ function Facture() {
 
       if (
         filters.telephone &&
-        !facture.userId.telephone
+        !String(facture.userId?.telephone || '')
           .toLowerCase()
           .includes(filters.telephone.toLowerCase())
       ) {
@@ -118,7 +126,7 @@ function Facture() {
 
       // Filtrage par statut (si spécifié)
       const lastStatus =
-        facture.historiques.length > 0
+        facture.historiques?.length > 0
           ? facture.historiques[facture.historiques.length - 1].status
           : ''
       if (filters.status && lastStatus !== filters.status) {
@@ -129,8 +137,15 @@ function Facture() {
     })
 
     setDisplayedFactures(filteredFactures)
-    setCurrentPage(1)
-    setLoading(false)
+    if (garderPage) {
+      const pages = Math.max(
+        1,
+        Math.ceil(filteredFactures.length / facturesPerPage)
+      )
+      setCurrentPage((p) => Math.min(p, pages))
+    } else {
+      setCurrentPage(1)
+    }
   }
 
   function formatDate(date) {
@@ -324,7 +339,7 @@ function Facture() {
                     <td>
                       <StatusBadge
                         value={
-                          facture.historiques.length > 0
+                          facture.historiques?.length > 0
                             ? facture.historiques[
                                 facture.historiques.length - 1
                               ].status

@@ -9,6 +9,7 @@ function EditPartenaireButton({ partenaireId, onpartenaireUpdated }) {
   const [formData, setFormData] = useState({
     typePartenaire: '',
     telephone: '',
+    email: '',
     nom: '',
   })
   const [formErrors, setFormErrors] = useState({})
@@ -53,7 +54,7 @@ function EditPartenaireButton({ partenaireId, onpartenaireUpdated }) {
 
     if (!formData.nom.trim()) errors.nom = 'La nom est obligatoire.'
     if (!formData.typePartenaire.trim())
-      errors.telephone = 'La type est obligatoire.'
+      errors.typePartenaire = 'Le type est obligatoire.'
     return errors
   }
 
@@ -130,6 +131,17 @@ function EditPartenaireButton({ partenaireId, onpartenaireUpdated }) {
                   type="text"
                   name="telephone"
                   value={formData.telephone}
+                  onChange={handleChange}
+                />
+              </div>
+
+              <div className="form-control">
+                <label className="label">Email</label>
+                <input
+                  className="input input-bordered"
+                  type="email"
+                  name="email"
+                  value={formData.email || ''}
                   onChange={handleChange}
                 />
               </div>

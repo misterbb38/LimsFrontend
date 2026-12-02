@@ -192,11 +192,15 @@ function PartenaireCliniqueList() {
                     <div className="flex space-x-1">
                       <EditCliniqueButton
                         userId={c.userId}
+                        partenaireId={c._id}
                         onPartenaireUpdated={refresh}
                       />
                       <button
                         className="btn btn-error"
-                        onClick={() => deleteClinique(c._id)}
+                        onClick={() => {
+                          if (window.confirm('Supprimer cette clinique ?'))
+                            deleteClinique(c._id)
+                        }}
                       >
                         <FontAwesomeIcon icon={faTrash} />
                       </button>

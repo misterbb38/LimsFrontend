@@ -304,7 +304,11 @@ function EditPatientButton({ userId, onuserUpdated }) {
 
   const fetchPartenaires = async () => {
     try {
-      const response = await fetch(`${apiUrl}/api/partenaire`)
+      const response = await fetch(`${apiUrl}/api/partenaire`, {
+        headers: {
+          Authorization: `Bearer ${JSON.parse(localStorage.getItem('userInfo'))?.token}`,
+        },
+      })
       const data = await response.json()
       if (data.success) setPartenaires(data.data)
     } catch (error) {

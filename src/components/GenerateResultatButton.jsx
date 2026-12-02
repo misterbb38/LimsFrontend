@@ -165,9 +165,31 @@ const GenerateResultatButton = forwardRef(function GenerateResultatButton(
 
     const asAsset = (img) => ({ data: img, width: img.width, height: img.height })
 
+    // Le logo est un PNG a fond transparent : certaines imprimantes et
+    // visionneuses rendent la transparence en noir. On l'aplatit sur blanc.
+    const surFondBlanc = (img) => {
+      try {
+        const canvas = document.createElement('canvas')
+        canvas.width = img.naturalWidth || img.width
+        canvas.height = img.naturalHeight || img.height
+        const ctx = canvas.getContext('2d')
+        ctx.fillStyle = '#ffffff'
+        ctx.fillRect(0, 0, canvas.width, canvas.height)
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+        return {
+          data: canvas.toDataURL('image/jpeg', 0.95),
+          format: 'JPEG',
+          width: canvas.width,
+          height: canvas.height,
+        }
+      } catch (e) {
+        return asAsset(img)
+      }
+    }
+
     let logo = null
     try {
-      logo = asAsset(await loadImage(logoLeft))
+      logo = surFondBlanc(await loadImage(logoLeft))
     } catch (error) {
       console.error('Erreur lors du chargement du logo :', error)
     }
@@ -266,6 +288,7 @@ const GenerateResultatButton = forwardRef(function GenerateResultatButton(
           spacing: opts.spacing,
           border: opts.border,
           tabStops: opts.tabStops,
+          indent: opts.indent,
         })
 
       // Recupere une image -> { data, type, width, height } en gardant le ratio.
@@ -473,6 +496,95 @@ const GenerateResultatButton = forwardRef(function GenerateResultatButton(
         return out
       }
 
+      // ---- Examen macroscopique / microscopique / chimie + valeurs
+      // specialisees (NFS, groupe sanguin, ionogramme, spermogramme...) ----
+      const LIBELLES = {
+        gr: 'Hématies', hgb: 'Hémoglobine', hct: 'Hématocrite', vgm: 'VGM',
+        tcmh: 'TCMH', ccmh: 'CCMH', idrCv: 'IDR-CV', gb: 'Leucocytes',
+        plt: 'Plaquettes', vmp: 'VMP', na: 'Sodium (Na+)', k: 'Potassium (K+)',
+        cl: 'Chlore (Cl-)', ca: 'Calcium (Ca2+)', mg: 'Magnésium (Mg2+)',
+        abo: 'Groupe ABO', rhesus: 'Rhésus', nfs: 'Numération formule sanguine',
+        hgpo: 'HGPO', qbc: 'QBC', hpv: 'HPV', dfg: 'DFG',
+        ph: 'pH', LDH: 'LDH',
+      }
+      const libelle = (cle) => {
+        if (LIBELLES[cle]) return LIBELLES[cle]
+        const mots = String(cle)
+          .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+          .replace(/_/g, ' ')
+          .toLowerCase()
+        return mots.charAt(0).toUpperCase() + mots.slice(1)
+      }
+      const META = ['unite', 'reference', 'referenceValeur', 'referencePourcentage', 'flag', '_id']
+      const rempli = (v) => {
+        if (v == null) return false
+        if (Array.isArray(v)) return v.some(rempli)
+        if (typeof v === 'object') {
+          if ('valeur' in v || 'pourcentage' in v) return safe(v.valeur) !== '' || safe(v.pourcentage) !== ''
+          return Object.entries(v).some(([k, x]) => !META.includes(k) && rempli(x))
+        }
+        return safe(v) !== ''
+      }
+      const ligneValeur = (nom, v, retrait) => {
+        let texte = ''
+        if (v && typeof v === 'object' && !Array.isArray(v)) {
+          const morceaux = []
+          if (safe(v.valeur) !== '') morceaux.push(`${sanitize(v.valeur)} ${safe(v.unite)}`.trim())
+          if (safe(v.pourcentage) !== '') morceaux.push(`${sanitize(v.pourcentage)} %`)
+          texte = morceaux.join('   ')
+          const ref = safe(v.referenceValeur) || safe(v.reference)
+          if (ref) texte += `   (${sanitize(ref)})`
+        } else if (Array.isArray(v)) {
+          texte = v.filter((x) => safe(x) !== '').map(sanitize).join(', ')
+        } else {
+          texte = sanitize(v)
+        }
+        return par(
+          [tr(`${nom} : `, { size: 18 }), tr(texte, { bold: true, size: 18 })],
+          { indent: { left: convertMillimetersToTwip(retrait) } }
+        )
+      }
+      const parcourir = (obj, out, retrait) => {
+        Object.entries(obj || {}).forEach(([cle, v]) => {
+          if (META.includes(cle) || !rempli(v)) return
+          const feuille =
+            typeof v !== 'object' || Array.isArray(v) || 'valeur' in v || 'pourcentage' in v
+          if (feuille) out.push(ligneValeur(libelle(cle), v, retrait))
+          else {
+            out.push(
+              par([tr(libelle(cle), { bold: true, size: 18 })], {
+                spacing: { before: 60 },
+                indent: { left: convertMillimetersToTwip(retrait) },
+              })
+            )
+            parcourir(v, out, retrait + 5)
+          }
+        })
+      }
+      const detailParas = (test) => {
+        const out = []
+        const obs = test?.observations || {}
+        if (Array.isArray(obs.macroscopique) && obs.macroscopique.some((x) => safe(x) !== '')) {
+          out.push(bactTitle('EXAMEN MACROSCOPIQUE'))
+          out.push(par([tr(obs.macroscopique.filter((x) => safe(x) !== '').map(sanitize).join(', '), { size: 18 })]))
+        }
+        if (rempli(obs.microscopique)) {
+          out.push(bactTitle('EXAMEN MICROSCOPIQUE'))
+          const unite = safe(obs.microscopique.unite)
+          Object.entries(obs.microscopique).forEach(([cle, v]) => {
+            if (cle === 'unite' || META.includes(cle) || !rempli(v)) return
+            const avecUnite = ['leucocytes', 'hematies'].includes(cle) && unite
+            out.push(ligneValeur(libelle(cle), avecUnite && !Array.isArray(v) ? `${v} ${unite}` : v, 0))
+          })
+        }
+        if (rempli(obs.chimie)) {
+          out.push(bactTitle('EXAMEN BIOCHIMIQUE'))
+          parcourir(obs.chimie, out, 0)
+        }
+        if (rempli(test?.exceptions)) parcourir(test.exceptions, out, 0)
+        return out
+      }
+
       // ---- CORPS : categories -> tests ----
       for (const group of sortResultsByCategory(invoice?.resultat || [])) {
         children.push(sectionBanner(group.category))
@@ -501,6 +613,7 @@ const GenerateResultatButton = forwardRef(function GenerateResultatButton(
             if (safe(test?.remarque)) children.push(par([tr(`Commentaires: ${sanitize(test.remarque)}`, { italics: true, font: SERIF, size: 18 })]))
             interpretationParas(test).forEach((x) => children.push(x))
           }
+          detailParas(test).forEach((x) => children.push(x))
           observationParas(test).forEach((x) => children.push(x))
         }
       }

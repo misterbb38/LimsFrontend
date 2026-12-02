@@ -82,6 +82,10 @@ const DEFAULT_OPEN = {
   detail: false,
 }
 
+// Partenaire d'une analyse : assurance/IPM/Sococim (partenaireId) ou
+// clinique (cliniquePartenaireId).
+const partDe = (a) => a?.partenaireId || a?.cliniquePartenaireId || null
+
 function Compta() {
   const [analyses, setAnalyses] = useState([])
   const [etiquettes, setEtiquettes] = useState([])
@@ -166,7 +170,7 @@ function Compta() {
   const partenaireOptions = useMemo(() => {
     const set = new Set()
     analyses.forEach((a) => {
-      if (a.partenaireId?.nom) set.add(a.partenaireId.nom)
+      if (partDe(a)?.nom) set.add(a.partenaireId.nom)
     })
     return Array.from(set).sort((a, b) => a.localeCompare(b, 'fr'))
   }, [analyses])
@@ -205,11 +209,11 @@ function Compta() {
       const d = a.createdAt ? new Date(a.createdAt) : null
       if (annee && (!d || d.getFullYear() !== Number(annee))) return false
       if (mois && (!d || d.getMonth() + 1 !== Number(mois))) return false
-      const t = a.partenaireId?.typePartenaire || 'sans partenaire'
+      const t = partDe(a)?.typePartenaire || 'sans partenaire'
       if (typeFilter && t !== typeFilter) return false
       if (
         partenaireFilter &&
-        (a.partenaireId?.nom || '') !== partenaireFilter
+        (partDe(a)?.nom || '') !== partenaireFilter
       )
         return false
       if (statutFilter && a.statusPayement !== statutFilter) return false
@@ -277,7 +281,7 @@ function Compta() {
   const parType = useMemo(() => {
     const map = new Map()
     filtered.forEach((a) => {
-      const t = a.partenaireId?.typePartenaire || 'sans partenaire'
+      const t = partDe(a)?.typePartenaire || 'sans partenaire'
       map.set(t, (map.get(t) || 0) + num(a.prixTotal))
     })
     return Array.from(map.entries())
@@ -308,7 +312,7 @@ function Compta() {
       const d = a.createdAt ? new Date(a.createdAt) : null
       if (deb && (!d || d < deb)) return
       if (fin && (!d || d > fin)) return
-      const type = a.partenaireId?.typePartenaire
+      const type = partDe(a)?.typePartenaire
       const montant = num(a.prixTotal)
       if (type === 'assurance') t.assurance += montant
       else if (type === 'ipm') t.ipm += montant
@@ -329,7 +333,7 @@ function Compta() {
   const topPartenaires = useMemo(() => {
     const map = new Map()
     filtered.forEach((a) => {
-      const nom = a.partenaireId?.nom
+      const nom = partDe(a)?.nom
       if (!nom) return
       map.set(nom, (map.get(nom) || 0) + num(a.prixTotal))
     })
@@ -420,20 +424,20 @@ function Compta() {
     const sousFiltre = filtered.filter((a) => {
       if (dDeb && (!a.createdAt || new Date(a.createdAt) < dDeb)) return false
       if (dFin && (!a.createdAt || new Date(a.createdAt) > dFin)) return false
-      if (detailPartenaire && (a.partenaireId?.nom || '') !== detailPartenaire)
+      if (detailPartenaire && (partDe(a)?.nom || '') !== detailPartenaire)
         return false
       return true
     })
 
     const map = new Map()
     sousFiltre.forEach((a) => {
-      const nomP = a.partenaireId?.nom || '(Sans partenaire)'
-      const key = a.partenaireId ? getGroupKey(nomP) : '(Sans partenaire)'
+      const nomP = partDe(a)?.nom || '(Sans partenaire)'
+      const key = partDe(a) ? getGroupKey(nomP) : '(Sans partenaire)'
       if (!map.has(key)) {
         map.set(key, {
           key,
           ...emptyStats(),
-          typeMajoritaire: a.partenaireId?.typePartenaire || 'sans partenaire',
+          typeMajoritaire: partDe(a)?.typePartenaire || 'sans partenaire',
           filialesMap: new Map(), // nom -> stats
         })
       }
@@ -445,7 +449,7 @@ function Compta() {
       if (!g.filialesMap.has(nomP)) {
         g.filialesMap.set(nomP, {
           nom: nomP,
-          type: a.partenaireId?.typePartenaire || 'sans partenaire',
+          type: partDe(a)?.typePartenaire || 'sans partenaire',
           ...emptyStats(),
         })
       }
@@ -603,8 +607,8 @@ function Compta() {
       ? (() => { const d = new Date(detailDateFin); d.setHours(23, 59, 59, 999); return d })()
       : null
     return filtered.filter((a) => {
-      const nomP = a.partenaireId?.nom || '(Sans partenaire)'
-      const k = a.partenaireId ? getGroupKey(nomP) : '(Sans partenaire)'
+      const nomP = partDe(a)?.nom || '(Sans partenaire)'
+      const k = partDe(a) ? getGroupKey(nomP) : '(Sans partenaire)'
       if (k !== key) return false
       // Sous-filtre local Detail (date + partenaire) coherent avec
       // detailParGroupe
@@ -711,7 +715,7 @@ function Compta() {
         montantDeduit = r
       }
       totalMontantReduit += montantDeduit
-      const np = a.partenaireId?.nom || '(Sans partenaire)'
+      const np = partDe(a)?.nom || '(Sans partenaire)'
       parPartenaire.set(np, (parPartenaire.get(np) || 0) + montantDeduit)
       const pu =
         (a.userId?.nom || '') +
@@ -908,8 +912,8 @@ function Compta() {
             />
             <KpiCard
               label="Impayé"
-              value={fmt(stats.totalImpaye + stats.totalReliquat)}
-              hint={`Reliquat : ${fmt(stats.totalReliquat)}`}
+              value={fmt(stats.totalImpaye)}
+              hint={`dont reliquat : ${fmt(stats.totalReliquat)}`}
               color="error"
             />
             <KpiCard
@@ -1334,7 +1338,7 @@ function Compta() {
                                 {a.userId?.nom} {a.userId?.prenom}
                               </td>
                               <td className="text-sm">
-                                {a.partenaireId?.nom || '-'}
+                                {partDe(a)?.nom || '-'}
                               </td>
                               <td className="text-right">{fmt(r.prixPatient)}</td>
                               <td className="text-right text-success">
@@ -1680,7 +1684,7 @@ function Compta() {
                               <td>
                                 {a.userId?.nom} {a.userId?.prenom}
                               </td>
-                              <td>{a.partenaireId?.nom || '-'}</td>
+                              <td>{partDe(a)?.nom || '-'}</td>
                               <td>
                                 <span className="badge badge-xs badge-outline">
                                   {a.typeReduction === 'pourcentage' ? '%' : 'CFA'}
@@ -1796,15 +1800,13 @@ function Compta() {
                         <Fragment key={g.key}>
                           <tr className="font-semibold">
                             <td>
-                              {hasFiliales ? (
-                                <button
-                                  className="btn btn-ghost btn-xs"
-                                  onClick={() => toggleGroup(g.key)}
-                                  aria-label={isOpen ? 'Replier' : 'Déplier'}
-                                >
-                                  {isOpen ? '▼' : '▶'}
-                                </button>
-                              ) : null}
+                              <button
+                                className="btn btn-ghost btn-xs"
+                                onClick={() => toggleGroup(g.key)}
+                                aria-label={isOpen ? 'Replier' : 'Déplier'}
+                              >
+                                {isOpen ? '▼' : '▶'}
+                              </button>
                             </td>
                             <td>{g.key}</td>
                             <td>
@@ -2036,7 +2038,7 @@ function GroupDrawer({ groupe, hasFiliales, tab, setTab, analyses, etiquetteByAn
                     <td>
                       {a.userId?.nom} {a.userId?.prenom}
                     </td>
-                    <td>{a.partenaireId?.nom || '-'}</td>
+                    <td>{partDe(a)?.nom || '-'}</td>
                     <td>
                       <span
                         className={`badge badge-xs ${

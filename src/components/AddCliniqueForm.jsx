@@ -42,6 +42,7 @@ function AddCliniqueForm({ onPartenaireChange }) {
         body: JSON.stringify({
           nom,
           telephone: telephone || undefined,
+          email: email || undefined,
           typePartenaire: 'clinique',
         }),
       })

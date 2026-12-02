@@ -6,7 +6,7 @@ import { faEdit } from '@fortawesome/free-solid-svg-icons'
 // Edition du compte User type='partenaire' associe a une clinique.
 // Si la clinique n'a pas de compte (userId vide), le bouton est
 // desactive.
-function EditCliniqueButton({ userId, onPartenaireUpdated }) {
+function EditCliniqueButton({ userId, partenaireId, onPartenaireUpdated }) {
   const [showModal, setShowModal] = useState(false)
   const [showToast, setShowToast] = useState(false)
   const [formData, setFormData] = useState({
@@ -89,13 +89,36 @@ function EditCliniqueButton({ userId, onPartenaireUpdated }) {
       })
       const data = await response.json()
       if (data.success || response.ok) {
+        // La liste, les analyses et les factures affichent la fiche
+        // partenaire : elle doit suivre le compte.
+        if (partenaireId) {
+          await fetch(`${apiUrl}/api/partenaire/${partenaireId}`, {
+            method: 'PUT',
+            headers: {
+              Authorization: `Bearer ${token}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              nom: formData.nom,
+              telephone: formData.telephone,
+              ...(formData.email && !formData.email.endsWith('@bioram.local')
+                ? { email: formData.email }
+                : {}),
+            }),
+          })
+        }
         onPartenaireUpdated()
         setShowModal(false)
         setShowToast(true)
         setTimeout(() => setShowToast(false), 3000)
+      } else {
+        alert(
+          data.message || data.error || 'La modification a échoué.'
+        )
       }
     } catch (error) {
       console.error('Erreur lors de la modification du compte:', error)
+      alert('La modification a échoué : ' + error.message)
     }
   }
 

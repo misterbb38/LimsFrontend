@@ -61,7 +61,7 @@ function PatientHome() {
       const data = await response.json()
       if (data.success) {
         const facturesFiltrees = data.data.sort(
-          (a, b) => new Date(b.date) - new Date(a.date)
+          (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
         ) // Tri par date décroissante
         console.log(data)
         setAllFactures(facturesFiltrees)
@@ -325,7 +325,7 @@ function PatientHome() {
                         ? `${facture.userId.prenom} ${facture.userId.nom}`
                         : 'Non attribué'}
                     </td>
-                    <td>{facture.userId.nip}</td>
+                    <td>{facture.userId?.nip}</td>
                     <td>{facture.tests.map((test) => test.nom).join(', ')}</td>
                     {/* <td>{facture.status}</td> */}
 

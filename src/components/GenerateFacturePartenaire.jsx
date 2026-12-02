@@ -236,6 +236,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faFilePdf } from '@fortawesome/free-solid-svg-icons'
 import jsPDF from 'jspdf'
 import PropTypes from 'prop-types'
+import { nombreEnLettres as numberToWords } from '../utils/nombreEnLettres'
 import logoLeft from '../images/bioramlogo.png'
 import logoRight from '../images/logo2.png'
 
@@ -285,80 +286,6 @@ function GenerateFacturePartenaire({ partner, mois, annee, label = 'PARTENAIRE' 
     return monthNames[monthNumber - 1] || ''
   }
 
-  const numberToWords = (num) => {
-    const belowTwenty = [
-      'zéro',
-      'un',
-      'deux',
-      'trois',
-      'quatre',
-      'cinq',
-      'six',
-      'sept',
-      'huit',
-      'neuf',
-      'dix',
-      'onze',
-      'douze',
-      'treize',
-      'quatorze',
-      'quinze',
-      'seize',
-      'dix-sept',
-      'dix-huit',
-      'dix-neuf',
-    ]
-    const tens = [
-      '',
-      '',
-      'vingt',
-      'trente',
-      'quarante',
-      'cinquante',
-      'soixante',
-      'soixante-dix',
-      'quatre-vingt',
-      'quatre-vingt-dix',
-    ]
-
-    if (num < 20) return belowTwenty[num]
-    if (num < 100) {
-      const unit = num % 10
-      const ten = Math.floor(num / 10)
-      if (unit === 1 && (ten === 7 || ten === 9)) {
-        return tens[ten] + '-et-' + belowTwenty[unit]
-      } else {
-        return tens[ten] + (unit ? '-' + belowTwenty[unit] : '')
-      }
-    }
-    if (num < 1000) {
-      const hundred = Math.floor(num / 100)
-      const remainder = num % 100
-      if (hundred === 1) {
-        return 'cent' + (remainder ? ' ' + numberToWords(remainder) : '')
-      } else {
-        return (
-          belowTwenty[hundred] +
-          ' cent' +
-          (remainder ? ' ' + numberToWords(remainder) : '')
-        )
-      }
-    }
-    if (num < 1000000) {
-      const thousand = Math.floor(num / 1000)
-      const remainder = num % 1000
-      if (thousand === 1) {
-        return 'mille' + (remainder ? ' ' + numberToWords(remainder) : '')
-      } else {
-        return (
-          numberToWords(thousand) +
-          ' mille' +
-          (remainder ? ' ' + numberToWords(remainder) : '')
-        )
-      }
-    }
-    return num.toString()
-  }
 
   const generatePDF = async () => {
     // Reference de la facture : ENREGISTREE une seule fois par
