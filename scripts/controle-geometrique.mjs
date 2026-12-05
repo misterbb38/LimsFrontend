@@ -56,12 +56,12 @@ export function rendre(invoice) {
         y0: yy - fs * PT * 0.7,
         y1: yy + fs * PT * 0.2,
         s,
-        // Titre d'analyse : Times gras 11,5 pt (grille) ou 14 pt (examen
+        // Titre d'analyse : Courier gras 11,5 pt (grille) ou 14 pt (examen
         // redige, encadre).
         titre:
-          /times/i.test(police.fontName) &&
           police.fontStyle === 'bold' &&
-          (fs === 11.5 || fs === 14),
+          ((/courier/i.test(police.fontName) && fs === 11.5) ||
+            (/times/i.test(police.fontName) && fs === 14)),
       })
     })
     return text0(text, x, y, options)

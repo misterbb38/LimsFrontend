@@ -2381,6 +2381,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
           x: COL.TITLE,
           w: COL.END - COL.TITLE,
           size: 10,
+          font: 'Courier',
           style: 'bold',
         },
       ],
@@ -2565,7 +2566,8 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
           t: upperNoAccent(name),
           x: PAGE.LEFT,
           w: PAGE.RIGHT - PAGE.LEFT,
-          size: 13,
+          size: 12,
+          font: 'Courier',
           style: 'bold',
           align: 'center',
         },
@@ -2592,21 +2594,10 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
     })
     return block(
       [
-        c('Résultat', COL.VAL_L, COL.VAL_R - COL.VAL_L, 'right'),
-        c('Unité', COL.UNIT, 20),
         c('Valeurs de référence', COL.REF, 35),
         c('Antériorités', COL.ANT, COL.END - COL.ANT),
       ],
-      {
-        padT: 0,
-        padB: 1.8,
-        after: (y, h) => {
-          doc.setDrawColor(170)
-          doc.setLineWidth(0.15)
-          doc.line(PAGE.LEFT, y + h - 1.2, PAGE.RIGHT, y + h - 1.2)
-          doc.setDrawColor(0)
-        },
-      }
+      { padT: 0, padB: 1.2 }
     )
   }
 
@@ -2759,7 +2750,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
   const patient = invoice?.userId || {}
   const nomComplet =
     `${clean(patient.prenom)} ${clean(patient.nom)}`.trim().toUpperCase()
-  const dateDossier = formatDateHeure(invoice?.createdAt)
+  const dateDossier = invoice?.createdAt
 
   const tousResultats = (
     Array.isArray(invoice?.resultat) ? invoice.resultat : []
@@ -2770,13 +2761,11 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
       .filter((t) => !isNaN(t))
       .reduce((m, t) => Math.max(m, t), 0)
   // "Édité le" : date de saisie des resultats (la derniere saisie).
-  const dateEdition = plusRecent('createdAt')
-    ? formatDateHeure(plusRecent('createdAt'))
-    : ''
+  const dateEdition = plusRecent('createdAt') || null
   // "Transmis par" : la clinique partenaire qui a adresse le dossier, sinon
   // le laboratoire lui-meme.
   const transmisPar =
-    clean(invoice?.cliniquePartenaireId?.nom) || 'Laboratoire Bioram'
+    clean(invoice?.cliniquePartenaireId?.nom) || 'Bioram'
   // "Résultats révisés" : un resultat modifie apres la validation du dossier.
   const dateValidation = (
     Array.isArray(invoice?.historiques) ? invoice.historiques : []
@@ -2888,13 +2877,29 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
         { padT: 1.6, padB: 1.6 }
       )
     }
+    // Date en taille normale, heure en plus petit (allege le bloc).
+    const ligneDate = (label, d) => {
+      const jour = formatDate(d)
+      if (!jour) return null
+      const heure = formatDateHeure(d).slice(jour.length)
+      setFont(c)
+      const lw = doc.getTextWidth(sanitize(label))
+      const jw = doc.getTextWidth(jour)
+      const petit = { ...c, size: 8 }
+      return block(
+        [
+          { ...c, t: label, x: XL, w: lw + 2 },
+          { ...c, t: jour, x: XL + lw, w: jw + 2 },
+          { ...petit, t: heure, x: XL + lw + jw, w: WL - lw - jw },
+        ],
+        { padT: 1.6, padB: 1.6 }
+      )
+    }
     const left = [
       ligne('NIP: ', clean(patient.nip), XL, WL),
-      ligne('Enregistré le: ', dateDossier, XL, WL),
-      dateEdition ? ligne('Édité le: ', dateEdition, XL, WL) : null,
-      formatDateHeure(datePrelevement)
-        ? ligne('Prélèvement du: ', formatDateHeure(datePrelevement), XL, WL)
-        : null,
+      ligneDate('Enregistré le: ', dateDossier),
+      ligneDate('Édité le: ', dateEdition),
+      ligneDate('Prélèvement du: ', datePrelevement),
       ligne('Transmis par: ', transmisPar, XL, WL),
     ].filter(Boolean)
     const ageSexe = formatAgeSexe(
