@@ -3,6 +3,13 @@ import PropTypes from 'prop-types'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faTimes } from '@fortawesome/free-solid-svg-icons'
 import SpermogrammeFormSection from './SpermogrammeFormSection'
+import {
+  CaseControle,
+  SaisieEct,
+  SaisieHoma,
+  SaisieElectrophorese,
+} from './SaisiesSpeciales'
+import { categorieSpeciale } from '../utils/parametresSpeciaux'
 
 // Convertit récursivement les virgules en points dans toutes les chaînes
 // numériques de l'objet (ex: "12,5" -> "12.5"). Garantit que le backend
@@ -369,6 +376,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
   const [datePrelevement, setDatePrelevement] = useState('')
   const [tests, setTests] = useState([])
   const [remarque, setRemarque] = useState('')
+  const [controle, setControle] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [showToast, setShowToast] = useState(false)
   const [toastMessage, setToastMessage] = useState('')
@@ -864,6 +872,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
         lieuPrelevement,
         datePrelevement: datePrelevement || null,
         remarque,
+        controle,
         updatedBy,
         observations,
         culture:
@@ -930,6 +939,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
     setLieuPrelevement('')
     setDatePrelevement('')
     setRemarque('')
+    setControle(false)
     // Remettre excepValues à zéro
     setExcepValues({
       groupeSanguin: { abo: '', rhesus: '' },
@@ -1192,6 +1202,9 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
 
   function getTestCategory(testName) {
     if (!testName) return ''
+    // ENA / ECT, HOMA IR, electrophorese des proteines
+    const speciale = categorieSpeciale(testName)
+    if (speciale) return speciale
 
     const nameLower = testName.toLowerCase()
     if (nameLower.includes('groupe') && nameLower.includes('sanguin')) {
@@ -3492,6 +3505,34 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
               </div>
             )}
 
+            {selectedTestCategory === 'ect' && (
+              <SaisieEct
+                value={excepValues.ect}
+                onChange={(ect) => setExcepValues((prev) => ({ ...prev, ect }))}
+              />
+            )}
+            {selectedTestCategory === 'homa' && (
+              <SaisieHoma
+                value={excepValues.homa}
+                onChange={(homa) =>
+                  setExcepValues((prev) => ({ ...prev, homa }))
+                }
+              />
+            )}
+            {selectedTestCategory === 'electrophoreseProteines' && (
+              <SaisieElectrophorese
+                value={excepValues.electrophoreseProteines}
+                apiUrl={apiUrl}
+                token={token}
+                onChange={(electrophoreseProteines) =>
+                  setExcepValues((prev) => ({
+                    ...prev,
+                    electrophoreseProteines,
+                  }))
+                }
+              />
+            )}
+
             {/* 7. Calcium corrigé */}
             {selectedTestCategory === 'calciumCorrige' && (
               <div className="border p-4 mt-4">
@@ -3555,7 +3596,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                       mmol/L
                     </div>
                     <small className="text-blue-600">
-                      Formule: (Ca × 0.025) - 0.025 × (40 - Albumine)
+                      Formule: (Ca × 0.025) + 0.025 × (40 - Albumine)
                     </small>
                   </div>
                 </div>
@@ -5107,7 +5148,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
             <div className="divider"></div>
             {/* conclusion */}
             <div>
-              <label>Conclusion</label>
+              <label>Conclusion / Commentaire</label>
               <select
                 className="select select-bordered w-[250px] "
                 value={selectedConclusion}
@@ -5130,7 +5171,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
         )}
 
         <div className="mt-4">
-          <label>Conclusion</label>
+          <label>Conclusion / Commentaire</label>
           <select
             className="select select-bordered w-[250px] "
             value={selectedConclusion}
@@ -5146,6 +5187,8 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
               ))}
           </select>
         </div>
+
+        <CaseControle checked={controle} onChange={setControle} />
 
         <div>
           <label className="label">Remarque</label>

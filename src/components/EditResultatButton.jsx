@@ -4,6 +4,13 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faEdit } from '@fortawesome/free-solid-svg-icons'
 import { faTimes } from '@fortawesome/free-solid-svg-icons'
 import SpermogrammeFormSection from './SpermogrammeFormSection'
+import {
+  CaseControle,
+  SaisieEct,
+  SaisieHoma,
+  SaisieElectrophorese,
+} from './SaisiesSpeciales'
+import { categorieSpeciale } from '../utils/parametresSpeciaux'
 
 // Convertit récursivement les virgules en points dans toutes les chaînes
 // numériques de l'objet (ex: "12,5" -> "12.5"). Garantit que le backend
@@ -625,6 +632,9 @@ function EditResultatButton({ resultatId, analyseId, onResultatUpdated }) {
   // }
 
   function getTestCategory(testName = '') {
+  // ENA / ECT, HOMA IR, electrophorese des proteines
+  const speciale = categorieSpeciale(testName)
+  if (speciale) return speciale
   const nameLower = testName.toLowerCase()
 
   if (nameLower.includes('groupe') && nameLower.includes('sanguin')) {
@@ -1107,6 +1117,7 @@ if (data.data.exceptions) {
           lieuPrelevement: data.data.lieuPrelevement,
           datePrelevement: datePrelevementFormatted,
           remarque: data.data.remarque,
+          controle: !!data.data.controle,
           methode: data.data.methode,
           statutMachine: data.data.statutMachine,
           observations: {
@@ -3909,6 +3920,39 @@ if (data.data.exceptions) {
   </div>
 )}
 
+{selectedTestCategory === 'ect' && (
+  <SaisieEct
+    value={formData.exceptions?.ect}
+    onChange={(ect) =>
+      setFormData((prev) => ({
+        ...prev,
+        exceptions: { ...prev.exceptions, ect },
+      }))}
+  />
+)}
+{selectedTestCategory === 'homa' && (
+  <SaisieHoma
+    value={formData.exceptions?.homa}
+    onChange={(homa) =>
+      setFormData((prev) => ({
+        ...prev,
+        exceptions: { ...prev.exceptions, homa },
+      }))}
+  />
+)}
+{selectedTestCategory === 'electrophoreseProteines' && (
+  <SaisieElectrophorese
+    value={formData.exceptions?.electrophoreseProteines}
+    apiUrl={apiUrl}
+    token={JSON.parse(localStorage.getItem('userInfo'))?.token}
+    onChange={(electrophoreseProteines) =>
+      setFormData((prev) => ({
+        ...prev,
+        exceptions: { ...prev.exceptions, electrophoreseProteines },
+      }))}
+  />
+)}
+
 {/* 7. Calcium corrigé */}
 {selectedTestCategory === 'calciumCorrige' && (
   <div className="border p-4 mt-4">
@@ -3978,7 +4022,7 @@ if (data.data.exceptions) {
           mmol/L
         </div>
         <small className="text-blue-600">
-          Formule: (Ca × 0.025) - 0.025 × (40 - Albumine)
+          Formule: (Ca × 0.025) + 0.025 × (40 - Albumine)
         </small>
       </div>
     </div>
@@ -5743,7 +5787,7 @@ if (data.data.exceptions) {
                     <div className="divider"></div>
                     {/* conclusion */}
                     <div>
-                      <label>Conclusion</label>
+                      <label>Conclusion / Commentaire</label>
                       <select
                         className="select select-bordered w-[250px] "
                         value={selectedConclusion}
@@ -5771,7 +5815,7 @@ if (data.data.exceptions) {
                   ni retiree). */}
               {currentView !== 'complexe' && (
                 <div className="form-control">
-                  <label className="label">Conclusion</label>
+                  <label className="label">Conclusion / Commentaire</label>
                   <select
                     className="select select-bordered w-full max-w-md"
                     value={selectedConclusion || ''}
@@ -5796,6 +5840,13 @@ if (data.data.exceptions) {
                   </select>
                 </div>
               )}
+
+              <CaseControle
+                checked={!!formData.controle}
+                onChange={(controle) =>
+                  setFormData((prev) => ({ ...prev, controle }))
+                }
+              />
 
               <div className="form-control">
                 <label className="label">Remarque</label>

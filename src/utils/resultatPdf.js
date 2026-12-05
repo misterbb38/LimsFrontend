@@ -18,6 +18,7 @@
 // ============================================================================
 import { formatAgeSexe } from './age.js'
 import { ordonnerPaires } from './serologiePaires.js'
+import { ECT_ANTICORPS, ELECTRO_FRACTIONS } from './parametresSpeciaux.js'
 
 // ------------------------------- Geometrie ---------------------------------
 const PAGE = {
@@ -641,6 +642,15 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
 
   // ------------------------------ Exceptions -------------------------------
   const filled = (v) => v !== undefined && v !== null && String(v).trim() !== ''
+  const electroRenseignee = (test) => {
+    const el = test?.exceptions?.electrophoreseProteines
+    return (
+      !!el &&
+      ELECTRO_FRACTIONS.some(
+        ([k]) => filled(el[k]?.valeur) || filled(el[k]?.pourcentage)
+      )
+    )
+  }
 
   const exceptionNodes = (test) => {
     const ex = test.exceptions
@@ -770,6 +780,119 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
           ])
         })
       )
+    }
+
+    // Anticorps antinucleaires solubles (ENA / ECT) : un anticorps par ligne,
+    // le commentaire d'interpretation juste apres chaque positif.
+    if (ex.ect) {
+      ECT_ANTICORPS.forEach(([key, label]) => {
+        const c = ex.ect[key]
+        if (!clean(c?.statut)) return
+        const positif = /^pos/i.test(clean(c.statut))
+        const rows = [gridRow({ label, value: c.statut, valueBold: positif })]
+        if (positif && clean(c.commentaire))
+          rows.push(
+            ...paragraph(c.commentaire, {
+              x: COL.LABEL + 4,
+              w: COL.END - COL.LABEL - 4,
+              font: 'Courier',
+              size: 8.5,
+            }),
+            gap(1)
+          )
+        push(rows, { gapAfter: 0.3 })
+      })
+    }
+
+    // HOMA-IR : insuline et glycemie affichees, indice calcule
+    if (ex.homa?.indice?.valeur) {
+      const h = ex.homa
+      push([
+        h.insuline?.valeur
+          ? cellRow('Insuline', h.insuline, { unite: 'µUI/mL' })
+          : null,
+        h.glycemie?.valeur
+          ? cellRow('Glycémie', h.glycemie, {
+              unite: 'g/L',
+              reference: '0,70 - 1,10 g/L',
+            })
+          : null,
+        cellRow('HOMA-IR', h.indice, {}, { bold: true }),
+      ])
+    }
+
+    // Electrophorese des proteines : 5 fractions (% et g/L), normes du
+    // catalogue, puis la courbe de l'appareil.
+    if (electroRenseignee(test)) {
+      const el = ex.electrophoreseProteines
+      const lignes = [
+        ...(Array.isArray(test.testId?.interpretationA?.content?.rows)
+          ? test.testId.interpretationA.content.rows
+          : []),
+        ...(Array.isArray(test.testId?.interpretationB?.content?.rows)
+          ? test.testId.interpretationB.content.rows
+          : []),
+      ]
+      const plat = (t) =>
+        clean(t)
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]/gi, '')
+          .toLowerCase()
+      const norme = (cle, defaut) => {
+        const l = lignes.find(
+          (r) => Array.isArray(r) && plat(r[0]).startsWith(cle) && clean(r[1])
+        )
+        return l ? clean(l[1]) : defaut
+      }
+      const rows = [
+        filled(el.proteinesTotales?.valeur)
+          ? gridRow({
+              label: 'Protéines totales',
+              value: el.proteinesTotales.valeur,
+              unit: 'g/L',
+            })
+          : null,
+        ...ELECTRO_FRACTIONS.map(([key, label, cle, defaut]) => {
+          const c = el[key]
+          if (!c || !(filled(c.valeur) || filled(c.pourcentage))) return null
+          return gridRow({
+            label,
+            labelEnd: 67,
+            pct: filled(c.pourcentage) ? `${c.pourcentage}%` : '',
+            value: c.valeur,
+            unit: filled(c.valeur) ? 'g/L' : '',
+            ref: norme(cle, defaut),
+          })
+        }),
+      ]
+      push(rows)
+      const img = assets.courbes?.[String(test._id)]
+      if (img && img.width && img.height) {
+        const echelle = Math.min(90 / img.width, 55 / img.height)
+        const w = img.width * echelle
+        const h = img.height * echelle
+        out.push(
+          {
+            h: h + 2,
+            draw: (y) => {
+              try {
+                doc.addImage(
+                  img.data,
+                  img.format || 'PNG',
+                  COL.LABEL,
+                  y + 1,
+                  w,
+                  h
+                )
+              } catch (e) {
+                // Image illisible : le compte rendu reste valide sans la courbe.
+              }
+            },
+          },
+          gap(1.5)
+        )
+      }
     }
 
     // HPV
@@ -924,7 +1047,9 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
         cellRow(
           'Clairance',
           c.clairance,
-          { reference: '> 90 mL/min' },
+          {
+            reference: interpretationNodes(test).length ? '' : '> 90 mL/min',
+          },
           { bold: true }
         ),
       ])
@@ -1150,11 +1275,39 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
   }
 
   // ----------------------------- Interpretation ----------------------------
-  const interpretationNodes = (test) => {
-    if (!test.statutInterpretation) return []
-    const it = test.statutMachine
+  const interpDe = (test) =>
+    test.statutMachine
       ? test.testId.interpretationA
       : test.testId.interpretationB
+  const estNorme = (c) =>
+    /^[<>=¬¤\s]*\d[\d\s.,]*(?:(?:-|à)\s*\d[\d\s.,]*)?\S{0,12}$/.test(
+      sanitize(clean(c)).trim()
+    )
+  /**
+   * Tableau d'interpretation "critere | Norme (unite)" (ex. Sexe | Norme
+   * (mg/L)) : le mot "Norme" n'est pas imprime et l'unite est posee a cote du
+   * resultat, dans la colonne des unites. Renvoie { unite } ou null.
+   */
+  const normesDe = (test) => {
+    if (!test.statutInterpretation) return null
+    const content = interpDe(test)?.content || {}
+    const cols = Array.isArray(content.columns) ? content.columns : []
+    const rows = Array.isArray(content.rows) ? content.rows : []
+    const n = Math.max(
+      cols.length,
+      ...rows.map((r) => (Array.isArray(r) ? r.length : 0))
+    )
+    if (n !== 2 || !rows.length) return null
+    if (!rows.every((r) => !Array.isArray(r) || !clean(r[1]) || estNorme(r[1])))
+      return null
+    if (!cols.some((c) => /norme/i.test(clean(c)))) return null
+    const m = clean(cols[1]).match(/\(([^)]+)\)/)
+    return { unite: m ? m[1].trim() : '' }
+  }
+
+  const interpretationNodes = (test) => {
+    if (!test.statutInterpretation) return []
+    const it = interpDe(test)
     if (!it) return []
     // Detection tolerante : on se fie a la structure reelle du contenu.
     const content = it.content || {}
@@ -1191,10 +1344,6 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
       // Tableau "critere | norme" (ex. Sexe | Norme) : la norme est posee dans
       // la colonne "Valeurs de reference" de la grille, alignee avec les
       // references des autres analyses.
-      const estNorme = (c) =>
-        /^[<>=¬¤\s]*\d[\d\s.,]*(?:(?:-|à)\s*\d[\d\s.,]*)?\S{0,12}$/.test(
-          sanitize(clean(c)).trim()
-        )
       const normes =
         n === 2 &&
         rows.every((r) => !Array.isArray(r) || !clean(r[1]) || estNorme(r[1]))
@@ -1247,7 +1396,21 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
             size: TAILLE,
           }))
         )
-      const header = cols.some((c) => clean(c)) ? tableRow(cols, 'bold') : null
+      // En-tete "Norme (unite)" : ni le mot "Norme" ni l'unite (deja a cote
+      // du resultat) ; s'il ne reste rien dans la colonne, pas d'en-tete.
+      const sansNorme = normes && !!normesDe(test)
+      const enTete = sansNorme
+        ? cols.map((c) =>
+            clean(c)
+              .replace(/normes?\s*(adulte)?\s*:?/i, '')
+              .replace(/\([^)]*\)/, '')
+              .trim()
+          )
+        : cols
+      const header =
+        enTete.some((c) => clean(c)) && !(sansNorme && !clean(enTete[1]))
+          ? tableRow(enTete, 'bold')
+          : null
       if (header) {
         children.push(header)
         repeat = () => [header]
@@ -1728,12 +1891,16 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
   const statutSerologiqueNode = (texte) =>
     group(
       [
-        subTitle('STATUT SÉROLOGIQUE (IgG + IgM)', { size: 11 }),
+        subTitle('STATUT SÉROLOGIQUE (IgG + IgM)', {
+          size: 10,
+          font: 'Courier',
+        }),
         ...paragraph(texte, {
           x: COL.TITLE,
           w: COL.END - COL.TITLE,
           style: 'bold',
-          size: 11,
+          font: 'Courier',
+          size: 8.5,
         }),
         gap(2),
       ],
@@ -1745,12 +1912,19 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
       ? [
           group(
             [
-              subTitle('CONCLUSION', { size: 11 }),
+              // Auto-immunite : la rubrique s'appelle "Commentaires".
+              subTitle(
+                /auto-?\s?immun/i.test(clean(test.testId?.categories))
+                  ? 'COMMENTAIRES'
+                  : 'CONCLUSION',
+                { size: 10, font: 'Courier' }
+              ),
               ...paragraph(test.conclusion, {
                 x: COL.TITLE,
                 w: COL.END - COL.TITLE,
                 style: 'bold',
-                size: 11,
+                font: 'Courier',
+                size: 8.5,
                 germes: true,
               }),
             ],
@@ -2463,7 +2637,12 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
   }
 
   const testTitle = (test, suite) => {
-    const nom = upperNoAccent(test.testId.nom) + (suite ? ' (suite)' : '')
+    const brut = /^\s*homa\s*(\(\s*indice\s*\))?\s*$/i.test(
+      clean(test.testId.nom)
+    )
+      ? 'HOMA IR'
+      : test.testId.nom
+    const nom = upperNoAccent(brut) + (suite ? ' (suite)' : '')
     return block(
       [
         {
@@ -2492,6 +2671,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
   const buildTest = (test) => {
     const children = [testTitle(test, false)]
     let grid = false
+    let tete = 3
 
     {
       const ex = test.exceptions
@@ -2576,7 +2756,11 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
             value,
             valueSize: 11,
             valueBold: true,
-            unit: uniteValeur,
+            unit:
+              uniteValeur ||
+              (value && isNumericLike(sanitize(value))
+                ? normesDe(test)?.unite || ''
+                : ''),
             ref,
             ant,
             antDate: formatDate(test.dernierResultatAnterieur?.date),
@@ -2611,6 +2795,23 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
         grid = true
       }
 
+      if (test.controle) {
+        // Sans lignes specialisees, la mention suit le resultat : elle ne
+        // doit pas partir seule sur la page suivante.
+        if (!exNodes.length) tete = Math.min(children.length + 1, 6)
+        children.push(
+          block([
+            {
+              t: 'Résultat contrôlé',
+              x: COL.VAL_L,
+              w: COL.END - COL.VAL_L,
+              size: 8,
+              style: 'italic',
+            },
+          ])
+        )
+      }
+
       if (clean(test.remarque)) {
         children.push(
           gap(0.5),
@@ -2627,7 +2828,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
         )
       }
 
-      children.push(...interpretationNodes(test))
+      if (!electroRenseignee(test)) children.push(...interpretationNodes(test))
     }
 
     children.push(...conclusionNodes(test))
@@ -2638,7 +2839,10 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
       children.pop()
 
     return {
-      node: group(children, { head: 3, repeat: () => [testTitle(test, true)] }),
+      node: group(children, {
+        head: tete,
+        repeat: () => [testTitle(test, true)],
+      }),
       grid,
     }
   }
@@ -2736,7 +2940,11 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
       .forEach((l) => {
         largeur = Math.max(largeur, doc.getTextWidth(sanitize(l)))
       })
-    const CADRE_W = Math.min(W, Math.max(52, largeur + 12))
+    if (v.isTechnical) {
+      setFont({ size: 12, style: 'bold' })
+      largeur = Math.max(largeur, doc.getTextWidth('Validation technique'))
+    }
+    const CADRE_W = Math.min(W, Math.max(40, largeur + 2))
     const X_CENTER = PAGE.RIGHT - CADRE_W / 2
     const X = X_CENTER - W / 2
 
@@ -2777,8 +2985,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
       .split(/\r?\n/)
       .map((l) => l.trim())
       .filter(Boolean)
-    // Cachet a l'encre bleue : nom en gras, titres en italique, dans un cadre
-    // arrondi a double filet.
+    // Cachet a l'encre bleue : nom en gras, titres en italique, sans cadre.
     const ENCRE = '#1B3F9C'
     const nameBlock = block(
       [
@@ -2849,21 +3056,6 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
             // Image illisible : le compte rendu reste valide sans le cachet.
           }
         }
-        const cx = X_CENTER - CADRE_W / 2
-        doc.setDrawColor(ENCRE)
-        doc.setLineWidth(0.55)
-        doc.roundedRect(cx, y + 0.4, CADRE_W, textH - 0.4, 2.2, 2.2, 'S')
-        doc.setLineWidth(0.18)
-        doc.roundedRect(
-          cx + 1,
-          y + 1.4,
-          CADRE_W - 2,
-          textH - 2.4,
-          1.6,
-          1.6,
-          'S'
-        )
-        doc.setDrawColor(0)
         nameBlock.draw(y)
         profilBlock.draw(y + nameBlock.h)
       },

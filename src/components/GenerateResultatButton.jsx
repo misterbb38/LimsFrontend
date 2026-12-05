@@ -209,7 +209,28 @@ const GenerateResultatButton = forwardRef(function GenerateResultatButton(
       }
     }
 
-    renderResultatPdf(doc, invoice, { logo, signature })
+    // Courbes d'electrophorese jointes aux resultats. L'image est telechargee
+    // puis relue localement : jsPDF ne peut pas lire directement une image
+    // d'un autre domaine.
+    const courbes = {}
+    for (const r of invoice?.resultat || []) {
+      const url = r?.exceptions?.electrophoreseProteines?.courbe
+      if (!url) continue
+      try {
+        const blob = await (await fetch(url)).blob()
+        const data = await new Promise((resolve, reject) => {
+          const lecteur = new FileReader()
+          lecteur.onload = () => resolve(lecteur.result)
+          lecteur.onerror = reject
+          lecteur.readAsDataURL(blob)
+        })
+        courbes[String(r._id)] = surFondBlanc(await loadImage(data))
+      } catch (error) {
+        console.error('Erreur lors du chargement de la courbe :', error)
+      }
+    }
+
+    renderResultatPdf(doc, invoice, { logo, signature, courbes })
     return doc.output('blob')
   }
 
