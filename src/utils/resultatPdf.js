@@ -2722,8 +2722,22 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
   const validationNode = () => {
     const v = getValidation(invoice)
     if (!v) return null
-    const X_CENTER = 145
     const W = 80
+    const signataire = v.validator || {}
+    const nomSignataire =
+      `${signataire.prenom || ''} ${signataire.nom || ''}`.trim()
+    setFont({ font: 'Times', style: 'bold', size: 11 })
+    let largeur = doc.getTextWidth(sanitize(nomSignataire))
+    setFont({ font: 'Times', style: 'italic', size: 9.5 })
+    String(signataire.profil || '')
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .forEach((l) => {
+        largeur = Math.max(largeur, doc.getTextWidth(sanitize(l)))
+      })
+    const CADRE_W = Math.min(W, Math.max(52, largeur + 12))
+    const X_CENTER = PAGE.RIGHT - CADRE_W / 2
     const X = X_CENTER - W / 2
 
     if (v.isTechnical) {
@@ -2798,14 +2812,6 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
           { padT: 0, padB: 0 }
         )
       : { h: 0, draw: () => {} }
-    // Largeur du cadre : celle du texte le plus long, avec une marge.
-    setFont({ font: 'Times', style: 'bold', size: 11 })
-    let largeur = doc.getTextWidth(sanitize(fullName))
-    setFont({ font: 'Times', style: 'italic', size: 9.5 })
-    profil.forEach((l) => {
-      largeur = Math.max(largeur, doc.getTextWidth(sanitize(l)))
-    })
-    const CADRE_W = Math.min(W, Math.max(52, largeur + 12))
     const CADRE_BAS = 2.4 // air sous la derniere ligne
 
     // Signature / cachet : largeur 40 mm, hauteur bornee, remontee de quelques
@@ -3402,7 +3408,14 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
 
   // La validation est attachee au dernier bloc : elle ne se retrouve jamais
   // seule en haut d'une page et suit immediatement le contenu.
-  const signature = validationNode()
+  const cachet = validationNode()
+  const signature = cachet && {
+    h: cachet.h,
+    draw: (y) =>
+      cachet.draw(
+        Math.max(y, PAGE.BOTTOM - cachet.h - (dateRevision ? 4.5 : 0.5))
+      ),
+  }
   let signaturePlaced = false
   if (signature && sections.length) {
     sections[sections.length - 1].cible.children.push(gap(7), signature)
