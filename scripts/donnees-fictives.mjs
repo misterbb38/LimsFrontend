@@ -1,9 +1,9 @@
 // Dossiers FICTIFS couvrant tous les types de resultat (partages par les
 // scripts de controle).
 // ------------------------------ Donnees fictives ---------------------------
-const cell = (valeur, unite, reference) => ({ valeur, unite, reference })
+export const cell = (valeur, unite, reference) => ({ valeur, unite, reference })
 let seq = 0
-const test = (nom, categories, fields = {}, testFields = {}) => ({
+export const test = (nom, categories, fields = {}, testFields = {}) => ({
   _id: `r${++seq}`,
   testId: {
     nom,
@@ -19,7 +19,7 @@ const test = (nom, categories, fields = {}, testFields = {}) => ({
   ...fields,
 })
 
-const simple = (nom, cat, valeur, ref, extra = {}, tf = {}) =>
+export const simple = (nom, cat, valeur, ref, extra = {}, tf = {}) =>
   test(
     nom,
     cat,
@@ -453,7 +453,7 @@ const ATB = [
   'Colistine',
   'Tigécycline',
 ]
-const antibiogramme = (n) =>
+export const antibiogramme = (n) =>
   Object.fromEntries(
     ATB.slice(0, n).map((a, i) => [a, ['S', 'S', 'R', 'I'][i % 4]])
   )

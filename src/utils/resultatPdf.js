@@ -325,7 +325,61 @@ const isNumericLike = (s, maxLen = 9) =>
  * @param {object} invoice dossier d'analyse peuple (GET /api/analyse)
  * @param {object} assets  { logo: {data,width,height}, signature: {data,width,height}|null }
  */
+// Styles de compte rendu. "moderne" est le style en service, retenu par le
+// biologiste ; les deux autres restent disponibles (assets.style = nom).
+//   polices   : remplacement des polices du moteur
+//   bump      : agrandissement des tailles de la grille (pt)
+//   identite  : 'libre' (sans cadre) | 'cadre'
+//   categorie : 'filet' (centre, filet dessous) | 'couleur' (a gauche, colore)
+//   puce      : 'rond' | 'carre'
+export const STYLES = {
+  classique: {
+    nom: 'Classique',
+    polices: {},
+    bump: 1.5,
+    identite: 'libre',
+    categorie: 'filet',
+    puce: 'rond',
+    accent: '#000000',
+  },
+  tradition: {
+    nom: 'Tradition',
+    polices: { Times: 'Courier' },
+    fine: 'Times',
+    bump: 0,
+    identite: 'libre',
+    categorie: 'filet',
+    puce: 'rond',
+    accent: '#000000',
+  },
+  moderne: {
+    nom: 'Moderne',
+    polices: { Times: 'Helvetica', Courier: 'Helvetica' },
+    fine: 'Helvetica',
+    bump: 0.5,
+    identite: 'cadre',
+    tailleIdentite: 9.5,
+    tailleHeure: 7.5,
+    categorie: 'couleur',
+    puce: 'carre',
+    accent: '#1F5FA8',
+  },
+}
+
 export function renderResultatPdf(doc, invoice, assets = {}) {
+  const T = {
+    ...STYLES.moderne,
+    ...(typeof assets.style === 'string'
+      ? STYLES[assets.style] || {}
+      : assets.style || {}),
+  }
+  // Un nom suivi de "!" impose la police telle quelle (petits caracteres du
+  // pied de page et de l'en-tete de colonnes, trop larges en Courier).
+  const police = (f) =>
+    f && f.endsWith('!')
+      ? f.slice(0, -1)
+      : T.polices[f || 'Times'] || f || 'Times'
+  const FINE = `${T.fine || 'Times'}!`
   // Ecriture du texte : les signes >= et <= sont dessines (un chevron releve
   // et une barre dessous) a l'emplacement de leur caractere de remplacement.
   const ecrireBrut = doc.text
@@ -365,10 +419,10 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
   // ----------------------------- Primitives --------------------------------
   // Les tailles historiques de la grille (9 pt en Courier) sont agrandies de
   // BUMP points en Times ; `raw: true` donne une taille exacte.
-  const BUMP = 1.5
+  const BUMP = T.bump
   const fsz = (c) => (c.size || 9) + (c.raw ? 0 : BUMP)
   const setFont = (c) => {
-    doc.setFont(c.font || 'Times', c.style || 'normal')
+    doc.setFont(police(c.font), c.style || 'normal')
     doc.setFontSize(fsz(c))
   }
 
@@ -394,11 +448,11 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
       .split(GERMES_REGEX)
       .forEach((part) => {
         if (!part) return
-        doc.setFont(c.font || 'Times', GERMES.includes(part) ? ital : base)
+        doc.setFont(police(c.font), GERMES.includes(part) ? ital : base)
         doc.text(part, cx, y)
         cx += doc.getTextWidth(part)
       })
-    doc.setFont(c.font || 'Times', base)
+    doc.setFont(police(c.font), base)
     return cx
   }
 
@@ -1685,13 +1739,15 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
   // commence sur une nouvelle page, sous le cadre d'identite.
 
   /** Technique d'un test : automate (selon le choix A/B) et methode. */
-  const techniqueDe = (test) =>
-    [
-      clean(test.statutMachine ? test.testId.machineA : test.testId.machineB),
-      clean(test.methode) ? `(${clean(test.methode)})` : '',
-    ]
-      .filter(Boolean)
-      .join(' ')
+  // "Automate (Methode)" ; la methode seule s'ecrit sans parentheses.
+  const techniqueDe = (test) => {
+    const machine = clean(
+      test.statutMachine ? test.testId.machineA : test.testId.machineB
+    )
+    const methode = clean(test.methode)
+    if (!machine) return methode
+    return methode ? `${machine} (${methode})` : machine
+  }
 
   /** Ligne centree (technique, mention). */
   const centre = (t, o = {}) =>
@@ -2264,6 +2320,11 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
         if (surDeuxLignes) doc.text(sanitize(tech.t).trim(), TXT.x, yb + LH(10))
         else doc.text(sanitize(tech.t), TXT.x + wn, yb)
         setFont(val)
+        // Un resultat redige trop long est reduit pour tenir dans la marge.
+        const dispo = PAGE.RIGHT - XV
+        const large = doc.getTextWidth(valeur)
+        if (!unite && large > dispo)
+          doc.setFontSize(Math.max(9, (doc.getFontSize() * dispo) / large))
         doc.text(valeur, XV, yb)
         if (unite)
           doc.text(sanitize(unite), XV + doc.getTextWidth(valeur) + 6, yb)
@@ -2294,7 +2355,9 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
     }
     const children = [titre(false), ligne]
     if (clean(test.qualitatif))
-      children.push(...texte(`(${clean(test.qualitatif)})`, { x: XV }))
+      children.push(
+        ...texte(`(${clean(test.qualitatif)})`, { x: XV, w: PAGE.RIGHT - XV })
+      )
     if (refBrute)
       children.push(gap(2), ...texte(`Valeurs de référence : ${refBrute}`))
     // Tableau de reference (par age) dans un cadre, comme sur le rendu du labo.
@@ -2389,8 +2452,11 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
         padT: 1,
         padB: 0.8,
         before: (y) => {
+          doc.setFillColor(T.accent)
+          const yc = y + 1 + ASC(10 + BUMP) - 1.2
+          if (T.puce === 'carre') doc.rect(17.2, yc - 1, 2, 2, 'F')
+          else doc.circle(18.2, yc, 0.9, 'F')
           doc.setFillColor(0, 0, 0)
-          doc.circle(18.2, y + 1 + ASC(10 + BUMP) - 1.2, 0.9, 'F')
         },
       }
     )
@@ -2560,6 +2626,37 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
 
   // ----------------------------- Categories --------------------------------
   const categoryBanner = (name) =>
+    T.categorie === 'couleur'
+      ? block(
+          [
+            {
+              t: upperNoAccent(name),
+              x: PAGE.LEFT + 5,
+              w: PAGE.RIGHT - PAGE.LEFT - 5,
+              size: 12,
+              font: 'Courier',
+              style: 'bold',
+              color: T.accent,
+            },
+          ],
+          {
+            padT: 1,
+            padB: 3.5,
+            before: (y) => {
+              doc.setFillColor(T.accent)
+              doc.rect(PAGE.LEFT, y + 1.6, 2.6, 2.6, 'F')
+              doc.setFillColor(0, 0, 0)
+            },
+            after: (y, h) => {
+              doc.setDrawColor(T.accent)
+              doc.setLineWidth(0.4)
+              doc.line(PAGE.LEFT, y + h - 2.5, PAGE.RIGHT, y + h - 2.5)
+              doc.setDrawColor(0)
+            },
+          }
+        )
+      : categoryBannerFilet(name)
+  const categoryBannerFilet = (name) =>
     block(
       [
         {
@@ -2591,6 +2688,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
       size: 7,
       color: '#555555',
       align,
+      font: FINE,
     })
     return block(
       [
@@ -2721,7 +2819,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
 
   // ------------------------------ Page : decor -----------------------------
   const centered = (t, y, size, font = 'Times', style = 'normal') => {
-    doc.setFont(font, style)
+    doc.setFont(police(font), style)
     doc.setFontSize(size)
     doc.text(sanitize(t), 105, y, { align: 'center' })
   }
@@ -2733,23 +2831,27 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
     centered(
       'Rufisque Ouest, rond-point SOCABEG vers cité SIPRES - Sortie 9 autoroute à péage Dakar Sénégal Aut. minist. n° 013545-28/03/19',
       PAGE.FOOTER_Y + 5,
-      7
+      7,
+      FINE
     )
     centered(
       'Site web : www.bioram.org   Tel. 78 601 09 09   email : contact@bioram.org',
       PAGE.FOOTER_Y + 9,
-      7
+      7,
+      FINE
     )
     centered(
       'RC/SN-DKR-2019 B 13431 - NINEA 0073347059 2E2',
       PAGE.FOOTER_Y + 13,
-      7
+      7,
+      FINE
     )
   }
 
   const patient = invoice?.userId || {}
-  const nomComplet =
-    `${clean(patient.prenom)} ${clean(patient.nom)}`.trim().toUpperCase()
+  const nomComplet = `${clean(patient.prenom)} ${clean(patient.nom)}`
+    .trim()
+    .toUpperCase()
   const dateDossier = invoice?.createdAt
 
   const tousResultats = (
@@ -2764,9 +2866,10 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
   const dateEdition = plusRecent('createdAt') || null
   // "Transmis par" : la clinique partenaire qui a adresse le dossier, sinon
   // le laboratoire lui-meme.
-  const transmisPar =
-    clean(invoice?.cliniquePartenaireId?.nom) || 'Bioram'
-  // "Résultats révisés" : un resultat modifie apres la validation du dossier.
+  const transmisPar = clean(invoice?.cliniquePartenaireId?.nom) || 'Bioram'
+  // "Résultats révisés" : un resultat deja saisi, puis modifie apres la
+  // validation du dossier. Une premiere saisie faite apres la validation
+  // (dossier valide trop tot) n'est pas une revision.
   const dateValidation = (
     Array.isArray(invoice?.historiques) ? invoice.historiques : []
   )
@@ -2774,7 +2877,13 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
     .map((h) => new Date(h.date || h.createdAt).getTime())
     .filter((t) => !isNaN(t))
     .reduce((m, t) => (m === 0 ? t : Math.min(m, t)), 0)
-  const derniereModif = plusRecent('updatedAt')
+  const derniereModif = tousResultats
+    .map((r) => [
+      new Date(r.createdAt).getTime(),
+      new Date(r.updatedAt).getTime(),
+    ])
+    .filter(([c, u]) => !isNaN(c) && !isNaN(u) && u > c + 60 * 1000)
+    .reduce((m, [, u]) => Math.max(m, u), 0)
   const dateRevision =
     dateValidation && derniereModif > dateValidation + 60 * 1000
       ? formatDateHeure(derniereModif)
@@ -2865,7 +2974,12 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
     const XR = PAGE.LEFT + (PAGE.RIGHT - PAGE.LEFT) * 0.56
     const WL = XR - XL - 3
     const WR = PAGE.RIGHT - XR
-    const c = { size: 11, raw: true, font: 'Courier', style: 'bold' }
+    const c = {
+      size: T.tailleIdentite || 11,
+      raw: true,
+      font: 'Courier',
+      style: 'bold',
+    }
     const ligne = (label, value, x, w) => {
       setFont(c)
       const lw = doc.getTextWidth(sanitize(label))
@@ -2885,7 +2999,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
       setFont(c)
       const lw = doc.getTextWidth(sanitize(label))
       const jw = doc.getTextWidth(jour)
-      const petit = { ...c, size: 8 }
+      const petit = { ...c, size: T.tailleHeure || 8 }
       return block(
         [
           { ...c, t: label, x: XL, w: lw + 2 },
@@ -2926,6 +3040,22 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
       h: HAUT + inner + 9,
       draw: (y0) => {
         const y = y0 + HAUT
+        if (T.identite === 'cadre') {
+          doc.setFillColor('#F2F5F9')
+          doc.setDrawColor(T.accent)
+          doc.setLineWidth(0.3)
+          doc.roundedRect(
+            PAGE.LEFT,
+            y0 + 0.6,
+            PAGE.RIGHT - PAGE.LEFT,
+            inner + HAUT + 1.4,
+            1.5,
+            1.5,
+            'FD'
+          )
+          doc.setDrawColor(0)
+          doc.setFillColor(0, 0, 0)
+        }
         let yl = y
         left.forEach((r) => {
           r.draw(yl)
@@ -3240,14 +3370,14 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
   const pageCount = doc.internal.getNumberOfPages()
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i)
-    doc.setFont('Times', 'normal')
+    doc.setFont(police(FINE), 'normal')
     doc.setFontSize(8)
     doc.setTextColor('#000000')
     doc.text(`Page ${i}/${pageCount}`, PAGE.RIGHT, PAGE.FOOTER_Y + 13, {
       align: 'right',
     })
     if (dateRevision) {
-      doc.setFont('Times', 'bolditalic')
+      doc.setFont(police('Times'), 'bolditalic')
       doc.setFontSize(9)
       doc.text(
         sanitize(`Résultats révisés le ${dateRevision}`),

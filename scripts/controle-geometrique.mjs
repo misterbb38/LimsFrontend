@@ -32,7 +32,7 @@ const LIMITS = { left: 16.5, right: 190.6, bottom: 272.6, footer: 277 }
 // plutot que de separer un titre de son tableau).
 const MAX_BLANC = 74
 
-export function rendre(invoice) {
+export function rendre(invoice, extra = {}) {
   const doc = new jsPDF()
   const boxes = []
   const images = []
@@ -56,12 +56,15 @@ export function rendre(invoice) {
         y0: yy - fs * PT * 0.7,
         y1: yy + fs * PT * 0.2,
         s,
-        // Titre d'analyse : Courier gras 11,5 pt (grille) ou 14 pt (examen
+        // Titre d'analyse : gras, en capitales, 10,5 pt en Helvetica (style
+        // moderne) ou 11,5 pt en Courier (classique), ou 14 pt (examen
         // redige, encadre).
         titre:
           police.fontStyle === 'bold' &&
-          ((/courier/i.test(police.fontName) && fs === 11.5) ||
-            (/times/i.test(police.fontName) && fs === 14)),
+          s === s.toUpperCase() &&
+          ((/helvetica/i.test(police.fontName) && fs === 10.5) ||
+            (/courier/i.test(police.fontName) && fs === 11.5) ||
+            (/times|helvetica/i.test(police.fontName) && fs === 14)),
       })
     })
     return text0(text, x, y, options)
@@ -71,7 +74,7 @@ export function rendre(invoice) {
     images.push({ page: page(), x0: x, x1: x + w, y0: y, y1: y + h })
     return img0(data, fmt, x, y, w, h)
   }
-  renderResultatPdf(doc, invoice, assets)
+  renderResultatPdf(doc, invoice, { ...assets, ...extra })
   return { doc, boxes, images, pages: doc.internal.getNumberOfPages() }
 }
 
