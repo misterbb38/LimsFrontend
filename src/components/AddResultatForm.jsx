@@ -503,7 +503,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
       const interpretation = statutMachine
         ? selectedTest.interpretationA
         : selectedTest.interpretationB
-      setStatutInterpretation(interpretation?.type === 'mixed')
+      setStatutInterpretation(['mixed', 'table'].includes(interpretation?.type))
     }
   }, [testId, tests, statutMachine])
 

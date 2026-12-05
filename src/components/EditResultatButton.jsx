@@ -1692,7 +1692,7 @@ if (data.data.exceptions) {
       setFormData((prevFormData) => ({
         ...prevFormData,
         statutMachine: useMachineA,
-        statutInterpretation: interpretation?.type === 'mixed',
+        statutInterpretation: ['mixed', 'table'].includes(interpretation?.type),
       }))
     } else {
       setFormData((prevFormData) => ({
@@ -5763,6 +5763,37 @@ if (data.data.exceptions) {
                     {/* Répétez pour chaque champ microscopique */}
                   </div>
                 </>
+              )}
+
+              {/* Conclusion : aussi en vue simple, comme a la saisie (sinon
+                  une conclusion choisie a l'ajout ne peut plus etre changee
+                  ni retiree). */}
+              {currentView !== 'complexe' && (
+                <div className="form-control">
+                  <label className="label">Conclusion</label>
+                  <select
+                    className="select select-bordered w-full max-w-md"
+                    value={selectedConclusion || ''}
+                    onChange={(e) => setSelectedConclusion(e.target.value)}
+                    disabled={!formData.testId}
+                  >
+                    <option value="">Sélectionner une conclusion</option>
+                    {selectedConclusion &&
+                      !(Array.isArray(conclusion) ? conclusion : []).includes(
+                        selectedConclusion
+                      ) && (
+                        <option value={selectedConclusion}>
+                          {selectedConclusion}
+                        </option>
+                      )}
+                    {Array.isArray(conclusion) &&
+                      conclusion.map((c, index) => (
+                        <option key={index} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                  </select>
+                </div>
               )}
 
               <div className="form-control">

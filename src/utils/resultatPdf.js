@@ -2505,15 +2505,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
       }
 
       // Ligne principale : technique | resultat | reference | anteriorite
-      const machine = clean(
-        test.statutMachine ? test.testId.machineA : test.testId.machineB
-      )
-      const technique = [
-        machine,
-        clean(test.methode) ? `(${clean(test.methode)})` : '',
-      ]
-        .filter(Boolean)
-        .join(' ')
+      const technique = techniqueDe(test)
       const refGlobale = clean(
         test.statutMachine
           ? test.testId.valeurMachineA
