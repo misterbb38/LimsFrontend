@@ -304,9 +304,11 @@ function PartenaireClinique() {
                     <td>
                       <div className="flex justify-around space-x-1">
                         <GeneratePDFButton invoice={facture} />
-                        {facture.historiques.length > 0 &&
+                        {facture.historiques.some(
+                          (h) => h?.status === 'Validé'
+                        ) &&
                         facture.historiques[facture.historiques.length - 1]
-                          .status === 'Validé' ? (
+                          ?.status !== 'Annulé' ? (
                           <GenerateResultatButton invoice={facture} />
                         ) : (
                           <></> // Rendre un fragment vide si les conditions ne sont pas remplies

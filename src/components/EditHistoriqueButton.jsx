@@ -10,6 +10,8 @@ function EditHistoriqueButton({ historiqueId, onHistoriqueUpdated }) {
     description: '',
   })
   const [formErrors, setFormErrors] = useState({})
+  // Statut de la ligne a l'ouverture (une validation existante reste affichee).
+  const [statutInitial, setStatutInitial] = useState('')
   const modalBoxRef = useRef(null)
   const apiUrl = import.meta.env.VITE_APP_API_BASE_URL
 
@@ -76,6 +78,7 @@ function EditHistoriqueButton({ historiqueId, onHistoriqueUpdated }) {
           status: data.data.status,
           description: data.data.description,
         })
+        setStatutInitial(data.data.status)
       }
     } catch (error) {
       console.error("Erreur lors de la récupération de l'historique:", error)
@@ -122,6 +125,10 @@ function EditHistoriqueButton({ historiqueId, onHistoriqueUpdated }) {
           onHistoriqueUpdated() // Callback pour rafraîchir les données d'historique
         } else {
           console.error('La mise à jour a échoué.')
+          alert(
+            'La modification n’a pas été enregistrée : ' +
+              (data.message || data.error || 'erreur inconnue')
+          )
         }
       } catch (error) {
         console.error("Erreur lors de la mise à jour de l'historique:", error)
@@ -202,11 +209,20 @@ function EditHistoriqueButton({ historiqueId, onHistoriqueUpdated }) {
                     'Validation technique',
                     'Modification',
                     'Salle de prelevement',
-                  ].map((status) => (
-                    <option key={status} value={status}>
-                      {status}
-                    </option>
-                  ))}
+                  ]
+                    // Une validation se pose par le bouton "Valider" (elle
+                    // porte le nom de celui qui valide) : on ne transforme
+                    // pas une ancienne ligne en validation.
+                    .filter(
+                      (status) =>
+                        !['Validé', 'Validation technique'].includes(status) ||
+                        status === statutInitial
+                    )
+                    .map((status) => (
+                      <option key={status} value={status}>
+                        {status}
+                      </option>
+                    ))}
                 </select>
                 {renderError('status')}
               </div>

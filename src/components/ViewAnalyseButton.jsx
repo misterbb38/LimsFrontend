@@ -144,6 +144,10 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
         fetchAnalyseData(analyseId)
       } else {
         console.error('Failed to delete historique')
+        alert(
+          'Suppression impossible : ' +
+            (data.message || data.error || 'erreur inconnue')
+        )
       }
     } catch (error) {
       console.error('Error deleting historique:', error)
@@ -316,6 +320,7 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
                 analyseId={analyseId}
                 onHistoriqueChange={() => fetchAnalyseData(analyseId)}
                 existingHistoriques={analyseData.historiques} // Passer les historiques existants
+                analyse={analyseData}
               />
               <div className="modal-action">
                 <form method="dialog">
