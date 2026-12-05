@@ -183,7 +183,7 @@ const Parametre = () => {
                         Nom
                         <input
                           type="text"
-                          className="grow"
+                          className="grow bg-transparent text-base-content"
                           placeholder="Nom"
                           name="nom"
                           value={user.nom}
@@ -196,7 +196,7 @@ const Parametre = () => {
                         Prénom
                         <input
                           type="text"
-                          className="grow"
+                          className="grow bg-transparent text-base-content"
                           placeholder="Prénom"
                           name="prenom"
                           value={user.prenom}
@@ -211,7 +211,7 @@ const Parametre = () => {
                       Nom d'entreprise
                       <input
                         type="text"
-                        className="grow"
+                        className="grow bg-transparent text-base-content"
                         placeholder="Nom d'entreprise"
                         name="nomEntreprise"
                         value={user.nomEntreprise}
@@ -224,7 +224,7 @@ const Parametre = () => {
                       Email
                       <input
                         type="email"
-                        className="grow"
+                        className="grow bg-transparent text-base-content"
                         placeholder="Email"
                         name="email"
                         value={user.email}
@@ -237,7 +237,7 @@ const Parametre = () => {
                       Numéro de téléphone
                       <input
                         type="tel"
-                        className="grow"
+                        className="grow bg-transparent text-base-content"
                         placeholder="Numéro de téléphone"
                         name="telephone"
                         value={user.telephone}
@@ -250,7 +250,7 @@ const Parametre = () => {
                       Adresse
                       <input
                         type="text"
-                        className="grow"
+                        className="grow bg-transparent text-base-content"
                         placeholder="Adresse"
                         name="adresse"
                         value={user.adresse}
@@ -268,14 +268,15 @@ const Parametre = () => {
                       </span>
                       <span className="block text-xs text-base-content/60 mb-2">
                         Titres et qualifications (1 ligne par titre). Affiche
-                        sous votre nom dans les PDF de résultats que vous validez.
-                        Ex : « Pharmacien - Biologiste » / « Ancien Interne des Hôpitaux »
+                        sous votre nom dans les PDF de résultats que vous
+                        validez. Ex : « Pharmacien - Biologiste » / « Ancien
+                        Interne des Hôpitaux »
                       </span>
                       <textarea
                         className="textarea textarea-bordered w-full font-mono"
                         rows={3}
                         placeholder={
-                          "Pharmacien - Biologiste\nAncien Interne des Hôpitaux"
+                          'Pharmacien - Biologiste\nAncien Interne des Hôpitaux'
                         }
                         name="profil"
                         value={user.profil}
@@ -292,7 +293,7 @@ const Parametre = () => {
                       Nouveau mot de passe
                       <input
                         type="password"
-                        className="grow"
+                        className="grow bg-transparent text-base-content"
                         placeholder="Laisser vide pour ne pas changer"
                         name="password"
                         value={user.password}
@@ -307,7 +308,7 @@ const Parametre = () => {
                       Site web
                       <input
                         type="text"
-                        className="grow"
+                        className="grow bg-transparent text-base-content"
                         placeholder="site"
                         name="site"
                         value={user.site}
@@ -370,7 +371,9 @@ const Parametre = () => {
               </div>
             </div>
           </div>
-          {usertype === 'medecin' && (
+          {['medecin', 'docteur', 'biologiste', 'superadmin'].includes(
+            usertype
+          ) && (
             <div className="col-span-5 xl:col-span-2">
               <div className="rounded-sm border border-stroke bg-base-100 shadow-default dark:border-strokedark dark:bg-boxdark">
                 <div className="border-b border-stroke py-4 px-7 dark:border-strokedark">
@@ -433,7 +436,7 @@ const Parametre = () => {
                         </span>
                         <p>
                           <span className="text-primary">Cliquer</span> ou
-                          Glisser Glisser deposer
+                          glisser-déposer une image
                         </p>
                         <p className="mt-1.5">SVG, PNG, JPG or GIF</p>
                         <p>(max, 800 X 800px)</p>

@@ -8,6 +8,8 @@ import EditResultatButton from './EditResultatButton'
 import EditFileResultatButton from './EditFileResultatButton'
 import AddHistoriqueForm from './AddHistoriqueForm'
 import AddResultatForm from './AddResultatForm'
+import SaisieSerologieForm from './SaisieSerologieForm'
+import { trouverPaires } from '../utils/serologiePaires'
 import EditPatientButton from './EditPatientButton'
 import AddExterneResultat from './AddExterneResultat'
 import ShareResultatButton from './ShareResultatButton'
@@ -349,6 +351,38 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
               </div>
             </div>
           </dialog>
+
+          {/* Serologies IgG + IgM du dossier : saisie des deux resultats
+              sur une seule page. */}
+          {trouverPaires(analyseData.tests).length > 0 && (
+            <>
+              <button
+                className="btn btn-outline btn-primary ml-2"
+                onClick={() => openDialogAtTop(`my_modal_igm_${analyseId}`)}
+              >
+                Saisir IgG + IgM
+              </button>
+              <dialog
+                id={`my_modal_igm_${analyseId}`}
+                className="modal modal-middle"
+              >
+                <div className="modal-box w-11/12 max-w-4xl max-h-[90vh] overflow-y-auto">
+                  <SaisieSerologieForm
+                    analyseId={analyseId}
+                    patientId={analyseData.userId?._id}
+                    tests={analyseData.tests}
+                    resultats={analyseData.resultat}
+                    onResultatChange={() => fetchAnalyseData(analyseId)}
+                  />
+                  <div className="modal-action">
+                    <form method="dialog">
+                      <button className="btn">Fermer</button>
+                    </form>
+                  </div>
+                </div>
+              </dialog>
+            </>
+          )}
 
           <button
             className="btn ml-2"

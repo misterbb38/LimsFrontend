@@ -17,6 +17,7 @@
 //  - Une seule grille de colonnes pour tout le document (voir COL).
 // ============================================================================
 import { formatAgeSexe } from './age.js'
+import { ordonnerPaires } from './serologiePaires.js'
 
 // ------------------------------- Geometrie ---------------------------------
 const PAGE = {
@@ -125,9 +126,15 @@ const formatDateHeure = (d) => {
 
 const formatTel = (raw) => {
   if (!raw) return ''
-  let digits = String(raw).replace(/\D/g, '')
-  if (digits.startsWith('221')) digits = digits.slice(3)
-  if (digits.length !== 9) return String(raw)
+  const brut = String(raw).trim()
+  let digits = brut.replace(/\D/g, '')
+  // Indicatif du Senegal retire (+221, 00221, ou 221 devant un numero complet).
+  if (/^\s*(\+|00)\s*221/.test(brut)) digits = digits.replace(/^(00)?221/, '')
+  else if (digits.startsWith('221') && digits.length === 12)
+    digits = digits.slice(3)
+  if (!digits) return ''
+  // Numero incomplet ou etranger : affiche tel quel, sans l'indicatif.
+  if (digits.length !== 9) return digits
   return `${digits.slice(0, 2)} ${digits.slice(2, 5)} ${digits.slice(5, 7)} ${digits.slice(7, 9)}`
 }
 
@@ -929,12 +936,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
       const creat = d.creatininemie?.valeur ? d.creatininemie : d.creatinineMgL
       push([
         creat?.valeur ? cellRow('Créatininémie', creat) : null,
-        cellRow(
-          'DFG',
-          d.dfgValue,
-          { reference: '>= 90 mL/min/1,73m²' },
-          { bold: true }
-        ),
+        cellRow('DFG', d.dfgValue, { reference: '>= 90' }, { bold: true }),
       ])
     }
 
@@ -1038,18 +1040,27 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
           valueBold: true,
           valueSize: 11,
         }),
-        note('* Méthode directe - valable si triglycérides < 3,5 g/L', {
-          font: 'Times',
-        }),
+        note(
+          '* Calculé selon la formule de Friedewald - valable si triglycérides < 3,5 g/L',
+          {
+            font: 'Times',
+          }
+        ),
       ])
     }
 
     if (ex.lipidesTotaux?.lipidesTotaux?.valeur) {
+      // Reference du catalogue en priorite (celle du laboratoire).
+      const refCatalogue = clean(
+        test.statutMachine
+          ? test.testId?.valeurMachineA
+          : test.testId?.valeurMachineB
+      )
       push([
         cellRow(
           'Lipides totaux',
           ex.lipidesTotaux.lipidesTotaux,
-          { reference: '2 - 10 g/L' },
+          { reference: refCatalogue || '2 - 10 g/L' },
           { bold: true }
         ),
       ])
@@ -1713,6 +1724,22 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
   }
 
   /** Conclusion d'une analyse de la grille (hors examens rediges). */
+  /** Statut serologique d'une paire IgG + IgM, place apres les deux. */
+  const statutSerologiqueNode = (texte) =>
+    group(
+      [
+        subTitle('STATUT SÉROLOGIQUE (IgG + IgM)', { size: 11 }),
+        ...paragraph(texte, {
+          x: COL.TITLE,
+          w: COL.END - COL.TITLE,
+          style: 'bold',
+          size: 11,
+        }),
+        gap(2),
+      ],
+      { head: 3 }
+    )
+
   const conclusionNodes = (test) =>
     clean(test.conclusion)
       ? [
@@ -2736,7 +2763,9 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
       .split(/\r?\n/)
       .map((l) => l.trim())
       .filter(Boolean)
-    // Nom en gras, titres en italique : deux cellules superposees mesurees.
+    // Cachet a l'encre bleue : nom en gras, titres en italique, dans un cadre
+    // arrondi a double filet.
+    const ENCRE = '#1B3F9C'
     const nameBlock = block(
       [
         {
@@ -2745,11 +2774,12 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
           w: W,
           font: 'Times',
           style: 'bold',
-          size: 10,
+          size: 11,
+          color: ENCRE,
           align: 'center',
         },
       ],
-      { padT: 1, padB: 0 }
+      { padT: 2.6, padB: 0.3 }
     )
     const profilBlock = profil.length
       ? block(
@@ -2760,21 +2790,31 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
               w: W,
               font: 'Times',
               style: 'italic',
-              size: 10,
+              size: 9.5,
+              color: ENCRE,
               align: 'center',
             },
           ],
           { padT: 0, padB: 0 }
         )
       : { h: 0, draw: () => {} }
+    // Largeur du cadre : celle du texte le plus long, avec une marge.
+    setFont({ font: 'Times', style: 'bold', size: 11 })
+    let largeur = doc.getTextWidth(sanitize(fullName))
+    setFont({ font: 'Times', style: 'italic', size: 9.5 })
+    profil.forEach((l) => {
+      largeur = Math.max(largeur, doc.getTextWidth(sanitize(l)))
+    })
+    const CADRE_W = Math.min(W, Math.max(52, largeur + 12))
+    const CADRE_BAS = 2.4 // air sous la derniere ligne
 
     // Signature / cachet : largeur 40 mm, hauteur bornee, remontee de quelques
     // mm pour absorber le blanc en haut de l'image.
     const sig = assets.signature
     const SIG_W_MAX = 40
     const SIG_H_MAX = 28
-    // (jamais plus haut que la ligne de titre : le nom reste degage)
-    const SIG_OVERLAP = Math.min(6, profilBlock.h)
+    // (sous le cadre du cachet, avec 1 mm d air : le cadre reste net)
+    const SIG_OVERLAP = -1
     let sigW = 0
     let sigH = 0
     if (sig && sig.width && sig.height) {
@@ -2782,7 +2822,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
       sigW = sig.width * scale
       sigH = sig.height * scale
     }
-    const textH = nameBlock.h + profilBlock.h
+    const textH = nameBlock.h + profilBlock.h + CADRE_BAS
     const h = textH + Math.max(0, sigH - SIG_OVERLAP) + 1
     return {
       h,
@@ -2803,6 +2843,21 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
             // Image illisible : le compte rendu reste valide sans le cachet.
           }
         }
+        const cx = X_CENTER - CADRE_W / 2
+        doc.setDrawColor(ENCRE)
+        doc.setLineWidth(0.55)
+        doc.roundedRect(cx, y + 0.4, CADRE_W, textH - 0.4, 2.2, 2.2, 'S')
+        doc.setLineWidth(0.18)
+        doc.roundedRect(
+          cx + 1,
+          y + 1.4,
+          CADRE_W - 2,
+          textH - 2.4,
+          1.6,
+          1.6,
+          'S'
+        )
+        doc.setDrawColor(0)
         nameBlock.draw(y)
         profilBlock.draw(y + nameBlock.h)
       },
@@ -3279,7 +3334,17 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
 
   const grille = resultats.filter((t) => !gabaritDe(t))
   const categories = sortResultsByCategory(grille)
-    .map((g) => ({ name: g.category, tests: g.results.map(buildTest) }))
+    .map((g) => ({
+      name: g.category,
+      // IgG et IgM d'une meme serologie cote a cote, suivis du statut deduit
+      // des deux resultats.
+      tests: ordonnerPaires(g.results).flatMap((r) => {
+        const t = buildTest(r)
+        return r.statutSerologique
+          ? [t, { node: statutSerologiqueNode(r.statutSerologique) }]
+          : [t]
+      }),
+    }))
     .filter((c) => c.tests.length)
   if (categories.length) {
     const nodes = []

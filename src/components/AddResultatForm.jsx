@@ -1217,7 +1217,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
     // 1. PSA Rapport - Patterns possibles
     else if (
       (nameLower.includes('psa') &&
-        (nameLower.includes('rapport') || nameLower.includes('libre'))) ||
+        (nameLower.includes('rapport') || nameLower.includes('/'))) ||
       (nameLower.includes('rapport') &&
         nameLower.includes('psa') &&
         (nameLower.includes('total') || nameLower.includes('libre')))
@@ -1268,7 +1268,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
     else if (
       nameLower.includes('addis') ||
       (nameLower.includes('compte') && nameLower.includes('addis')) ||
-      nameLower.includes('hlm') // Hématies Leucocytes par Minute
+      /\bhlm\b/.test(nameLower) // Hématies Leucocytes par Minute
     ) {
       return 'compteAddis'
     }
@@ -1286,7 +1286,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
       (nameLower.includes('albuminurie') && nameLower.includes('créatinine')) ||
       (nameLower.includes('albuminurie') && nameLower.includes('creatinine')) ||
       (nameLower.includes('rapport') && nameLower.includes('albuminurie')) ||
-      nameLower.includes('rac') // Rapport Albuminurie/Créatininurie
+      /\brac\b/.test(nameLower) // Rapport Albuminurie/Créatininurie
     ) {
       return 'rapportAlbuminurie'
     }
@@ -1297,17 +1297,18 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
       (nameLower.includes('proteinurie') && nameLower.includes('creatinine')) ||
       (nameLower.includes('rapport') && nameLower.includes('protéinurie')) ||
       (nameLower.includes('rapport') && nameLower.includes('proteinurie')) ||
-      nameLower.includes('rpc') // Rapport Protéinurie/Créatininurie
+      /\brpc\b/.test(nameLower) // Rapport Protéinurie/Créatininurie
     ) {
       return 'rapportProteines'
     }
 
     // 10. Cholestérol LDL - Patterns possibles
     else if (
-      nameLower.includes('ldl') ||
+      !/\bdos[eé]/.test(nameLower) &&
+      (nameLower.includes('ldl') ||
       (nameLower.includes('cholestérol') && nameLower.includes('ldl')) ||
       (nameLower.includes('cholesterol') && nameLower.includes('ldl')) ||
-      nameLower.includes('friedewald')
+      nameLower.includes('friedewald'))
     ) {
       return 'cholesterolLdl'
     }

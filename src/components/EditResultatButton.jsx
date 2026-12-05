@@ -647,7 +647,7 @@ function EditResultatButton({ resultatId, analyseId, onResultatUpdated }) {
   // PSA Rapport
   else if (
     (nameLower.includes('psa') &&
-      (nameLower.includes('rapport') || nameLower.includes('libre'))) ||
+      (nameLower.includes('rapport') || nameLower.includes('/'))) ||
     (nameLower.includes('rapport') &&
       nameLower.includes('psa') &&
       (nameLower.includes('total') || nameLower.includes('libre')))
@@ -691,7 +691,7 @@ function EditResultatButton({ resultatId, analyseId, onResultatUpdated }) {
   else if (
     nameLower.includes('addis') ||
     (nameLower.includes('compte') && nameLower.includes('addis')) ||
-    nameLower.includes('hlm')
+    /\bhlm\b/.test(nameLower)
   ) {
     return 'compteAddis'
   }
@@ -707,7 +707,7 @@ function EditResultatButton({ resultatId, analyseId, onResultatUpdated }) {
     (nameLower.includes('albuminurie') && nameLower.includes('créatinine')) ||
     (nameLower.includes('albuminurie') && nameLower.includes('creatinine')) ||
     (nameLower.includes('rapport') && nameLower.includes('albuminurie')) ||
-    nameLower.includes('rac')
+    /\brac\b/.test(nameLower)
   ) {
     return 'rapportAlbuminurie'
   }
@@ -717,16 +717,17 @@ function EditResultatButton({ resultatId, analyseId, onResultatUpdated }) {
     (nameLower.includes('proteinurie') && nameLower.includes('creatinine')) ||
     (nameLower.includes('rapport') && nameLower.includes('protéinurie')) ||
     (nameLower.includes('rapport') && nameLower.includes('proteinurie')) ||
-    nameLower.includes('rpc')
+    /\brpc\b/.test(nameLower)
   ) {
     return 'rapportProteines'
   }
   // Cholestérol LDL
   else if (
-    nameLower.includes('ldl') ||
+    !/\bdos[eé]/.test(nameLower) &&
+      (nameLower.includes('ldl') ||
     (nameLower.includes('cholestérol') && nameLower.includes('ldl')) ||
     (nameLower.includes('cholesterol') && nameLower.includes('ldl')) ||
-    nameLower.includes('friedewald')
+    nameLower.includes('friedewald'))
   ) {
     return 'cholesterolLdl'
   }

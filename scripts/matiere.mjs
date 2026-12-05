@@ -122,13 +122,43 @@ const accueil = await session(process.env.ESSAI_NIP || 'L0001')
 const biologiste = await session(process.env.ESSAI_NIP_BIO || 'L0003')
 
 const catalogue = (await api(accueil, 'GET', '/api/test/analyse')).data
-const tests = def.parametres.map(([re, cle]) => {
-  const t = catalogue.find(
-    (c) => c.categories === def.categorie && re.test(c.nom)
+// Une fiche "automatique" construit ses parametres et ses saisies a partir
+// du catalogue de la categorie.
+if (def.construire) {
+  const construit = def.construire(
+    catalogue.filter(
+      (c) =>
+        c.categories === def.categorie && (!def.hors || !def.hors.test(c.nom))
+    )
   )
-  if (!t) throw new Error('parametre absent du catalogue : ' + re)
+  Object.assign(def, construit)
+  if (construit.nonTraites?.length)
+    constats.push(
+      'parametres speciaux sans jeu d essai : ' +
+        construit.nonTraites.join(' ; ')
+    )
+}
+const tests = def.parametres.map((x) => {
+  const [re, cle] = Array.isArray(x) ? x : [null, x.cle]
+  const t = catalogue.find((c) =>
+    re ? c.categories === def.categorie && re.test(c.nom) : c._id === x.id
+  )
+  if (!t) throw new Error('parametre absent du catalogue : ' + (re || x.id))
   return { cle, t }
 })
+const lireChemin = (o, chemin) =>
+  chemin.split('.').reduce((x, k) => (x == null ? x : x[k]), o)
+const variantes = (x) =>
+  [
+    ...new Set([
+      String(x),
+      x.toFixed(2),
+      x.toFixed(1),
+      String(Math.round(x)),
+      String(Number(x.toFixed(2))),
+      String(Number(x.toFixed(1))),
+    ]),
+  ].map((t) => t.replace('.', ','))
 const oublies = catalogue.filter(
   (c) =>
     c.categories === def.categorie &&
@@ -186,7 +216,9 @@ const corpsAjout = (analyse, patientId, t, p, s) => {
     updatedBy: accueil.id,
     observations: {},
     conclusion,
-    exceptions: EXCEP_INITIAL,
+    exceptions: s.exceptions
+      ? { ...EXCEP_INITIAL, ...s.exceptions }
+      : EXCEP_INITIAL,
   })
 }
 
@@ -264,6 +296,43 @@ for (const p of def.profils) {
         !r.dernierResultatAnterieur?.valeur,
         `${t.nom} : anteriorite inattendue`
       )
+    // Valeurs calculees par le serveur (formule refaite dans la fiche).
+    for (const [chemin, attendu] of s.calcul || []) {
+      const obtenu = Number(lireChemin(r.exceptions, chemin))
+      verifier(
+        Math.abs(obtenu - attendu) <= 0.011,
+        `${t.nom} : calcul ${chemin} = ${obtenu}, attendu ${attendu}`
+      )
+    }
+    // Un parametre calcule rouvert et reenregistre sans changement (formulaire
+    // "Modifier") doit garder ses entrees et son resultat.
+    if (s.calcul) {
+      const d = (await api(accueil, 'GET', `/api/resultats/${r._id}`)).data
+      const r2 = (
+        await api(accueil, 'PUT', `/api/resultats/${r._id}`, {
+          testId: d.testId._id,
+          valeur: d.valeur || '',
+          statutInterpretation: d.statutInterpretation,
+          typePrelevement: d.typePrelevement,
+          qualitatif: d.qualitatif,
+          lieuPrelevement: d.lieuPrelevement,
+          datePrelevement: new Date(d.datePrelevement)
+            .toISOString()
+            .slice(0, 16),
+          remarque: d.remarque,
+          methode: d.methode,
+          statutMachine: d.statutMachine,
+          exceptions: d.exceptions,
+        })
+      ).data
+      for (const [chemin, attendu] of s.calcul) {
+        const obtenu = Number(lireChemin(r2.exceptions, chemin))
+        verifier(
+          Math.abs(obtenu - attendu) <= 0.011,
+          `${t.nom} : apres reenregistrement, ${chemin} = ${obtenu}, attendu ${attendu}`
+        )
+      }
+    }
   }
 
   // Modification, comme le formulaire "Modifier" (tout le formulaire renvoye).
@@ -346,6 +415,16 @@ for (const p of def.profils) {
   for (const { cle, t } of tests) {
     const s = { ...p.saisie[cle], ...(p.modifs?.[cle] || {}) }
     verifier(contient(texte, t.nom), `PDF : titre absent pour ${t.nom}`)
+    for (const texteAttendu of s.pdf || [])
+      verifier(
+        contient(texte, texteAttendu),
+        `PDF : "${texteAttendu}" absent (${t.nom})`
+      )
+    for (const [chemin, attendu] of s.calcul || [])
+      verifier(
+        variantes(attendu).some((x) => contient(texte, x)),
+        `PDF : valeur calculee ${attendu} absente (${t.nom}, ${chemin})`
+      )
     for (const k of ['valeur', 'qualitatif', 'remarque', 'ant'])
       if (s[k])
         verifier(
