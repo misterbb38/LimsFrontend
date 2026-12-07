@@ -157,6 +157,8 @@ const variantes = (x) =>
       String(Math.round(x)),
       String(Number(x.toFixed(2))),
       String(Number(x.toFixed(1))),
+      // grands nombres imprimes avec un separateur de milliers
+      String(Math.round(x)).replace(/\B(?=(\d{3})+$)/g, ' '),
     ]),
   ].map((t) => t.replace('.', ','))
 const oublies = catalogue.filter(

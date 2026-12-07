@@ -10,7 +10,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { rendre, controler } from './controle-geometrique.mjs'
 import {
-  ECT_ANTICORPS,
+  commentaireEct,
+  ectAnticorps,
   categorieSpeciale,
   homaIr,
 } from '../src/utils/parametresSpeciaux.js'
@@ -143,11 +144,11 @@ const creer = async (t, corps) =>
       ...corps,
     })
   ).data
-const commentaire = (cle) => ECT_ANTICORPS.find(([k]) => k === cle)[2]
+const commentaire = (cle) => commentaireEct(cle, 'Positif')
 
 // --- ECT : deux positifs, puis un troisieme ajoute a la modification -------
 const ect = Object.fromEntries(
-  ECT_ANTICORPS.map(([k]) => [k, { statut: 'Négatif', commentaire: '' }])
+  ectAnticorps().map(([k]) => [k, { statut: 'Négatif', commentaire: '' }])
 )
 ect.ssa = { statut: 'Positif', commentaire: commentaire('ssa') }
 ect.ro52 = { statut: 'Positif', commentaire: '' }
@@ -162,7 +163,10 @@ verifier(
     rEct.exceptions.ect.jo1.statut === 'Négatif',
   'ECT : anticorps mal enregistres'
 )
-const ect2 = { ...ect, ssb: { statut: 'Positif', commentaire: commentaire('ssb') } }
+const ect2 = {
+  ...ect,
+  ssb: { statut: 'Positif', commentaire: commentaire('ssb') },
+}
 const rEct2 = (
   await api(accueil, 'PUT', `/api/resultats/${rEct._id}`, {
     exceptions: { ect: ect2 },
@@ -291,15 +295,20 @@ const texte = plat(r.boxes.map((x) => x.s).join(' '))
 const attendu = (t, quoi) =>
   verifier(texte.includes(plat(t)), `PDF : ${quoi} absent ("${t}")`)
 attendu('SS-A native (SSA)', 'anticorps ECT')
-attendu('Anti-SSB : positifs chez 60 %', 'commentaire du 3e positif')
+attendu("Présence d'anticorps anti-SS-B", 'commentaire du 3e positif')
 attendu('COMMENTAIRES', 'rubrique Commentaires (auto-immunite)')
 attendu('HOMA IR', 'titre HOMA IR')
 attendu('Insuline', 'insuline du HOMA')
 attendu('Glycemie', 'glycemie du HOMA')
 attendu(homaIr('8', '0.9').replace('.', ','), 'indice HOMA recalcule')
-attendu('Gamma globulines', 'fraction gamma')
+attendu('Gamma', 'fraction gamma')
+attendu('Normes %', 'normes en pourcentage')
 attendu('Resultat controle', 'mention resultat controle')
-verifier(!texte.includes('NORME'), 'PDF : le mot "Norme" est encore imprime')
+// Les en-tetes "Normes %" et "Normes conc." de l'electrophorese sont voulus.
+verifier(
+  !texte.replace(/NORMES (%|CONC)/g, '').includes('NORME'),
+  'PDF : le mot "Norme" est encore imprime'
+)
 verifier(
   texte.split('RESULTAT CONTROLE').length - 1 === 2,
   `PDF : ${texte.split('RESULTAT CONTROLE').length - 1} mentions "resultat controle" pour 2 attendues`

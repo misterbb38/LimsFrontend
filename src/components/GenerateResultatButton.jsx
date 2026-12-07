@@ -187,6 +187,67 @@ const GenerateResultatButton = forwardRef(function GenerateResultatButton(
       }
     }
 
+    // Telecharge une image puis la relit localement : une image d'un autre
+    // domaine ne peut pas etre analysee pixel par pixel sans cela.
+    const enLocal = async (url) => {
+      const blob = await (await fetch(url)).blob()
+      const data = await new Promise((resolve, reject) => {
+        const lecteur = new FileReader()
+        lecteur.onload = () => resolve(lecteur.result)
+        lecteur.onerror = reject
+        lecteur.readAsDataURL(blob)
+      })
+      return loadImage(data)
+    }
+
+    // Retire les marges vides (transparentes ou blanches) autour d'une
+    // signature, pour qu'elle soit placee au plus pres du cachet.
+    const rogner = (img) => {
+      const w = img.naturalWidth || img.width
+      const h = img.naturalHeight || img.height
+      const canvas = document.createElement('canvas')
+      canvas.width = w
+      canvas.height = h
+      const ctx = canvas.getContext('2d')
+      ctx.drawImage(img, 0, 0, w, h)
+      const px = ctx.getImageData(0, 0, w, h).data
+      let x0 = w
+      let y0 = h
+      let x1 = -1
+      let y1 = -1
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4
+          const vide =
+            px[i + 3] < 16 ||
+            (px[i] > 240 && px[i + 1] > 240 && px[i + 2] > 240)
+          if (vide) continue
+          if (x < x0) x0 = x
+          if (x > x1) x1 = x
+          if (y < y0) y0 = y
+          if (y > y1) y1 = y
+        }
+      }
+      if (x1 < x0 || y1 < y0) return asAsset(img)
+      const m = 2
+      x0 = Math.max(0, x0 - m)
+      y0 = Math.max(0, y0 - m)
+      x1 = Math.min(w - 1, x1 + m)
+      y1 = Math.min(h - 1, y1 + m)
+      const sortie = document.createElement('canvas')
+      sortie.width = x1 - x0 + 1
+      sortie.height = y1 - y0 + 1
+      sortie
+        .getContext('2d')
+        .drawImage(canvas, x0, y0, sortie.width, sortie.height, 0, 0, sortie.width, sortie.height)
+      return {
+        data: sortie.toDataURL('image/png'),
+        format: 'PNG',
+        width: sortie.width,
+        height: sortie.height,
+      }
+    }
+
     let logo = null
     try {
       logo = surFondBlanc(await loadImage(logoLeft))
@@ -203,7 +264,12 @@ const GenerateResultatButton = forwardRef(function GenerateResultatButton(
         const fullLogoPath = rawPath.startsWith('http')
           ? rawPath
           : `${import.meta.env.VITE_APP_API_BASE_URL}/${rawPath}`
-        signature = asAsset(await loadImage(fullLogoPath))
+        try {
+          signature = rogner(await enLocal(fullLogoPath))
+        } catch (e) {
+          // Image non analysable : elle est utilisee telle quelle.
+          signature = asAsset(await loadImage(fullLogoPath))
+        }
       } catch (error) {
         console.error('Erreur lors du chargement de la signature :', error)
       }
@@ -217,14 +283,7 @@ const GenerateResultatButton = forwardRef(function GenerateResultatButton(
       const url = r?.exceptions?.electrophoreseProteines?.courbe
       if (!url) continue
       try {
-        const blob = await (await fetch(url)).blob()
-        const data = await new Promise((resolve, reject) => {
-          const lecteur = new FileReader()
-          lecteur.onload = () => resolve(lecteur.result)
-          lecteur.onerror = reject
-          lecteur.readAsDataURL(blob)
-        })
-        courbes[String(r._id)] = surFondBlanc(await loadImage(data))
+        courbes[String(r._id)] = surFondBlanc(await enLocal(url))
       } catch (error) {
         console.error('Erreur lors du chargement de la courbe :', error)
       }

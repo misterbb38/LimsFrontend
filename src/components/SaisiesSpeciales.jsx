@@ -5,12 +5,19 @@
 import { useState } from 'react'
 import PropTypes from 'prop-types'
 import {
-  ECT_ANTICORPS,
+  ECT_STATUTS,
   ELECTRO_FRACTIONS,
+  choixEct,
+  commentaireEct,
+  concFraction,
+  ectAnticorps,
+  ectCommente,
+  ectOptions,
   ectVide,
   electroVide,
   homaVide,
   homaIr,
+  rapportAG,
 } from '../utils/parametresSpeciaux'
 
 /** Case "Résultat contrôlé" : la mention est imprimee sous le resultat. */
@@ -35,22 +42,28 @@ CaseControle.propTypes = {
 }
 
 /** ENA / ECT : un anticorps par ligne, commentaire propose si positif. */
-export function SaisieEct({ value, onChange }) {
-  const v = { ...ectVide(), ...(value || {}) }
+export function SaisieEct({ value, onChange, complet }) {
+  const v = { ...ectVide(complet), ...(value || {}) }
   const maj = (cle, champ) => onChange({ ...v, [cle]: { ...v[cle], ...champ } })
   return (
     <div className="border p-4 mt-4">
       <h3 className="font-bold mb-1">
-        Anticorps antinucléaires solubles (ENA / ECT)
+        {complet
+          ? 'ECT profil : tous les anticorps du tableau'
+          : 'Anticorps antinucléaires solubles (ENA / ECT)'}
       </h3>
       <p className="text-sm opacity-70 mb-3">
-        Un résultat par anticorps. Pour un positif, le commentaire proposé est
-        imprimé juste après ; il peut être modifié ou effacé.
+        Un résultat par anticorps. Pour un positif ou un douteux, cochez la ou
+        les interprétations à retenir (maladies et pourcentages de la notice du
+        réactif) : le commentaire est imprimé juste après le résultat et reste
+        modifiable.
       </p>
       <div className="flex flex-col gap-3">
-        {ECT_ANTICORPS.map(([cle, libelle, commentaire]) => {
+        {ectAnticorps(complet).map(([cle, libelle]) => {
           const ligne = v[cle] || {}
-          const positif = ligne.statut === 'Positif'
+          const positif = ectCommente(ligne.statut)
+          const options = ectOptions(cle)
+          const choix = choixEct(cle, ligne.commentaire)
           return (
             <div key={cle} className="flex flex-col gap-1">
               <div className="flex flex-wrap items-center gap-3">
@@ -60,21 +73,57 @@ export function SaisieEct({ value, onChange }) {
                   value={ligne.statut || ''}
                   onChange={(e) => {
                     const statut = e.target.value
+                    // Une seule interpretation possible : elle est retenue
+                    // d'office. Sinon le biologiste choisit ; ses choix
+                    // sont gardes entre "Positif" et "Douteux".
+                    const retenus = options.length === 1 ? options : choix
                     maj(cle, {
                       statut,
-                      // Le commentaire propose n'ecrase pas un texte deja saisi.
-                      commentaire:
-                        statut === 'Positif'
-                          ? ligne.commentaire || commentaire
-                          : '',
+                      commentaire: !ectCommente(statut)
+                        ? ''
+                        : retenus.length
+                          ? commentaireEct(cle, statut, retenus)
+                          : ligne.commentaire || '',
                     })
                   }}
                 >
                   <option value="">-- Choisir --</option>
-                  <option value="Négatif">Négatif</option>
-                  <option value="Positif">Positif</option>
+                  {ECT_STATUTS.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
                 </select>
               </div>
+              {positif && options.length > 1 && (
+                <div className="flex flex-col gap-1 pl-2">
+                  {options.map((o) => (
+                    <label
+                      key={o}
+                      className="cursor-pointer flex items-start gap-2 text-sm"
+                    >
+                      <input
+                        type="checkbox"
+                        className="checkbox checkbox-sm checkbox-primary"
+                        checked={choix.includes(o)}
+                        onChange={(e) => {
+                          const suite = e.target.checked
+                            ? [...choix, o]
+                            : choix.filter((x) => x !== o)
+                          maj(cle, {
+                            commentaire: commentaireEct(
+                              cle,
+                              ligne.statut,
+                              suite
+                            ),
+                          })
+                        }}
+                      />
+                      <span>{o}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
               {positif && (
                 <textarea
                   className="textarea textarea-bordered textarea-sm w-full"
@@ -92,6 +141,7 @@ export function SaisieEct({ value, onChange }) {
   )
 }
 SaisieEct.propTypes = {
+  complet: PropTypes.bool,
   value: PropTypes.object,
   onChange: PropTypes.func.isRequired,
 }
@@ -111,7 +161,7 @@ export function SaisieHoma({ value, onChange }) {
       <h3 className="font-bold mb-2">HOMA IR</h3>
       <div className="flex flex-wrap gap-4 items-center">
         <div>
-          <label className="label">Insuline (µUI/mL)</label>
+          <label className="label">Insuline totale (µUI/mL)</label>
           <input
             type="text"
             inputMode="decimal"
@@ -138,7 +188,7 @@ export function SaisieHoma({ value, onChange }) {
             {apercu ? apercu.replace('.', ',') : 'Auto-calculé'}
           </div>
           <small className="text-blue-600">
-            Formule : insuline (µUI/mL) × glycémie (mmol/L) / 22,5
+            Formule : insuline (µUI/mL) × glycémie (g/L) / 4,05
           </small>
         </div>
       </div>
@@ -164,6 +214,29 @@ export function SaisieElectrophorese({ value, onChange, apiUrl, token }) {
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState('')
   const maj = (cle, champ) => onChange({ ...v, [cle]: { ...v[cle], ...champ } })
+  // La concentration suit le pourcentage tant qu'elle n'a pas ete corrigee a
+  // la main : g/L = % x proteines totales / 100.
+  const suit = (cle, pt) =>
+    !String(v[cle].valeur ?? '').trim() ||
+    String(v[cle].valeur) === concFraction(v[cle].pourcentage, pt)
+  const majPourcentage = (cle, pourcentage) => {
+    const pt = v.proteinesTotales.valeur
+    const conc = concFraction(pourcentage, pt)
+    maj(
+      cle,
+      suit(cle, pt) && conc ? { pourcentage, valeur: conc } : { pourcentage }
+    )
+  }
+  const majProteines = (valeur) => {
+    const suite = { ...v, proteinesTotales: { ...v.proteinesTotales, valeur } }
+    ELECTRO_FRACTIONS.forEach(([cle]) => {
+      const conc = concFraction(v[cle].pourcentage, valeur)
+      if (conc && suit(cle, v.proteinesTotales.valeur))
+        suite[cle] = { ...v[cle], valeur: conc }
+    })
+    onChange(suite)
+  }
+  const ag = rapportAG(v)
 
   const envoyerCourbe = async (fichier) => {
     if (!fichier) return
@@ -198,7 +271,7 @@ export function SaisieElectrophorese({ value, onChange, apiUrl, token }) {
           inputMode="decimal"
           className="input input-bordered input-sm w-[130px]"
           value={v.proteinesTotales.valeur ?? ''}
-          onChange={(e) => maj('proteinesTotales', { valeur: e.target.value })}
+          onChange={(e) => majProteines(e.target.value)}
         />
       </div>
       <table className="table table-sm w-auto">
@@ -206,12 +279,13 @@ export function SaisieElectrophorese({ value, onChange, apiUrl, token }) {
           <tr>
             <th>Fraction</th>
             <th>%</th>
-            <th>g/L</th>
-            <th>Valeurs normales (g/L)</th>
+            <th>Normes %</th>
+            <th>Conc. (g/L)</th>
+            <th>Normes conc. (g/L)</th>
           </tr>
         </thead>
         <tbody>
-          {ELECTRO_FRACTIONS.map(([cle, libelle, , norme]) => (
+          {ELECTRO_FRACTIONS.map(([cle, libelle, normePct, normeConc]) => (
             <tr key={cle}>
               <td>{libelle}</td>
               <td>
@@ -220,9 +294,10 @@ export function SaisieElectrophorese({ value, onChange, apiUrl, token }) {
                   inputMode="decimal"
                   className="input input-bordered input-sm w-[90px]"
                   value={v[cle].pourcentage ?? ''}
-                  onChange={(e) => maj(cle, { pourcentage: e.target.value })}
+                  onChange={(e) => majPourcentage(cle, e.target.value)}
                 />
               </td>
+              <td>{normePct}</td>
               <td>
                 <input
                   type="text"
@@ -232,14 +307,16 @@ export function SaisieElectrophorese({ value, onChange, apiUrl, token }) {
                   onChange={(e) => maj(cle, { valeur: e.target.value })}
                 />
               </td>
-              <td>{norme}</td>
+              <td>{normeConc}</td>
             </tr>
           ))}
         </tbody>
       </table>
       <p className="text-sm opacity-70 mt-1">
-        Les valeurs normales imprimées sont celles de la fiche du paramètre
-        (tableau d&apos;interprétation) ; à défaut, celles ci-dessus.
+        Les normes sont celles de l&apos;appareil et ne changent pas. La
+        concentration est proposée à partir du pourcentage et des protéines
+        totales ; elle reste modifiable.
+        {ag && <> Rapport A/G : {ag.replace('.', ',')}.</>}
       </p>
       <div className="mt-3">
         <label className="label">
@@ -272,7 +349,8 @@ export function SaisieElectrophorese({ value, onChange, apiUrl, token }) {
         )}
       </div>
       <p className="text-sm opacity-70 mt-2">
-        Le commentaire de fin se saisit dans le champ « Remarque ».
+        Le commentaire de fin se saisit dans le champ « Conclusion / Commentaire
+        » ; il est imprimé sous le titre « Commentaires ».
       </p>
     </div>
   )

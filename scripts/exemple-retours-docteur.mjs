@@ -10,7 +10,11 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { rendre, controler } from './controle-geometrique.mjs'
 import { dossier } from './donnees-fictives.mjs'
-import { ECT_ANTICORPS } from '../src/utils/parametresSpeciaux.js'
+import {
+  ECT_ANTICORPS,
+  commentaireEct,
+  ectOptions,
+} from '../src/utils/parametresSpeciaux.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const catalogue = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'))
@@ -54,7 +58,7 @@ const base = {
   typePrelevement: 'Sérum',
   datePrelevement: '2026-12-05T08:20:00',
 }
-const commentaire = (cle) => ECT_ANTICORPS.find(([k]) => k === cle)[2]
+const commentaire = (cle) => commentaireEct(cle, 'Positif')
 
 const DOSSIERS = [
   {
@@ -87,11 +91,52 @@ const DOSSIERS = [
           ect: {
             rnpSm: { statut: 'Négatif' },
             sm: { statut: 'Négatif' },
-            ssa: { statut: 'Positif', commentaire: commentaire('ssa') },
-            ro52: { statut: 'Positif' },
-            ssb: { statut: 'Positif', commentaire: commentaire('ssb') },
-            scl70: { statut: 'Négatif' },
+            ssa: { statut: 'Négatif' },
+            // Deux interpretations retenues sur les quatre proposees.
+            ro52: {
+              statut: 'Positif',
+              commentaire: commentaireEct(
+                'ro52',
+                'Positif',
+                ectOptions('ro52').slice(0, 2)
+              ),
+            },
+            ssb: {
+              statut: 'Douteux',
+              commentaire: commentaireEct('ssb', 'Douteux'),
+            },
+            scl70: { statut: 'Positif', commentaire: commentaire('scl70') },
             jo1: { statut: 'Négatif' },
+          },
+        },
+      },
+      // Profil complet : tout le tableau de la notice, deux positifs.
+      {
+        ...base,
+        _id: 'a4',
+        testId: {
+          ...du(/ANTINUCLEAIRES SOLUBLES/i),
+          _id: 'ect-profil',
+          nom: 'ECT PROFIL 23',
+          interpretationA: undefined,
+          interpretationB: undefined,
+        },
+        statutInterpretation: false,
+        qualitatif: 'Positif',
+        exceptions: {
+          ect: {
+            ...Object.fromEntries(
+              ECT_ANTICORPS.map(([k]) => [k, { statut: 'Négatif' }])
+            ),
+            dsDna: { statut: 'Positif', commentaire: commentaire('dsDna') },
+            histones: {
+              statut: 'Positif',
+              commentaire: commentaireEct(
+                'histones',
+                'Positif',
+                ectOptions('histones').slice(1, 2)
+              ),
+            },
           },
         },
       },
@@ -152,15 +197,15 @@ const DOSSIERS = [
         ...base,
         _id: 'b5',
         testId: du(/^ELECTROPHORESE PROTEINES/i),
-        remarque: 'Profil électrophorétique sans anomalie décelable.',
+        conclusion: 'Profil dans les limites des valeurs usuelles.',
         exceptions: {
           electrophoreseProteines: {
-            proteinesTotales: { valeur: 72 },
-            albumine: { valeur: 43.1, pourcentage: 59.9 },
-            alpha1: { valeur: 2.6, pourcentage: 3.6 },
-            alpha2: { valeur: 7.3, pourcentage: 10.1 },
-            beta: { valeur: 8.4, pourcentage: 11.7 },
-            gamma: { valeur: 10.6, pourcentage: 14.7 },
+            proteinesTotales: { valeur: 68 },
+            albumine: { valeur: 41.5, pourcentage: 61 },
+            alpha1: { valeur: 1.8, pourcentage: 2.7 },
+            alpha2: { valeur: 6.8, pourcentage: 10 },
+            beta: { valeur: 7.5, pourcentage: 11 },
+            gamma: { valeur: 10.4, pourcentage: 15.3 },
             courbe: 'courbe-fictive',
           },
         },

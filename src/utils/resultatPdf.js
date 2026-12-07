@@ -18,7 +18,14 @@
 // ============================================================================
 import { formatAgeSexe } from './age.js'
 import { ordonnerPaires } from './serologiePaires.js'
-import { ECT_ANTICORPS, ELECTRO_FRACTIONS } from './parametresSpeciaux.js'
+import {
+  ECT_ANTICORPS,
+  ECT_MENTION,
+  ELECTRO_FRACTIONS,
+  categorieSpeciale,
+  ectCommente,
+  rapportAG,
+} from './parametresSpeciaux.js'
 
 // ------------------------------- Geometrie ---------------------------------
 const PAGE = {
@@ -99,7 +106,8 @@ export const sanitize = (v) =>
     .replace(/β/g, 'beta')
     .replace(/γ/g, 'gamma')
     .replace(/[\u00A0\u202F\u2009]/g, ' ')
-    .replace(/(\d)\.(\d)/g, '$1,$2')
+    // (sauf dans le nom des marqueurs "CA 15.3", "CA 19.9", "CA 72.4")
+    .replace(/(?<!\bCA\s?\d*)(\d)\.(\d)/gi, '$1,$2')
 
 /** MAJUSCULES SANS ACCENT (convention du laboratoire pour les titres). */
 export const upperNoAccent = (s) =>
@@ -785,11 +793,19 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
     // Anticorps antinucleaires solubles (ENA / ECT) : un anticorps par ligne,
     // le commentaire d'interpretation juste apres chaque positif.
     if (ex.ect) {
+      let aCommenter = false
       ECT_ANTICORPS.forEach(([key, label]) => {
         const c = ex.ect[key]
         if (!clean(c?.statut)) return
-        const positif = /^pos/i.test(clean(c.statut))
-        const rows = [gridRow({ label, value: c.statut, valueBold: positif })]
+        const positif = ectCommente(clean(c.statut))
+        aCommenter = aCommenter || positif
+        const rows = [
+          gridRow({
+            label,
+            value: c.statut,
+            valueBold: /^pos/i.test(clean(c.statut)),
+          }),
+        ]
         if (positif && clean(c.commentaire))
           rows.push(
             ...paragraph(c.commentaire, {
@@ -802,6 +818,15 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
           )
         push(rows, { gapAfter: 0.3 })
       })
+      if (aCommenter)
+        push(
+          paragraph(ECT_MENTION, {
+            x: COL.LABEL,
+            w: COL.END - COL.LABEL,
+            font: 'Courier',
+            size: 8.5,
+          })
+        )
     }
 
     // HOMA-IR : insuline et glycemie affichees, indice calcule
@@ -809,7 +834,10 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
       const h = ex.homa
       push([
         h.insuline?.valeur
-          ? cellRow('Insuline', h.insuline, { unite: 'µUI/mL' })
+          ? cellRow('Insuline totale', h.insuline, {
+              unite: 'µUI/mL',
+              reference: '2,7 - 24,8 µUI/mL',
+            })
           : null,
         h.glycemie?.valeur
           ? cellRow('Glycémie', h.glycemie, {
@@ -825,27 +853,59 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
     // catalogue, puis la courbe de l'appareil.
     if (electroRenseignee(test)) {
       const el = ex.electrophoreseProteines
-      const lignes = [
-        ...(Array.isArray(test.testId?.interpretationA?.content?.rows)
-          ? test.testId.interpretationA.content.rows
-          : []),
-        ...(Array.isArray(test.testId?.interpretationB?.content?.rows)
-          ? test.testId.interpretationB.content.rows
-          : []),
-      ]
-      const plat = (t) =>
-        clean(t)
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '')
-          .replace(/[^a-z0-9]/gi, '')
-          .toLowerCase()
-      const norme = (cle, defaut) => {
-        const l = lignes.find(
-          (r) => Array.isArray(r) && plat(r[0]).startsWith(cle) && clean(r[1])
+      // Meme tableau que l'appareil : %, normes %, concentration, normes.
+      const X = { PCT: 78, NPCT: 84, CONC: 127, NCONC: 136 }
+      const un = (n) =>
+        filled(n) && Number.isFinite(Number(n))
+          ? Number(n).toFixed(1).replace('.', ',')
+          : clean(n)
+      const ligne = (label, pct, nPct, conc, nConc, o = {}) =>
+        block(
+          [
+            { t: label, x: COL.LABEL, w: 40, size: o.size || 9, style: 'bold' },
+            {
+              t: pct,
+              x: X.PCT - 16,
+              w: 16,
+              size: o.size || 9,
+              style: 'bold',
+              align: 'right',
+            },
+            { t: nPct, x: X.NPCT, w: 26, size: o.size || 9, style: o.style },
+            {
+              t: conc,
+              x: X.CONC - 16,
+              w: 16,
+              size: o.size || 9,
+              style: 'bold',
+              align: 'right',
+            },
+            { t: nConc, x: X.NCONC, w: 36, size: o.size || 9, style: o.style },
+          ],
+          { minSize: o.size || 9 }
         )
-        return l ? clean(l[1]) : defaut
-      }
+      const fractions = ELECTRO_FRACTIONS.map(([key, label, nPct, nConc]) => {
+        const c = el[key]
+        if (!c || !(filled(c.valeur) || filled(c.pourcentage))) return null
+        return ligne(
+          label,
+          un(c.pourcentage),
+          filled(c.pourcentage) ? nPct : '',
+          un(c.valeur),
+          filled(c.valeur) ? nConc : ''
+        )
+      })
+      const ag = rapportAG(el)
       const rows = [
+        ligne('Fractions', '%', 'Normes %', 'Conc. g/L', 'Normes conc.', {
+          size: 8,
+          style: 'bold',
+        }),
+        ...fractions,
+        gap(1),
+        ag
+          ? gridRow({ label: 'Rapport A/G', value: ag.replace('.', ',') })
+          : null,
         filled(el.proteinesTotales?.valeur)
           ? gridRow({
               label: 'Protéines totales',
@@ -853,18 +913,6 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
               unit: 'g/L',
             })
           : null,
-        ...ELECTRO_FRACTIONS.map(([key, label, cle, defaut]) => {
-          const c = el[key]
-          if (!c || !(filled(c.valeur) || filled(c.pourcentage))) return null
-          return gridRow({
-            label,
-            labelEnd: 67,
-            pct: filled(c.pourcentage) ? `${c.pourcentage}%` : '',
-            value: c.valeur,
-            unit: filled(c.valeur) ? 'g/L' : '',
-            ref: norme(cle, defaut),
-          })
-        }),
       ]
       push(rows)
       const img = assets.courbes?.[String(test._id)]
@@ -1100,7 +1148,16 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
     }
 
     if (ex.calciumCorrige?.calciumCorrige?.valeur) {
+      // Les deux valeurs saisies sont affichees avant le resultat calcule.
       push([
+        ex.calciumCorrige.calciumMesure?.valeur
+          ? cellRow('Calcium mesuré', ex.calciumCorrige.calciumMesure, {
+              unite: 'mg/L',
+            })
+          : null,
+        ex.calciumCorrige.albumine?.valeur
+          ? cellRow('Albumine', ex.calciumCorrige.albumine, { unite: 'g/L' })
+          : null,
         cellRow(
           'Calcium corrigé',
           ex.calciumCorrige.calciumCorrige,
@@ -1300,7 +1357,12 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
     if (n !== 2 || !rows.length) return null
     if (!rows.every((r) => !Array.isArray(r) || !clean(r[1]) || estNorme(r[1])))
       return null
-    if (!cols.some((c) => /norme/i.test(clean(c)))) return null
+    // En-tete "Norme (unite)" ou seulement "(unite)" (tableaux des hormones).
+    if (
+      !cols.some((c) => /norme/i.test(clean(c))) &&
+      !/^\([^)]+\)$/.test(clean(cols[1]))
+    )
+      return null
     const m = clean(cols[1]).match(/\(([^)]+)\)/)
     return { unite: m ? m[1].trim() : '' }
   }
@@ -1914,7 +1976,9 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
             [
               // Auto-immunite : la rubrique s'appelle "Commentaires".
               subTitle(
-                /auto-?\s?immun/i.test(clean(test.testId?.categories))
+                /auto-?\s?immun/i.test(clean(test.testId?.categories)) ||
+                  categorieSpeciale(test.testId?.nom) ===
+                    'electrophoreseProteines'
                   ? 'COMMENTAIRES'
                   : 'CONCLUSION',
                 { size: 10, font: 'Courier' }
@@ -3026,8 +3090,8 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
     const sig = assets.signature
     const SIG_W_MAX = 40
     const SIG_H_MAX = 28
-    // (sous le cadre du cachet, avec 1 mm d air : le cadre reste net)
-    const SIG_OVERLAP = -1
+    // (juste sous les titres du cachet, sans air supplementaire)
+    const SIG_OVERLAP = 0
     let sigW = 0
     let sigH = 0
     if (sig && sig.width && sig.height) {
@@ -3039,6 +3103,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
     const h = textH + Math.max(0, sigH - SIG_OVERLAP) + 1
     return {
       h,
+      sigH,
       draw: (y) => {
         // Image d'abord, texte ensuite : meme si le cachet a un fond opaque,
         // le nom et le titre du biologiste restent lisibles par-dessus.
@@ -3331,15 +3396,23 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
       : isGroup(n)
         ? n.children.reduce((s, c) => s + leafCount(c), 0)
         : 1
+  // Le bloc qui porte le cachet : ses seuils sont releves de la hauteur de
+  // l'image, pour qu'il se pagine comme s'il n'y avait que le nom.
+  const bonusDe = (n) =>
+    fin.noeud && isGroup(n) && n.children.includes(fin.noeud) ? fin.bonus : 0
   /**
    * Sous-bloc qui reste entier avec le titre qui le precede : il est court,
    * ou il a trop peu de lignes pour etre coupe proprement.
    */
   const wholeWithTitle = (n) => {
     const H = height(n)
-    const max = n.keepMax ?? KEEP_MAX
+    const b = bonusDe(n)
+    const max = (n.keepMax ?? KEEP_MAX) + b
+    // Un petit bloc qui porte le cachet reste entier avec lui.
+    if (fin.noeud && isGroup(n) && n.children.includes(fin.noeud))
+      return H <= max
     return (
-      H <= Math.min(max, LEAD_BLOCK_MAX) ||
+      H <= Math.min(max, LEAD_BLOCK_MAX + b) ||
       (H <= max && leafCount(n) <= (n.head ?? 3) + 1)
     )
   }
@@ -3377,6 +3450,10 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
   }
 
   const st = { y: 0, fresh: false, stack: [], pages: 0, leaves: 0 }
+  // Bloc de validation et hauteur de l'image du cachet. Une fin de bloc qui
+  // contient le cachet peut depasser les seuils de cette hauteur : le cachet
+  // n'est jamais reporte seul sur une page, il emmene ce qui le precede.
+  const fin = { noeud: null, bonus: 0 }
   const rem = () => PAGE.BOTTOM - st.y
 
   const breakPage = (plain = false) => {
@@ -3412,7 +3489,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
    * Place un noeud dans le flux. `after` = hauteur de ce qui suit le noeud
    * dans son parent et qui doit rester avec sa fin (fin de test, validation).
    */
-  const place = (n, after = 0, force = false) => {
+  const place = (n, after = 0, force = false, afterSig = false) => {
     if (!n) return
     if (isGap(n)) {
       if (!st.fresh) st.y = Math.min(st.y + n.gap, PAGE.BOTTOM)
@@ -3436,14 +3513,15 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
     }
     const H = height(n)
     if (H + after <= rem()) return drawAll(n)
+    const bonusFin = afterSig ? fin.bonus : bonusDe(n)
     // Petit groupe : passe entier a la page suivante plutot que d'etre coupe.
     // (S'il tient ici mais pas avec la fin qu'il doit emmener, et que le tout
     // laisserait un trop grand blanc, il est coupe comme un grand groupe.)
     if (
       !force &&
-      H <= (n.keepMax ?? KEEP_MAX) &&
+      H <= (n.keepMax ?? KEEP_MAX) + bonusDe(n) &&
       !st.fresh &&
-      (H > rem() || H + after <= KEEP_TAIL_MAX)
+      (H > rem() || H + after <= KEEP_TAIL_MAX + bonusFin)
     ) {
       breakPage()
       return drawAll(n)
@@ -3455,7 +3533,9 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
     // fin courte qui le suit)
     const lead = leadHeight(n, n.head ?? 3)
     const leadNeed =
-      !force && H - lead + after <= TAIL_MIN && H + after <= KEEP_TAIL_MAX
+      !force &&
+      H - lead + after <= TAIL_MIN + bonusFin &&
+      H + after <= KEEP_TAIL_MAX + bonusFin
         ? H + after
         : lead
     if (leadNeed > rem() && !st.fresh) breakPage()
@@ -3482,7 +3562,13 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
       // Tant que les premieres lignes du bloc ne sont pas posees, rien n'est
       // reporte a la page suivante : le titre ne doit pas rester seul.
       const started = drawn >= (n.head ?? 3) || st.fresh
-      const carry = R <= TAIL_MIN && started ? R : 0
+      const avecSig =
+        !hasBreak && (afterSig || (!!fin.noeud && rest.includes(fin.noeud)))
+      const bonus = avecSig ? fin.bonus : 0
+      // Dernier contenu avant le cachet : il l'accompagne toujours, pour que
+      // le cachet ne soit jamais seul sur une page.
+      const dernier = avecSig && rest.every((x) => isGap(x) || x === fin.noeud)
+      const carry = dernier || (R <= TAIL_MIN + bonus && started) ? R : 0
       if (isGroup(c)) {
         // Juste apres le titre, un sous-bloc qui ne tient pas est coupe apres
         // ses premieres lignes au lieu de laisser le titre seul en bas de page.
@@ -3490,7 +3576,8 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
         place(
           c,
           carry,
-          drawn < (n.head ?? 3) && !st.fresh && !wholeWithTitle(c)
+          drawn < (n.head ?? 3) && !st.fresh && !wholeWithTitle(c),
+          avecSig && carry > 0
         )
         drawn += st.leaves - before
         continue
@@ -3498,7 +3585,9 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
       // (la ligne n'emmene la fin que si le blanc laisse reste raisonnable)
       // ni si cela laissait le titre du bloc seul en bas de page.
       const need =
-        c.h + carry <= KEEP_MAX && drawn >= (n.head ?? 3) ? c.h + carry : c.h
+        dernier || (c.h + carry <= KEEP_MAX + bonus && drawn >= (n.head ?? 3))
+          ? c.h + carry
+          : c.h
       if (need > rem() && !st.fresh) breakPage()
       drawLeaf(c)
       drawn += 1
@@ -3607,6 +3696,10 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
       cachet.draw(
         Math.max(y, PAGE.BOTTOM - cachet.h - (dateRevision ? 4.5 : 0.5))
       ),
+  }
+  if (signature) {
+    fin.noeud = signature
+    fin.bonus = cachet.sigH || 0
   }
   let signaturePlaced = false
   if (signature && sections.length) {

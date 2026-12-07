@@ -8,6 +8,11 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { categorieSpeciale } from '../../src/utils/parametresSpeciaux.js'
+
+// getTestCategory, repris du formulaire, appelle categorieSpeciale : la
+// fonction evaluee ci-dessous la cherche dans la portee globale.
+globalThis.categorieSpeciale = categorieSpeciale
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -288,6 +293,157 @@ const SPECIAUX = {
       },
       calcul: [
         ['bilirubineIndirecte.bilirubineIndirecte.valeur', arr(t - d, 2)],
+      ],
+    }
+  },
+  microalbuminurie24h: (p) => {
+    const [alb, vol] = p === 1 ? [12, 1.5] : [85, 1.8]
+    return {
+      exceptions: {
+        microalbuminurie24h: {
+          albumineUrinaire: v(alb, 'mg/L'),
+          volumeUrinaire24h: v(vol, 'L'),
+          microalbuminurie: v('', 'mg/24h'),
+        },
+      },
+      calcul: [
+        ['microalbuminurie24h.microalbuminurie.valeur', arr(alb * vol, 2)],
+      ],
+    }
+  },
+  proteinurie24h: (p) => {
+    const [prot, vol] = p === 1 ? [60, 1.5] : [420, 1.8]
+    return {
+      exceptions: {
+        proteinurie24h: {
+          proteinesUrinaires: v(prot, 'mg/L'),
+          volumeUrinaire24h: v(vol, 'L'),
+          proteinurie: v('', 'mg/24h'),
+        },
+      },
+      calcul: [['proteinurie24h.proteinurie.valeur', arr(prot * vol, 2)]],
+    }
+  },
+  rapportAlbuminurie: (p) => {
+    const [alb, creat] = p === 1 ? [14, 1.1] : [96, 0.8]
+    return {
+      exceptions: {
+        rapportAlbuminurie: {
+          albumineUrinaire: v(alb, 'mg/L'),
+          creatinineUrinaire: v(creat, 'g/L'),
+          rapport: v('', 'mg/g'),
+        },
+      },
+      calcul: [['rapportAlbuminurie.rapport.valeur', arr(alb / creat, 2)]],
+    }
+  },
+  rapportProteines: (p) => {
+    const [prot, creat] = p === 1 ? [9, 95] : [88, 70]
+    return {
+      exceptions: {
+        rapportProteines: {
+          proteinesUrinaires: v(prot, 'mg/dL'),
+          creatinineUrinaire: v(creat, 'mg/dL'),
+          rapport: v('', 'mg/mg'),
+        },
+      },
+      calcul: [['rapportProteines.rapport.valeur', arr(prot / creat, 3)]],
+    }
+  },
+  gazDuSang: (p) => {
+    const g =
+      p === 1
+        ? ['7,41', '39', '93', '0,6', '25', '24', '97']
+        : ['7,28', '56', '61', '-4,5', '31', '19', '88']
+    const cles = ['ph', 'pco2', 'po2', 'excesDeBase', 'tco2', 'hco3', 'sao2']
+    return {
+      exceptions: {
+        gazDuSang: Object.fromEntries(
+          cles.map((k, i) => [k, { valeur: g[i] }])
+        ),
+      },
+      pdf: g,
+    }
+  },
+  groupeSanguin: (p) => ({
+    exceptions: {
+      groupeSanguin:
+        p === 1
+          ? { abo: 'O', rhesus: 'Positif' }
+          : { abo: 'AB', rhesus: 'Négatif' },
+    },
+    pdf: p === 1 ? ['Positif'] : ['AB', 'Négatif'],
+  }),
+  reticulocytes: (p) => {
+    const [pct, gr] = p === 1 ? [1.2, 4600000] : [4.8, 3100000]
+    return {
+      exceptions: {
+        reticulocytes: {
+          pourcentage: v(pct, '%'),
+          gbRouges: v(gr, '/µL'),
+          valeurAbsolue: v('', '/µL'),
+          pourcentageCalcule: v('', '%'),
+        },
+      },
+      calcul: [
+        ['reticulocytes.valeurAbsolue.valeur', arr((pct / 100) * gr, 0)],
+      ],
+    }
+  },
+  nfs: (p) => {
+    const [gr, hgb, hct, gb, plt] =
+      p === 1 ? [4.6, 13.4, 40.5, 6.8, 265] : [3.1, 8.2, 26.4, 14.6, 96]
+    const formule =
+      p === 1
+        ? { neut: 58, lymph: 31, mono: 7, eo: 3, baso: 1 }
+        : { neut: 81, lymph: 11, mono: 5, eo: 2, baso: 1 }
+    const R = {
+      neut: ['1.50-7.50', '37.0-72.0'],
+      lymph: ['1.50-4.00', '20.0-50.0'],
+      mono: ['0.10-1.00', '0.0-14.0'],
+      eo: ['0.01-0.50', '0.0-6.0'],
+      baso: ['0.00-0.10', '0.0-1.0'],
+    }
+    const h = (valeur, unite, reference) => ({ valeur, unite, reference })
+    return {
+      exceptions: {
+        nfs: {
+          hematiesEtConstantes: {
+            gr: h(gr, '10^6/uL', '3.80-5.90'),
+            hgb: h(hgb, 'g/dL', '11.5-16.0'),
+            hct: h(hct, '%', '34.0-48.0'),
+            vgm: h('', 'fL', '80.0-97.0'),
+            tcmh: h('', 'pg', '26.0-32.0'),
+            ccmh: h('', 'g/dL', '30.0-36.0'),
+            idr_cv: h(p === 1 ? 13.1 : 17.4, '%', '11.0-16.0'),
+          },
+          leucocytesEtFormules: {
+            gb: { ...h(gb, '10^3/uL', '4.00-10.00'), flag: '' },
+            ...Object.fromEntries(
+              Object.entries(formule).map(([k, pct]) => [
+                k,
+                {
+                  valeur: '',
+                  unite: '10^3/uL',
+                  pourcentage: pct,
+                  referenceValeur: R[k][0],
+                  referencePourcentage: R[k][1],
+                  flag: '',
+                },
+              ])
+            ),
+            plt: { ...h(plt, '10^3/uL', '150-450'), flag: '' },
+          },
+        },
+      },
+      calcul: [
+        ['nfs.hematiesEtConstantes.vgm.valeur', arr((hct / gr) * 10, 2)],
+        ['nfs.hematiesEtConstantes.tcmh.valeur', arr((hgb / gr) * 10, 2)],
+        ['nfs.hematiesEtConstantes.ccmh.valeur', arr((hgb / hct) * 100, 2)],
+        ...Object.entries(formule).map(([k, pct]) => [
+          `nfs.leucocytesEtFormules.${k}.valeur`,
+          arr((gb * pct) / 100, 2),
+        ]),
       ],
     }
   },

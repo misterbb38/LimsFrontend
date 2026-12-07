@@ -3920,8 +3920,10 @@ if (data.data.exceptions) {
   </div>
 )}
 
-{selectedTestCategory === 'ect' && (
+{(selectedTestCategory === 'ect' ||
+  selectedTestCategory === 'ectProfil') && (
   <SaisieEct
+    complet={selectedTestCategory === 'ectProfil'}
     value={formData.exceptions?.ect}
     onChange={(ect) =>
       setFormData((prev) => ({

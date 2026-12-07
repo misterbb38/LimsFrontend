@@ -3505,8 +3505,10 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
               </div>
             )}
 
-            {selectedTestCategory === 'ect' && (
+            {(selectedTestCategory === 'ect' ||
+              selectedTestCategory === 'ectProfil') && (
               <SaisieEct
+                complet={selectedTestCategory === 'ectProfil'}
                 value={excepValues.ect}
                 onChange={(ect) => setExcepValues((prev) => ({ ...prev, ect }))}
               />

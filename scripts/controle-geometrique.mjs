@@ -22,6 +22,10 @@ export const assets = {
   logo: png('bioramlogo.png'),
   signature: png('logo2.png'),
 }
+// CACHET_MAX=1 : cachet aux dimensions maximales (40 x 28 mm), cas le plus
+// defavorable pour la fin du compte rendu.
+if (process.env.CACHET_MAX)
+  Object.assign(assets.signature, { width: 400, height: 280 })
 
 // --------------------------- Controle geometrique --------------------------
 const PT = 0.3528
@@ -154,6 +158,20 @@ export function controler({ doc, boxes, images, pages }, { sautVoulu } = {}) {
     errs.push(
       `derniere page presque vide (${derniere.map((b) => b.s).join(' | ')})`
     )
+  }
+  // Le cachet (nom du biologiste + image) ne doit jamais etre seul sur sa
+  // page : au moins une ligne de resultat ou de commentaire le precede.
+  const cachet = images.filter((m) => m.page === pages && m.y0 > 45).pop()
+  if (pages > 1 && cachet) {
+    const avant = boxes.filter(
+      (b) =>
+        b.page === pages &&
+        b.y0 > 44 &&
+        b.y1 < cachet.y0 - 22 &&
+        !b.s.endsWith(' (suite)') &&
+        !/^(Valeurs de référence|Antériorités)$/.test(b.s.trim())
+    )
+    if (!avant.length) errs.push('cachet seul sur la derniere page')
   }
   return errs
 }
