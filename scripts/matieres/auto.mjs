@@ -143,6 +143,35 @@ const prelevementDe = (nom) =>
 // --- Parametres a champs speciaux : entrees du formulaire, sorties attendues.
 const v = (valeur, unite) => ({ valeur, unite })
 const SPECIAUX = {
+  electrophoreseHemoglobine: (p) => ({
+    exceptions: {
+      electrophoreseHemoglobine:
+        p === 1
+          ? {
+              hbA: { pourcentage: '97,3' },
+              hbA2: { pourcentage: '2,7' },
+              commentaire: 'Profil normal',
+            }
+          : {
+              hbF: { pourcentage: '17,2' },
+              hbS: { pourcentage: '79,5' },
+              hbA2: { pourcentage: '3,3' },
+              commentaire:
+                'Profil homozygote de type SS avec présence d’hémoglobine fœtale',
+            },
+    },
+    pdf:
+      p === 1
+        ? ['Hb A', '97,3', '96,0 - 99,0', 'Hb A2', '2,7', 'Profil normal']
+        : [
+            'Hb F',
+            '17,2',
+            'Hb S',
+            '79,5',
+            '3,3',
+            'Profil homozygote de type SS',
+          ],
+  }),
   widal: (p) => ({
     exceptions: {
       widal: Object.fromEntries(

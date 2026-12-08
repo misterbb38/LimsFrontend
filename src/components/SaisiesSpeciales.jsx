@@ -1,12 +1,14 @@
 // Saisies particulieres partagees par l'ajout et la modification d'un
 // resultat : anticorps antinucleaires solubles (ENA / ECT), HOMA IR,
-// electrophorese des proteines. Chaque bloc recoit la valeur stockee dans
+// electrophorese des proteines et de l'hemoglobine. Chaque bloc recoit la valeur stockee dans
 // "exceptions" et renvoie la valeur complete modifiee.
 import { useState } from 'react'
 import PropTypes from 'prop-types'
 import {
   ECT_STATUTS,
   ELECTRO_FRACTIONS,
+  HB_COMMENTAIRES,
+  HB_FRACTIONS,
   choixEct,
   commentaireEct,
   concFraction,
@@ -15,9 +17,11 @@ import {
   ectOptions,
   ectVide,
   electroVide,
+  hbVide,
   homaVide,
   homaIr,
   rapportAG,
+  totalHb,
 } from '../utils/parametresSpeciaux'
 
 /** Case "Résultat contrôlé" : la mention est imprimee sous le resultat. */
@@ -198,6 +202,164 @@ export function SaisieHoma({ value, onChange }) {
 SaisieHoma.propTypes = {
   value: PropTypes.object,
   onChange: PropTypes.func.isRequired,
+}
+
+/** Image de la courbe sortie par l'appareil : envoi, apercu, retrait. */
+function ChampCourbe({ value, onChange, apiUrl, token }) {
+  const [envoi, setEnvoi] = useState(false)
+  const [erreur, setErreur] = useState('')
+  const envoyer = async (fichier) => {
+    if (!fichier) return
+    setErreur('')
+    setEnvoi(true)
+    try {
+      const fd = new FormData()
+      fd.append('courbe', fichier)
+      const r = await fetch(`${apiUrl}/api/resultats/courbe`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: fd,
+      })
+      const data = await r.json().catch(() => ({}))
+      if (!r.ok || !data.url)
+        throw new Error(data.message || "l'image n'a pas pu être envoyée")
+      onChange(data.url)
+    } catch (e) {
+      setErreur('Courbe non enregistrée : ' + e.message)
+    } finally {
+      setEnvoi(false)
+    }
+  }
+  return (
+    <div className="mt-3">
+      <label className="label">Courbe sortie par l&apos;appareil (image)</label>
+      <input
+        type="file"
+        accept="image/*"
+        className="file-input file-input-bordered file-input-sm"
+        disabled={envoi}
+        onChange={(e) => envoyer(e.target.files?.[0])}
+      />
+      {envoi && <span className="loading loading-spinner ml-2"></span>}
+      {erreur && <p className="text-error text-sm mt-1">{erreur}</p>}
+      {value && (
+        <div className="mt-2 flex items-end gap-3">
+          <img
+            src={value}
+            alt="Courbe d'électrophorèse"
+            className="max-h-40 border"
+          />
+          <button
+            type="button"
+            className="btn btn-sm btn-ghost"
+            onClick={() => onChange('')}
+          >
+            Retirer la courbe
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+ChampCourbe.propTypes = {
+  value: PropTypes.string,
+  onChange: PropTypes.func.isRequired,
+  apiUrl: PropTypes.string,
+  token: PropTypes.string,
+}
+
+/**
+ * Electrophorese de l'hemoglobine : pourcentage de chaque fraction presente,
+ * courbe de l'appareil, commentaire choisi dans la liste ou ecrit librement.
+ */
+export function SaisieElectroHemoglobine({ value, onChange, apiUrl, token }) {
+  const vide = hbVide()
+  const v = { ...vide, ...(value || {}) }
+  HB_FRACTIONS.forEach(([cle]) => {
+    v[cle] = { ...vide[cle], ...(value?.[cle] || {}) }
+  })
+  const total = totalHb(v)
+  return (
+    <div className="border p-4 mt-4">
+      <h3 className="font-bold mb-1">Électrophorèse de l&apos;hémoglobine</h3>
+      <p className="text-sm opacity-70 mb-2">
+        Saisissez le pourcentage des fractions présentes ; une fraction laissée
+        vide n&apos;est pas imprimée.
+      </p>
+      <table className="table table-sm w-auto">
+        <thead>
+          <tr>
+            <th>Fraction</th>
+            <th>%</th>
+            <th>Valeurs de référence (%)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {HB_FRACTIONS.map(([cle, libelle, reference]) => (
+            <tr key={cle}>
+              <td>{libelle}</td>
+              <td>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  className="input input-bordered input-sm w-[90px]"
+                  value={v[cle].pourcentage ?? ''}
+                  onChange={(e) =>
+                    onChange({
+                      ...v,
+                      [cle]: { ...v[cle], pourcentage: e.target.value },
+                    })
+                  }
+                />
+              </td>
+              <td>{reference}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {total && (
+        <p className="text-sm opacity-70 mt-1">
+          Total des fractions : {total.replace('.', ',')} %
+        </p>
+      )}
+      <ChampCourbe
+        value={v.courbe}
+        apiUrl={apiUrl}
+        token={token}
+        onChange={(courbe) => onChange({ ...v, courbe })}
+      />
+      <div className="mt-3">
+        <label className="label">Commentaire</label>
+        <select
+          className="select select-bordered select-sm w-full max-w-md"
+          value={HB_COMMENTAIRES.includes(v.commentaire) ? v.commentaire : ''}
+          onChange={(e) => onChange({ ...v, commentaire: e.target.value })}
+        >
+          <option value="">
+            -- Choisir dans la liste ou écrire ci-dessous --
+          </option>
+          {HB_COMMENTAIRES.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+        <textarea
+          className="textarea textarea-bordered textarea-sm w-full mt-2"
+          rows={2}
+          placeholder="Commentaire imprimé sous le titre « Commentaires » (modifiable)"
+          value={v.commentaire || ''}
+          onChange={(e) => onChange({ ...v, commentaire: e.target.value })}
+        />
+      </div>
+    </div>
+  )
+}
+SaisieElectroHemoglobine.propTypes = {
+  value: PropTypes.object,
+  onChange: PropTypes.func.isRequired,
+  apiUrl: PropTypes.string,
+  token: PropTypes.string,
 }
 
 /** Electrophorese des proteines : 5 fractions, courbe de l'appareil. */

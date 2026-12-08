@@ -8,6 +8,7 @@ import {
   SaisieEct,
   SaisieHoma,
   SaisieElectrophorese,
+  SaisieElectroHemoglobine,
 } from './SaisiesSpeciales'
 import { categorieSpeciale } from '../utils/parametresSpeciaux'
 
@@ -3530,6 +3531,20 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                   setExcepValues((prev) => ({
                     ...prev,
                     electrophoreseProteines,
+                  }))
+                }
+              />
+            )}
+
+            {selectedTestCategory === 'electrophoreseHemoglobine' && (
+              <SaisieElectroHemoglobine
+                value={excepValues.electrophoreseHemoglobine}
+                apiUrl={apiUrl}
+                token={token}
+                onChange={(electrophoreseHemoglobine) =>
+                  setExcepValues((prev) => ({
+                    ...prev,
+                    electrophoreseHemoglobine,
                   }))
                 }
               />

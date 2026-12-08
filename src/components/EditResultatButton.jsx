@@ -9,6 +9,7 @@ import {
   SaisieEct,
   SaisieHoma,
   SaisieElectrophorese,
+  SaisieElectroHemoglobine,
 } from './SaisiesSpeciales'
 import { categorieSpeciale } from '../utils/parametresSpeciaux'
 
@@ -3951,6 +3952,19 @@ if (data.data.exceptions) {
       setFormData((prev) => ({
         ...prev,
         exceptions: { ...prev.exceptions, electrophoreseProteines },
+      }))}
+  />
+)}
+
+{selectedTestCategory === 'electrophoreseHemoglobine' && (
+  <SaisieElectroHemoglobine
+    value={formData.exceptions?.electrophoreseHemoglobine}
+    apiUrl={apiUrl}
+    token={JSON.parse(localStorage.getItem('userInfo'))?.token}
+    onChange={(electrophoreseHemoglobine) =>
+      setFormData((prev) => ({
+        ...prev,
+        exceptions: { ...prev.exceptions, electrophoreseHemoglobine },
       }))}
   />
 )}

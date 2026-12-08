@@ -22,6 +22,7 @@ import {
   ECT_ANTICORPS,
   ECT_MENTION,
   ELECTRO_FRACTIONS,
+  HB_FRACTIONS,
   categorieSpeciale,
   ectCommente,
   rapportAG,
@@ -667,6 +668,32 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
     )
   }
 
+  const hbRenseignee = (test) => {
+    const hb = test?.exceptions?.electrophoreseHemoglobine
+    return !!hb && HB_FRACTIONS.some(([k]) => filled(hb[k]?.pourcentage))
+  }
+  /** Courbe de l'appareil jointe a un resultat (electrophoreses). */
+  const courbeNodes = (test) => {
+    const img = assets.courbes?.[String(test._id)]
+    if (!img || !img.width || !img.height) return []
+    const echelle = Math.min(90 / img.width, 55 / img.height)
+    const w = img.width * echelle
+    const h = img.height * echelle
+    return [
+      {
+        h: h + 2,
+        draw: (y) => {
+          try {
+            doc.addImage(img.data, img.format || 'PNG', COL.LABEL, y + 1, w, h)
+          } catch (e) {
+            // Image illisible : le compte rendu reste valide sans la courbe.
+          }
+        },
+      },
+      gap(1.5),
+    ]
+  }
+
   const exceptionNodes = (test) => {
     const ex = test.exceptions
     const out = []
@@ -930,32 +957,49 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
           : null,
       ]
       push(rows)
-      const img = assets.courbes?.[String(test._id)]
-      if (img && img.width && img.height) {
-        const echelle = Math.min(90 / img.width, 55 / img.height)
-        const w = img.width * echelle
-        const h = img.height * echelle
-        out.push(
-          {
-            h: h + 2,
-            draw: (y) => {
-              try {
-                doc.addImage(
-                  img.data,
-                  img.format || 'PNG',
-                  COL.LABEL,
-                  y + 1,
-                  w,
-                  h
-                )
-              } catch (e) {
-                // Image illisible : le compte rendu reste valide sans la courbe.
-              }
-            },
-          },
-          gap(1.5)
+      out.push(...courbeNodes(test))
+    }
+
+    // Electrophorese de l'hemoglobine : fractions presentes (%), references
+    // pour Hb A, Hb A2 et Hb F, courbe de l'appareil, puis le commentaire.
+    if (hbRenseignee(test)) {
+      const hb = ex.electrophoreseHemoglobine
+      const un = (n) =>
+        Number.isFinite(Number(n))
+          ? Number(n).toFixed(1).replace('.', ',')
+          : clean(n)
+      push(
+        HB_FRACTIONS.map(([key, label, reference]) =>
+          filled(hb[key]?.pourcentage)
+            ? gridRow({
+                label,
+                labelStyle: 'bold',
+                value: un(hb[key].pourcentage),
+                unit: '%',
+                ref: reference,
+                valueBold: true,
+              })
+            : null
         )
-      }
+      )
+      out.push(...courbeNodes(test))
+      if (clean(hb.commentaire))
+        out.push(
+          group(
+            [
+              subTitle('COMMENTAIRES', { size: 10, font: 'Courier' }),
+              ...paragraph(hb.commentaire, {
+                x: COL.TITLE,
+                w: COL.END - COL.TITLE,
+                style: 'bold',
+                font: 'Courier',
+                size: 8.5,
+              }),
+            ],
+            { head: 3 }
+          ),
+          gap(2)
+        )
     }
 
     // HPV
@@ -1391,16 +1435,22 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
     // Detection tolerante : on se fie a la structure reelle du contenu.
     const content = it.content || {}
     const textBody = typeof content === 'string' ? content : content.text || ''
-    const hasText = typeof textBody === 'string' && textBody.trim() !== ''
     const cols = Array.isArray(content.columns) ? content.columns : []
     const rows = Array.isArray(content.rows) ? content.rows : []
-    // Gaz du sang : un tableau "Paramètre | Valeur normale" ne ferait que
-    // repeter les valeurs de reference deja imprimees sur chaque ligne.
+    // Gaz du sang, HGPO : un tableau "Paramètre | Valeur normale" ou
+    // "Temps | Seuil" ne ferait que repeter les valeurs de reference deja
+    // imprimees sur chaque ligne.
     const gaz = test.exceptions?.gazDuSang
+    const hgpo = test.exceptions?.hgpo
     const repetition =
-      !!gaz &&
-      Object.values(gaz).some((c) => filled(c?.valeur)) &&
-      cols.some((c) => /normale?s?|norme|r[ée]f[ée]rence/i.test(clean(c)))
+      ((!!gaz && Object.values(gaz).some((c) => filled(c?.valeur))) ||
+        (!!hgpo && [hgpo.t0, hgpo.t60, hgpo.t120].some((v) => clean(v)))) &&
+      cols.some((c) => /normale?s?|norme|r[ée]f[ée]rence|seuil/i.test(clean(c)))
+    // Un reste de saisie d'une ou deux lettres ("À") sous un tableau non
+    // imprime n'est pas une interpretation.
+    const hasText =
+      typeof textBody === 'string' &&
+      textBody.trim().length > (repetition ? 2 : 0)
     const hasTable =
       !repetition &&
       cols.length > 0 &&
@@ -2002,8 +2052,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
               // Auto-immunite : la rubrique s'appelle "Commentaires".
               subTitle(
                 /auto-?\s?immun/i.test(clean(test.testId?.categories)) ||
-                  categorieSpeciale(test.testId?.nom) ===
-                    'electrophoreseProteines'
+                  /^electrophorese/.test(categorieSpeciale(test.testId?.nom))
                   ? 'COMMENTAIRES'
                   : 'CONCLUSION',
                 { size: 10, font: 'Courier' }
@@ -2880,6 +2929,12 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
 
       const exNodes = exceptionNodes(test)
       if (exNodes.length) {
+        // Titre, prelevement et technique ne restent jamais seuls en bas de
+        // page : ils emmenent le debut du premier tableau de resultats.
+        tete = Math.max(
+          tete,
+          children.filter((c) => c.gap === undefined).length + 1
+        )
         children.push(gap(0.5), ...exNodes)
         grid = true
       }
@@ -2917,7 +2972,10 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
         )
       }
 
-      if (!electroRenseignee(test)) children.push(...interpretationNodes(test))
+      // Les electrophoreses portent leurs propres valeurs de reference : le
+      // tableau du catalogue ferait double emploi.
+      if (!electroRenseignee(test) && !hbRenseignee(test))
+        children.push(...interpretationNodes(test))
     }
 
     children.push(...conclusionNodes(test))

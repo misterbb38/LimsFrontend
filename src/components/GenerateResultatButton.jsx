@@ -280,7 +280,9 @@ const GenerateResultatButton = forwardRef(function GenerateResultatButton(
     // d'un autre domaine.
     const courbes = {}
     for (const r of invoice?.resultat || []) {
-      const url = r?.exceptions?.electrophoreseProteines?.courbe
+      const url =
+        r?.exceptions?.electrophoreseProteines?.courbe ||
+        r?.exceptions?.electrophoreseHemoglobine?.courbe
       if (!url) continue
       try {
         courbes[String(r._id)] = surFondBlanc(await enLocal(url))

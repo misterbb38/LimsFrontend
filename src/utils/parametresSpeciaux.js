@@ -1,6 +1,6 @@
 // Parametres a saisie particuliere, partages par les formulaires de saisie et
 // le compte rendu PDF : anticorps antinucleaires solubles (ENA / ECT),
-// HOMA-IR, electrophorese des proteines.
+// HOMA-IR, electrophorese des proteines, electrophorese de l'hemoglobine.
 
 // Anticorps du tableau "Overview" de la notice EUROIMMUN (maladies et
 // prevalences), traduit en francais, dans l'ordre du tableau.
@@ -248,6 +248,47 @@ export const electroVide = () => ({
   courbe: '',
 })
 
+// Electrophorese de l'hemoglobine : [cle du modele, libelle, valeurs de
+// reference en %]. Seules Hb A, Hb A2 et Hb F ont une reference (fixees par
+// le biologiste) ; les autres fractions sont normalement absentes.
+export const HB_FRACTIONS = [
+  ['hbA', 'Hb A', '96,0 - 99,0'],
+  ['hbA2', 'Hb A2', '≤ 3,5'],
+  ['hbF', 'Hb F', '< 1'],
+  ['hbS', 'Hb S', ''],
+  ['hbC', 'Hb C', ''],
+  ['hbE', 'Hb E', ''],
+]
+
+// Commentaires proposes ; le texte reste modifiable a la saisie.
+export const HB_COMMENTAIRES = [
+  'Profil normal',
+  'Profil hétérozygote de type AS',
+  'Profil homozygote de type SS',
+  'Profil de type SS (patient probablement transfusé)',
+  'Profil de type SC',
+  'Profil de type AC',
+  'Profil de type CC',
+  'S bêta+ thalassémie',
+  'S bêta 0 thalassémie',
+]
+
+export const hbVide = () => ({
+  ...Object.fromEntries(
+    HB_FRACTIONS.map(([cle]) => [cle, { pourcentage: '' }])
+  ),
+  commentaire: '',
+  courbe: '',
+})
+
+/** Somme des fractions saisies (controle de saisie : proche de 100 %). */
+export const totalHb = (hb) => {
+  const xs = HB_FRACTIONS.map(([cle]) => nombre(hb?.[cle]?.pourcentage)).filter(
+    (x) => x >= 0
+  )
+  return xs.length ? xs.reduce((s, x) => s + x, 0).toFixed(1) : ''
+}
+
 export const homaVide = () => ({
   insuline: { valeur: '', unite: 'µUI/mL' },
   glycemie: { valeur: '', unite: 'g/L' },
@@ -296,6 +337,8 @@ export const categorieSpeciale = (nom) => {
   if (/\bhoma\b/.test(n)) return 'homa'
   if (/electrophorese/.test(n) && /proteine/.test(n))
     return 'electrophoreseProteines'
+  if (/electrophorese/.test(n) && /hemoglobine/.test(n))
+    return 'electrophoreseHemoglobine'
   if (/\b(ena|ect)\b/.test(n) || /antinucleaires? solubles/.test(n))
     return /profil/.test(n) ? 'ectProfil' : 'ect'
   return ''
