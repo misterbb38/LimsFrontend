@@ -273,6 +273,7 @@ import PropTypes from 'prop-types'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faEdit } from '@fortawesome/free-solid-svg-icons'
 import LogoText from '../images/bioramlogo.png'
+import { ageAnnees, ageToDateNaissance } from '../utils/age'
 
 function EditPatientButton({ userId, onuserUpdated }) {
   const [showModal, setShowModal] = useState(false)
@@ -342,7 +343,10 @@ function EditPatientButton({ userId, onuserUpdated }) {
           dateNaissance: data.data.dateNaissance
             ? new Date(data.data.dateNaissance).toISOString().slice(0, 10)
             : '',
-          age: data.data.age || '',
+          // L'age affiche partout vient de la date de naissance : le champ
+          // la suit. Sans date, on garde l'age saisi.
+          age:
+            ageAnnees(data.data.dateNaissance) ?? (data.data.age || ''),
           // partenaireId : peut etre un objet peuple ou un id brut
           partenaireId:
             data.data.partenaireId?._id || data.data.partenaireId || '',
@@ -369,10 +373,21 @@ function EditPatientButton({ userId, onuserUpdated }) {
     const { name, value } = e.target
     const formattedValue =
       name === 'telephone' ? formatPhoneNumber(value) : value
-    setFormData((prevFormData) => ({
-      ...prevFormData,
-      [name]: formattedValue,
-    }))
+    setFormData((prevFormData) => {
+      const suite = { ...prevFormData, [name]: formattedValue }
+      // Age et date de naissance restent accordes : corriger l'un met
+      // l'autre a jour (sinon l'ancien age resterait sur les comptes rendus).
+      if (name === 'dateNaissance') {
+        const a = ageAnnees(value)
+        if (a !== null) suite.age = a
+      }
+      if (name === 'age' && value !== '' && Number(value) >= 0) {
+        if (ageAnnees(prevFormData.dateNaissance) !== Number(value))
+          suite.dateNaissance = ageToDateNaissance(value, 0, 0) || ''
+        // "0" : ageToDateNaissance ne renvoie rien, la date est conservee.
+      }
+      return suite
+    })
   }
 
   const validateForm = () => {
@@ -621,7 +636,7 @@ function EditPatientButton({ userId, onuserUpdated }) {
                   htmlFor="age"
                   className="mb-2.5 block font-medium base-content"
                 >
-                  Age (si la date de la naissance est inconnue)
+                  Age en années (si la date de la naissance est inconnue)
                 </label>
                 <input
                   id="age"
@@ -631,6 +646,10 @@ function EditPatientButton({ userId, onuserUpdated }) {
                   onChange={handleChange}
                   className="input input-bordered input-primary w-full max-w-xs"
                 />
+                <p className="text-xs opacity-70 mt-1 max-w-xs">
+                  L&apos;âge et la date de naissance sont liés : modifier
+                  l&apos;un met l&apos;autre à jour.
+                </p>
               </div>
 
               {/* Email */}

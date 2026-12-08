@@ -248,6 +248,7 @@ import PropTypes from 'prop-types'
 import logoLeft from '../images/bioramlogo.png'
 import logoRight from '../images/logo2.png'
 import JsBarcode from 'jsbarcode'
+import { formatAge } from '../utils/age'
 
 function GenerateTicketButton({ invoice }) {
   const [user, setUser] = useState({
@@ -358,23 +359,11 @@ function GenerateTicketButton({ invoice }) {
         (pageHeight - 2 * margin - 12 * stickerHeight) / (12 - 1)
 
       for (let row = 0; row < stickersPerColumn; row++) {
-        let ageDisplay
-        if (invoice.userId.age) {
-          ageDisplay = invoice.userId.age.toString()
-        } else if (invoice.userId.dateNaissance) {
-          const birthDate = new Date(invoice.userId.dateNaissance)
-          const today = new Date()
-          let age = today.getFullYear() - birthDate.getFullYear()
-          const m = today.getMonth() - birthDate.getMonth()
-
-          if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
-            age--
-          }
-
-          ageDisplay = age.toString()
-        } else {
-          ageDisplay = ''
-        }
+        // Meme age que sur le compte rendu (date de naissance d'abord).
+        const ageDisplay = formatAge(
+          invoice.userId.dateNaissance,
+          invoice.userId.age
+        )
 
         for (let col = 0; col < stickersPerRow; col++) {
           const x = margin + col * (stickerWidth + horizontalMargin)
@@ -400,7 +389,7 @@ function GenerateTicketButton({ invoice }) {
           doc.setFont('helvetica', 'normal')
 
           const barcodeData = generateBarcode(
-            `${invoice.userId.nom} ${invoice.userId.prenom} ${invoice.identifiant} ${invoice.userId.age || ''} ${invoice.userId.sexe && invoice.userId.sexe !== 'inconnu' ? invoice.userId.sexe : ''}`
+            `${invoice.userId.nom} ${invoice.userId.prenom} ${invoice.identifiant} ${ageDisplay} ${invoice.userId.sexe && invoice.userId.sexe !== 'inconnu' ? invoice.userId.sexe : ''}`
           )
           // doc.addImage(barcodeData, 'PNG', x + 5, y + 16, 25, 5); // Position adjusted to fit barcode
         }
@@ -432,25 +421,13 @@ function GenerateTicketButton({ invoice }) {
         newY + 5
       )
 
-      let ageDisplay
-      if (invoice.userId.age) {
-        ageDisplay = invoice.userId.age.toString()
-      } else if (invoice.userId.dateNaissance) {
-        const birthDate = new Date(invoice.userId.dateNaissance)
-        const today = new Date()
-        let age = today.getFullYear() - birthDate.getFullYear()
-        const m = today.getMonth() - birthDate.getMonth()
+      // Meme age que sur le compte rendu (date de naissance d'abord).
+      const ageDisplay = formatAge(
+        invoice.userId.dateNaissance,
+        invoice.userId.age
+      )
 
-        if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
-          age--
-        }
-
-        ageDisplay = age.toString()
-      } else {
-        ageDisplay = ''
-      }
-
-      doc.text(`Âge: ${ageDisplay}${ageDisplay ? ' ans' : ''}`, 5, newY + 10)
+      doc.text(`Âge: ${ageDisplay}`, 5, newY + 10)
       doc.text(
         `sexe: ${invoice.userId.sexe && invoice.userId.sexe !== 'inconnu' ? invoice.userId.sexe : ''}`,
         5,

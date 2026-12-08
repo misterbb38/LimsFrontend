@@ -618,7 +618,14 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
       (isObj && clean(cell.reference)) || fb.reference || '',
       o.noUnit ? '' : (isObj && clean(cell.unite)) || fb.unite || ''
     )
-    return gridRow({ label, value, unit, ref, bold: o.bold })
+    return gridRow({
+      label,
+      value,
+      unit,
+      ref,
+      bold: o.bold,
+      valueBold: o.valueBold,
+    })
   }
 
   const subTitle = (text, o = {}) =>
@@ -733,7 +740,13 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
         rows
           .filter((r) => clean(r[1]))
           .map((r) =>
-            gridRow({ label: r[0], value: r[1], unit: 'g/L', ref: r[2] })
+            gridRow({
+              label: r[0],
+              value: r[1],
+              unit: 'g/L',
+              ref: r[2],
+              valueBold: true,
+            })
           )
       )
     }
@@ -752,7 +765,9 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
           const cell = ex.ionogramme[key]
           const val =
             cell !== null && typeof cell === 'object' ? cell.valeur : cell
-          return filled(val) ? cellRow(label, cell, fb) : null
+          return filled(val)
+            ? cellRow(label, cell, fb, { valueBold: true })
+            : null
         })
       )
     }
@@ -1301,7 +1316,9 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
         ['sao2', 'Saturation en O2 (SaO2)'],
       ]
         .filter(([key]) => filled(ex.gazDuSang[key]?.valeur))
-        .map(([key, label]) => cellRow(label, ex.gazDuSang[key]))
+        .map(([key, label]) =>
+          cellRow(label, ex.gazDuSang[key], {}, { valueBold: true })
+        )
       if (rows.length)
         push([subTitle('GAZ DU SANG', { x: COL.LABEL, size: 10 }), ...rows], {
           head: 3,
@@ -1377,7 +1394,15 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
     const hasText = typeof textBody === 'string' && textBody.trim() !== ''
     const cols = Array.isArray(content.columns) ? content.columns : []
     const rows = Array.isArray(content.rows) ? content.rows : []
+    // Gaz du sang : un tableau "Paramètre | Valeur normale" ne ferait que
+    // repeter les valeurs de reference deja imprimees sur chaque ligne.
+    const gaz = test.exceptions?.gazDuSang
+    const repetition =
+      !!gaz &&
+      Object.values(gaz).some((c) => filled(c?.valeur)) &&
+      cols.some((c) => /normale?s?|norme|r[ée]f[ée]rence/i.test(clean(c)))
     const hasTable =
+      !repetition &&
       cols.length > 0 &&
       rows.length > 0 &&
       (cols.some((c) => clean(c)) ||

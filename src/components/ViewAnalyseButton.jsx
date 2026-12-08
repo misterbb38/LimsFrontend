@@ -11,6 +11,7 @@ import AddResultatForm from './AddResultatForm'
 import SaisieSerologieForm from './SaisieSerologieForm'
 import { trouverPaires } from '../utils/serologiePaires'
 import EditPatientButton from './EditPatientButton'
+import { formatAge } from '../utils/age'
 import AddExterneResultat from './AddExterneResultat'
 import ShareResultatButton from './ShareResultatButton'
 // import GenerateBarcodeButton from './GenerateBarcodeButton'
@@ -468,12 +469,15 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
                       Age/ Date de naissance
                     </td>
                     <td>
-                      {analyseData.userId?.age ||
-                        (analyseData.userId?.dateNaissance
-                          ? new Date(
-                              analyseData.userId.dateNaissance
-                            ).toLocaleDateString()
-                          : 'N/A')}
+                      {formatAge(
+                        analyseData.userId?.dateNaissance,
+                        analyseData.userId?.age
+                      ) || 'N/A'}
+                      {analyseData.userId?.dateNaissance
+                        ? ` (né(e) le ${new Date(
+                            analyseData.userId.dateNaissance
+                          ).toLocaleDateString('fr-FR')})`
+                        : ''}
                     </td>
 
                     <td className="font-bold bg-primary  text-white">Email</td>

@@ -65,6 +65,20 @@ export function formatAge(dateNaissance, age) {
   return ''
 }
 
+// Age en annees revolues calcule depuis la date de naissance (null si la
+// date est absente ou invalide). Sert a garder le champ "age" de la fiche
+// patient accorde avec la date de naissance.
+export function ageAnnees(dateNaissance) {
+  if (!dateNaissance) return null
+  const naiss = new Date(dateNaissance)
+  const now = new Date()
+  if (isNaN(naiss.getTime()) || naiss > now) return null
+  let years = now.getFullYear() - naiss.getFullYear()
+  const m = now.getMonth() - naiss.getMonth()
+  if (m < 0 || (m === 0 && now.getDate() < naiss.getDate())) years -= 1
+  return years
+}
+
 // Age + sexe combines pour les en-tetes de facture/resultat, au format
 // "27 ans / F" (F = femme, M = homme). Si le sexe est inconnu ou absent,
 // seul l'age est affiche ; si l'age manque, seul le sexe. '' si rien.
