@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react'
 import EditAnalyseButton from '../components/EditAnalyseButton'
 import GeneratePDFButton from '../components/GeneratePDFButton'
 import GenerateResultatButton from '../components/GenerateResultatButton'
-import CreateAnalyseForm from '../components/CreateAnalyseForm'
 import ViewAnalyseButton from '../components/ViewAnalyseButton'
 import FiltreAnalyse from '../components/AnalyseFilter'
 import DeleteAnalyseButton from '../components/DeleteAnalyseButton'
@@ -16,6 +15,7 @@ function PartenaireClinique() {
   const [allFactures, setAllFactures] = useState([])
   const [displayedFactures, setDisplayedFactures] = useState([])
   const [loading, setLoading] = useState(true)
+  const [erreur, setErreur] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
 
   // Mapping des statuts aux classes de couleur de DaisyUI
@@ -63,13 +63,17 @@ function PartenaireClinique() {
         const facturesFiltrees = data.data.sort(
           (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
         ) // Tri par date décroissante
-        console.log(data)
         setAllFactures(facturesFiltrees)
         setDisplayedFactures(facturesFiltrees)
+        setErreur('')
+      } else {
+        // Refus ou panne : le dire, au lieu d'un tableau vide.
+        setErreur(data.message || 'Impossible de charger vos analyses.')
       }
       setLoading(false)
     } catch (error) {
       console.error('Erreur:', error)
+      setErreur('Impossible de joindre le serveur. Vérifiez votre connexion.')
       setLoading(false)
     }
   }
@@ -172,15 +176,7 @@ function PartenaireClinique() {
 
   // Vérifier si le type d'utilisateur est autorisé
   if (
-    ![
-      'superadmin',
-      'medecin',
-      'technicien',
-      'preleveur',
-      'docteur',
-      'patient',
-      'partenaire',
-    ].includes(userInfo?.userType)
+    !['partenaire'].includes(userInfo?.userType)
   ) {
     // Si l'utilisateur n'est pas autorisé, retourner un message d'erreur ou un composant spécifique
     return (
@@ -222,18 +218,6 @@ function PartenaireClinique() {
       >
         Ajouter une Analyse
       </button> */}
-      <dialog id="my_modal_3" className="modal">
-        <div className="modal-box">
-          <form method="dialog">
-            {/* if there is a button in form, it will close the modal */}
-            <button className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">
-              ✕
-            </button>
-          </form>
-
-          <CreateAnalyseForm onAnalyseChange={refreshFactures} />
-        </div>
-      </dialog>
       <div className="divider"></div>
       {/* <h2 className="text-2xl font-bold mb-4">Factures</h2> */}
       {/* <FiltreAnalyse onFilter={handleFilter} /> */}
@@ -270,6 +254,13 @@ function PartenaireClinique() {
                 </tr>
               </thead>
               <tbody>
+                {currentFactures.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="text-center py-8 opacity-70">
+                      {erreur || 'Aucune analyse pour le moment.'}
+                    </td>
+                  </tr>
+                )}
                 {currentFactures.map((facture) => (
                   <tr key={facture._id}>
                     <td>{formatDate(facture.createdAt)}</td>
@@ -280,7 +271,12 @@ function PartenaireClinique() {
                         : 'Non attribué'}
                     </td>
                     <td>{facture.userId?.nip}</td>
-                    <td>{facture.tests.map((test) => test.nom).join(', ')}</td>
+                    <td>
+                      {(facture.tests || [])
+                        .map((test) => test?.nom)
+                        .filter(Boolean)
+                        .join(', ')}
+                    </td>
                     {/* <td>{facture.status}</td> */}
 
                     <td>
@@ -292,7 +288,7 @@ function PartenaireClinique() {
                                   facture.historiques.length - 1
                                 ].status
                               : ''
-                          ]
+                          ] || 'badge badge-ghost font-bold'
                         }
                       >
                         {facture.historiques.length > 0

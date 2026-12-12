@@ -18,8 +18,26 @@ function Facture() {
   const [displayedFactures, setDisplayedFactures] = useState([])
   const [loading, setLoading] = useState(true)
   const [currentPage, setCurrentPage] = useState(1)
+  const [erreur, setErreur] = useState('')
 
   const facturesPerPage = 8
+
+  // Statut affiche et filtre : la derniere etape du dossier. Une note
+  // (« Information ») ou un passage en salle de prelevement ajoute APRES une
+  // validation ne doit pas faire disparaitre le statut « Validé ».
+  const HORS_ETAPES = ['Salle de prelevement', 'Information']
+  const VALIDATIONS = ['Validé', 'Validation technique']
+  const dernierStatut = (facture) => {
+    const hist = (facture.historiques || []).filter(Boolean)
+    if (hist.length === 0) return ''
+    const dernier = hist[hist.length - 1].status
+    if (!HORS_ETAPES.includes(dernier)) return dernier
+    for (let i = hist.length - 1; i >= 0; i--) {
+      if (HORS_ETAPES.includes(hist[i].status)) continue
+      return VALIDATIONS.includes(hist[i].status) ? hist[i].status : dernier
+    }
+    return dernier
+  }
 
   const apiUrl = import.meta.env.VITE_APP_API_BASE_URL
 
@@ -47,7 +65,7 @@ function Facture() {
       const userInfo = JSON.parse(localStorage.getItem('userInfo'))
       const token = userInfo?.token
 
-      const response = await fetch(`${apiUrl}/api/analyse`, {
+      const response = await fetch(`${apiUrl}/api/analyse?leger=1`, {
         method: 'GET',
         headers: {
           Authorization: `Bearer ${token}`, // Ajouter l'en-tête d'autorisation avec le token
@@ -58,16 +76,23 @@ function Facture() {
       const data = await response.json()
       if (data.success) {
         // Assurez-vous d'utiliser le bon champ de date ici
-        const facturesFiltrees = data.data.sort(
-          (a, b) => new Date(b.createdAt) - new Date(a.createdAt) // Utilisation de createdAt pour le tri
-        )
-        console.log(data)
+        // listeLegere : la ligne ne contient pas le detail des resultats ;
+        // le bouton de resultat charge le dossier complet au clic.
+        const facturesFiltrees = data.data
+          .map((a) => ({ ...a, listeLegere: true }))
+          .sort(
+            (a, b) => new Date(b.createdAt) - new Date(a.createdAt) // Utilisation de createdAt pour le tri
+          )
         setAllFactures(facturesFiltrees)
         setDisplayedFactures(facturesFiltrees)
+        setErreur('')
+      } else {
+        setErreur(data.message || 'Impossible de charger les analyses.')
       }
       setLoading(false)
     } catch (error) {
       console.error('Erreur:', error)
+      setErreur('Impossible de joindre le serveur. Vérifiez la connexion.')
       setLoading(false)
     }
   }
@@ -119,16 +144,15 @@ function Facture() {
       if (
         filters.date &&
         new Date(facture.createdAt).toLocaleDateString() !==
-          new Date(filters.date).toLocaleDateString()
+          // T00:00 : jour lu en heure locale (sans cela il est lu en UTC et
+          // se decale d'un jour sur un poste a l'ouest de Greenwich).
+          new Date(filters.date + 'T00:00').toLocaleDateString()
       ) {
         match = false
       }
 
       // Filtrage par statut (si spécifié)
-      const lastStatus =
-        facture.historiques?.length > 0
-          ? facture.historiques[facture.historiques.length - 1].status
-          : ''
+      const lastStatus = dernierStatut(facture)
       if (filters.status && lastStatus !== filters.status) {
         match = false
       }
@@ -169,6 +193,13 @@ function Facture() {
     indexOfLastFacture
   )
   const totalPageCount = Math.ceil(displayedFactures.length / facturesPerPage)
+
+  // Page courante au-dela de la derniere (suppression du dernier dossier de
+  // la derniere page) : revenir a la derniere page existante.
+  useEffect(() => {
+    const pages = Math.max(1, totalPageCount)
+    if (currentPage > pages) setCurrentPage(pages)
+  }, [totalPageCount, currentPage])
 
   const paginate = (pageNumber) => setCurrentPage(pageNumber)
 
@@ -309,6 +340,16 @@ function Facture() {
                 </tr>
               </thead>
               <tbody>
+                {currentFactures.length === 0 && (
+                  <tr>
+                    <td colSpan={10} className="text-center py-8 opacity-70">
+                      {erreur ||
+                        (allFactures.length === 0
+                          ? 'Aucune analyse enregistrée.'
+                          : 'Aucune analyse ne correspond aux filtres.')}
+                    </td>
+                  </tr>
+                )}
                 {currentFactures.map((facture) => (
                   <tr key={facture._id}>
                     <td>{formatDate(facture.createdAt)}</td>
@@ -338,13 +379,7 @@ function Facture() {
 
                     <td>
                       <StatusBadge
-                        value={
-                          facture.historiques?.length > 0
-                            ? facture.historiques[
-                                facture.historiques.length - 1
-                              ].status
-                            : 'Non défini'
-                        }
+                        value={dernierStatut(facture) || 'Non défini'}
                         compact
                       />
                     </td>

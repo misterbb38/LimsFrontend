@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import NavigationBreadcrumb from '../components/NavigationBreadcrumb'
 import Chatbot from '../components/Chatbot'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -14,6 +14,17 @@ import EditCliniqueButton from '../components/EditCliniqueButton'
 function PartenaireCliniqueList() {
   const [cliniques, setCliniques] = useState([])
   const [displayed, setDisplayed] = useState([])
+  const rechercheRef = useRef('')
+  const filtrer = (liste, valeur) => {
+    const term = String(valeur || '').toLowerCase()
+    if (!term) return liste
+    return liste.filter(
+      (c) =>
+        (c.nom || '').toLowerCase().includes(term) ||
+        (c.telephone || '').toLowerCase().includes(term) ||
+        (c.nip || '').toLowerCase().includes(term)
+    )
+  }
   const [searchTerm, setSearchTerm] = useState('')
   const [loading, setLoading] = useState(false)
   const apiUrl = import.meta.env.VITE_APP_API_BASE_URL
@@ -67,7 +78,8 @@ function PartenaireCliniqueList() {
           }
         })
       setCliniques(cliniquesOnly)
-      setDisplayed(cliniquesOnly)
+      // La recherche en cours reste appliquee apres un rechargement.
+      setDisplayed(filtrer(cliniquesOnly, rechercheRef.current))
     } catch (error) {
       console.error('Error fetching cliniques:', error)
     } finally {
@@ -83,19 +95,8 @@ function PartenaireCliniqueList() {
 
   const handleSearch = (value) => {
     setSearchTerm(value)
-    const term = value.toLowerCase()
-    if (!term) {
-      setDisplayed(cliniques)
-      return
-    }
-    setDisplayed(
-      cliniques.filter(
-        (c) =>
-          (c.nom || '').toLowerCase().includes(term) ||
-          (c.telephone || '').toLowerCase().includes(term) ||
-          (c.nip || '').toLowerCase().includes(term)
-      )
-    )
+    rechercheRef.current = value
+    setDisplayed(filtrer(cliniques, value))
   }
 
   const deleteClinique = async (id) => {
@@ -108,9 +109,10 @@ function PartenaireCliniqueList() {
       })
       const data = await response.json()
       if (data.success) fetchCliniques()
-      else console.error('Failed to delete clinique')
+      else alert(data.message || 'La suppression de la clinique a échoué.')
     } catch (error) {
       console.error('Error deleting clinique:', error)
+      alert('La suppression de la clinique a échoué (réseau).')
     }
   }
 
@@ -183,6 +185,13 @@ function PartenaireCliniqueList() {
               </tr>
             </thead>
             <tbody>
+              {displayed.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="text-center opacity-60 py-6">
+                    Aucune clinique partenaire.
+                  </td>
+                </tr>
+              )}
               {displayed.map((c) => (
                 <tr key={c._id}>
                   <td>{c.nom}</td>

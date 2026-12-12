@@ -52,12 +52,16 @@ function PatientList() {
     }
   }
 
+  // Retour en page 1 quand la recherche change, pas a chaque rechargement
+  // de la liste (modifier un patient en page 5 ramenait en page 1).
   const handlePhoneSearchTermChange = (event) => {
     setPhoneSearchTerm(event.target.value)
+    setCurrentPage(1)
   }
 
   const handleNipSearchTermChange = (event) => {
     setNipSearchTerm(event.target.value)
+    setCurrentPage(1)
   }
 
   const filterPatients = (phoneTerm, nipTerm) => {
@@ -81,12 +85,7 @@ function PatientList() {
       return String(b._id).localeCompare(String(a._id))
     })
     setFilteredPatients(filtered)
-    setCurrentPage(1)
   }
-
-  useEffect(() => {
-    fetchPatients()
-  }, [])
 
   const refreshPatients = () => {
     fetchPatients()
@@ -124,7 +123,7 @@ function PatientList() {
       const data = await response.json()
       if (data.success) {
         alert('Patient supprimé avec succès.') // Afficher une alerte de succès
-        fetchPatients() // Rafraîchir la liste des patients après la suppression
+        await fetchPatients() // Rafraîchir la liste des patients après la suppression
       } else {
         throw new Error(
           data.message || 'Erreur lors de la suppression du patient'

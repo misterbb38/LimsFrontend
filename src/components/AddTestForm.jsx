@@ -2083,6 +2083,7 @@ function AddTestForm({ onTestChange }) {
       setInterpretationA({
         ...interpretationA,
         content: {
+          ...interpretationA.content,
           columns: updatedColumns,
           rows: updatedRows,
         },
@@ -2097,6 +2098,7 @@ function AddTestForm({ onTestChange }) {
       setInterpretationB({
         ...interpretationB,
         content: {
+          ...interpretationB.content,
           columns: updatedColumns,
           rows: updatedRows,
         },
@@ -2672,7 +2674,11 @@ function AddTestForm({ onTestChange }) {
             <div className="loading"></div>
           </div>
         )}
-        <button type="submit" className="btn btn-primary mt-4">
+        <button
+          type="submit"
+          className="btn btn-primary mt-4"
+          disabled={isLoading}
+        >
           Ajouter un test
         </button>
       </form>

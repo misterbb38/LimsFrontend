@@ -20,10 +20,14 @@ function DeleteAnalyseButton({ analyseId, onAnalyseDeleted }) {
         if (data.success) {
           onAnalyseDeleted() // Rafraîchir la liste des Analyses
         } else {
-          alert('Erreur lors de la suppression de la Analyse.')
+          alert(
+            'Suppression impossible : ' +
+              (data.message || data.error || 'erreur inconnue')
+          )
         }
       } catch (error) {
         console.error('Erreur lors de la suppression de la Analyse:', error)
+        alert('Suppression impossible : le serveur ne répond pas.')
       }
     }
   }

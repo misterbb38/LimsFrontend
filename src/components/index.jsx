@@ -67,7 +67,7 @@ const HomeContent = () => {
       try {
         const token = userInfo?.token
         const [analyseRes, statsRes] = await Promise.all([
-          fetch(`${apiUrl}/api/analyse`, {
+          fetch(`${apiUrl}/api/analyse?leger=1`, {
             headers: { Authorization: `Bearer ${token}` },
             signal: ctrl.signal,
           }),
@@ -78,12 +78,20 @@ const HomeContent = () => {
         ])
         const aJson = await analyseRes.json()
         const sJson = await statsRes.json()
-        if (aJson.success) setAnalyses(aJson.data || [])
-        setPatientStats(sJson)
+        // Une erreur du serveur ne doit pas s'afficher comme une journee a
+        // zero analyse et zero franc.
+        if (!analyseRes.ok || !aJson.success)
+          throw new Error(
+            aJson.message || 'Impossible de charger les analyses du tableau de bord.'
+          )
+        setAnalyses(aJson.data || [])
+        setPatientStats(statsRes.ok ? sJson : null)
       } catch (e) {
         if (e.name !== 'AbortError') setError(e.message)
       } finally {
-        setLoading(false)
+        // Requete annulee : ne pas afficher des zeros avant la fin du vrai
+        // chargement.
+        if (!ctrl.signal.aborted) setLoading(false)
       }
     }
     fetchAll()
@@ -128,9 +136,10 @@ const HomeContent = () => {
       if (isSameDay(d, now)) {
         todayList.push(a)
         caJour += num(a.prixTotal)
-        if (a.statusPayement === 'Payée') encaisseJour += num(a.prixTotal)
-        else if (a.statusPayement === 'Reliquat')
-          encaisseJour += num(a.prixTotal) - num(a.reliquat)
+        // Encaisse = argent reellement recu du patient (avance). Compter
+        // le prix total d'un dossier « Payée » ajoutait la part de
+        // l'assurance, qui n'est pas encore reglee.
+        encaisseJour += num(a.avance)
         if (a.userId?._id) patientsJour.add(String(a.userId._id))
         if (Array.isArray(a.tests))
           a.tests.forEach((t) => testsAujourdhui.add(t._id || t))
@@ -315,7 +324,7 @@ const HomeContent = () => {
           label="Analyses cette semaine"
           value={stats.nbSemaine}
           variation={stats.variationSemaine}
-          color="from-violet-500 to-fuchsia-500"
+          color="from-slate-600 to-slate-700"
         />
         <BigKpi
           icon={faMoneyBillWave}

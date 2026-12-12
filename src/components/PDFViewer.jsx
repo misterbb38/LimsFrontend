@@ -79,7 +79,12 @@ import { useLocation } from 'react-router-dom'
 const PDFViewer = () => {
   const location = useLocation()
   const searchParams = new URLSearchParams(location.search)
-  const pdfBlobUrl = searchParams.get('pdfBlobUrl')
+  // N'afficher qu'un PDF genere par l'application elle-meme (adresse blob de
+  // ce site) : la page est publique et l'adresse vient de l'URL, une adresse
+  // « javascript: » y aurait ete executee avec la session de l'utilisateur.
+  const brut = searchParams.get('pdfBlobUrl')
+  const pdfBlobUrl =
+    brut && brut.startsWith(`blob:${window.location.origin}/`) ? brut : null
 
   const iframeRef = useRef(null)
 

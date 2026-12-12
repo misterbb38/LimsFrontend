@@ -55,13 +55,31 @@ const [pc2Quantity, setPc2Quantity] = useState(0)
 
   const apiUrl = import.meta.env.VITE_APP_API_BASE_URL
 
+  // Chargement A L'OUVERTURE de la fenetre (et non a l'affichage de la
+  // liste) :
+  //  - « Annuler » puis rouvrir repart des donnees enregistrees (les
+  //    modifications abandonnees restaient et partaient au prochain
+  //    enregistrement) ;
+  //  - la page Analyses ne lance plus 3 requetes par ligne (dont tout le
+  //    catalogue) a chaque affichage.
+  const [pret, setPret] = useState(false)
   useEffect(() => {
-    fetchPartenaires()
-    if (analyseId) {
-      fetchAnalyseData()
+    if (!showModal) return
+    let annule = false
+    setPret(false)
+    setModeTest(false)
+    Promise.all([
+      fetchPartenaires(),
+      analyseId ? fetchAnalyseData() : null,
+      fetchAvailableTests(),
+    ]).finally(() => {
+      if (!annule) setPret(true)
+    })
+    return () => {
+      annule = true
     }
-    fetchAvailableTests()
-  }, [analyseId])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showModal, analyseId])
 
   const fetchPartenaires = async () => {
     const userInfo = JSON.parse(localStorage.getItem('userInfo'))
@@ -258,6 +276,28 @@ setPc2Quantity(data.data.pc2 > 0 ? Math.round(data.data.pc2 / 4000) : 0)
       setIsLoading(false)
       return
     }
+    // Valeurs impossibles : une couverture au-dela de 100 % donnait une part
+    // patient negative, une reduction negative augmentait le prix.
+    const couv = Number(pourcentageCouverture) || 0
+    if (selectedPartenaireId && (couv < 0 || couv > 100)) {
+      alert('Le pourcentage de couverture doit être compris entre 0 et 100.')
+      setIsLoading(false)
+      return
+    }
+    if (
+      hasReduction === 'oui' &&
+      (Number(reductionValue) < 0 ||
+        (reductionType === 'pourcentage' && Number(reductionValue) > 100))
+    ) {
+      alert('La réduction doit être positive (et au plus 100 en pourcentage).')
+      setIsLoading(false)
+      return
+    }
+    if (Number(deplacement) < 0) {
+      alert('Le déplacement ne peut pas être négatif.')
+      setIsLoading(false)
+      return
+    }
 
     const formData = new FormData()
     selectedTests.forEach((test) => {
@@ -353,6 +393,12 @@ formData.append('pc2', pc2Quantity * 4000) // Calculer le montant total PC2
         <div className="modal modal-open">
           <div className="modal-box w-11/12 max-w-3xl">
             <h3 className="font-bold text-lg">Modifier l'analyse</h3>
+            {!pret && (
+              <div className="flex items-center gap-2 py-2 text-sm opacity-70">
+                <span className="loading loading-spinner loading-sm text-primary"></span>
+                Chargement du dossier…
+              </div>
+            )}
             <form onSubmit={handleSubmit}>
               {/* Mode test : modifier manuellement le numero d'analyse */}
               <div className="mb-3 rounded-lg border border-warning/40 bg-warning/10 p-3">
@@ -785,7 +831,11 @@ formData.append('pc2', pc2Quantity * 4000) // Calculer le montant total PC2
                     <span className="loading loading-spinner text-primary"></span>
                   </div>
                 ) : (
-                  <button type="submit" className="btn btn-primary">
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={!pret}
+                  >
                     Enregistrer
                   </button>
                 )}

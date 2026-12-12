@@ -1,6 +1,12 @@
 
 
-import { useState, useEffect, forwardRef, useImperativeHandle } from 'react'
+import {
+  useState,
+  useEffect,
+  useRef,
+  forwardRef,
+  useImperativeHandle,
+} from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faDownload, faFileWord } from '@fortawesome/free-solid-svg-icons'
 import jsPDF from 'jspdf'
@@ -26,9 +32,28 @@ import {
  *     Utilise par <ShareResultatButton/>. Le bouton reste visible quand meme.
  */
 const GenerateResultatButton = forwardRef(function GenerateResultatButton(
-  { invoice },
+  { invoice: invoiceRecu },
   ref
 ) {
+  // La page Analyses ne recoit plus qu'une liste legere (sans le detail des
+  // resultats) : dans ce cas le dossier complet est charge au clic, puis
+  // garde en memoire tant que la ligne n'a pas change.
+  const completRef = useRef({ source: null, dossier: null })
+  const dossierComplet = async () => {
+    if (!invoiceRecu?.listeLegere) return invoiceRecu
+    if (completRef.current.source === invoiceRecu && completRef.current.dossier)
+      return completRef.current.dossier
+    const apiUrl = import.meta.env.VITE_APP_API_BASE_URL
+    const token = JSON.parse(localStorage.getItem('userInfo') || '{}')?.token
+    const reponse = await fetch(`${apiUrl}/api/analyse/${invoiceRecu._id}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    const corps = await reponse.json()
+    if (!reponse.ok || !corps.success || !corps.data)
+      throw new Error(corps.message || 'Dossier introuvable')
+    completRef.current = { source: invoiceRecu, dossier: corps.data }
+    return corps.data
+  }
   const [user, setUser] = useState({
     nom: '',
     prenom: '',
@@ -159,6 +184,7 @@ const GenerateResultatButton = forwardRef(function GenerateResultatButton(
   // Toute la mise en page est dans utils/resultatPdf.js (moteur a flux
   // mesure, module pur). Ce composant ne fait que charger les images.
   const buildPdfBlob = async () => {
+    const invoice = await dossierComplet()
     // S'assure que le profil labo est charge AVANT de generer le PDF.
     await ensureUserLoaded()
     const doc = new jsPDF()
@@ -319,6 +345,7 @@ const GenerateResultatButton = forwardRef(function GenerateResultatButton(
   // et images embarquees proprement.
   const generateWord = async () => {
     try {
+      const invoice = await dossierComplet()
       await ensureUserLoaded()
       const {
         Document, Packer, Paragraph, TextRun, ImageRun, Header, Footer,

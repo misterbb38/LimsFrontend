@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faHome,
@@ -15,7 +14,7 @@ import {
 import logo from '../images/bioramlogo.png'
 
 function SidebarPatient() {
-  const [selectedMenuItem, setSelectedMenuItem] = useState(1)
+  const location = useLocation()
 
   const menuItems = [
     { id: 1, label: 'Accueil', route: '/partenaire-dash', icon: faHome },
@@ -46,9 +45,13 @@ function SidebarPatient() {
     },
   ]
 
-  const handleMenuItemClick = (id) => {
-    setSelectedMenuItem(id)
-  }
+  // L'entree surlignee suit l'adresse de la page (rechargement, lien direct).
+  const chemin = location.pathname.replace(/\/+$/, '').toLowerCase()
+  const selectedMenuItem = (
+    menuItems.find((item) => item.route.toLowerCase() === chemin) ||
+    menuItems[0]
+  ).id
+  const handleMenuItemClick = () => {}
 
   return (
     <>

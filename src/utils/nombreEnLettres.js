@@ -76,4 +76,14 @@ export const nombreEnLettres = (valeur) => {
   return parts.join(' ')
 }
 
+// Phrase complete d'un montant : « un million de francs CFA » (et non « un
+// million francs ») quand le montant est un nombre rond de millions.
+export function montantEnLettres(valeur) {
+  const n = Math.round(Number(valeur))
+  const mots = nombreEnLettres(valeur)
+  if (!mots) return ''
+  const rond = Number.isFinite(n) && n !== 0 && Math.abs(n) % 1e6 === 0
+  return `${mots}${rond ? ' de' : ''} francs CFA`
+}
+
 export default nombreEnLettres

@@ -21,6 +21,7 @@ const SignIn = () => {
   const apiUrl = import.meta.env.VITE_APP_API_BASE_URL
   const handleSubmit = async (e) => {
     e.preventDefault()
+    setError('')
     setLoading(true) // Début du chargement
     try {
       const response = await fetch(`${apiUrl}/api/user/login`, {
@@ -40,7 +41,6 @@ const SignIn = () => {
 
       // Stocker les infos de l'utilisateur et le token dans localStorage
       localStorage.setItem('userInfo', JSON.stringify(data))
-      console.log(data)
 
       if (data.userType === 'patient') {
         // Si l'abonnement expire dans 7 jours ou moins, rediriger vers /key
@@ -88,7 +88,7 @@ const SignIn = () => {
                   </label>
                   <input
                     type="text"
-                    placeholder="Entrez votre email"
+                    placeholder="Entrez votre NIP"
                     value={nip}
                     onChange={(e) => setNip(e.target.value)}
                     className="input input-bordered input-primary w-full max-w-xs"

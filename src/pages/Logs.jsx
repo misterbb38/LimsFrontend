@@ -48,11 +48,18 @@ function Logs() {
           setLogs(data.data)
           setTotalPages(data.totalPages)
           setTotal(data.total)
+        } else {
+          // Requete refusee : ne pas laisser l'ancienne liste a l'ecran.
+          setLogs([])
+          setTotalPages(1)
+          setTotal(0)
         }
       } catch (e) {
         if (e.name !== 'AbortError') console.error(e)
       } finally {
-        setLoading(false)
+        // Une requete annulee (filtre change entre-temps) ne doit pas
+        // eteindre l'indicateur de la requete suivante.
+        if (!ctrl.signal.aborted) setLoading(false)
       }
     }
     fetchLogs()
@@ -77,6 +84,34 @@ function Logs() {
     pdf: 'PDF',
     'calculer-nfs': 'Calcul NFS',
     log: 'Journal',
+    prelevement: 'Prélèvement',
+    'demande-payement': 'Demande de paiement',
+  }
+  // Groupe nominal de chaque ressource : [apres « a créé », apres « a modifié »].
+  const RESOURCE_PHRASE = {
+    analyse: ['une analyse', "l'analyse"],
+    user: ['un utilisateur', "l'utilisateur"],
+    partenaire: ['un partenaire', 'le partenaire'],
+    eti: ['une facture partenaire', 'la facture partenaire'],
+    test: ['un test', 'le test'],
+    resultats: ['un résultat', 'le résultat'],
+    fileresultats: ['un fichier de résultat', 'le fichier de résultat'],
+    notification: ['une notification', 'la notification'],
+    sms: ['un SMS', 'le SMS'],
+    hist: ['une étape', "l'étape"],
+    'report-templates': ['un modèle de rapport', 'le modèle de rapport'],
+    'share-resultat': ['un partage de résultat', 'le partage de résultat'],
+    pdf: ['un PDF', 'le PDF'],
+    'calculer-nfs': ['un calcul NFS', 'le calcul NFS'],
+    log: ['une entrée du journal', 'le journal'],
+    prelevement: ['un prélèvement', 'le prélèvement'],
+    'demande-payement': ['une demande de paiement', 'la demande de paiement'],
+  }
+  const groupeNominal = (r, creation) => {
+    const g = RESOURCE_PHRASE[r]
+    if (g) return g[creation ? 0 : 1]
+    const label = resourceLabel(r).toLowerCase()
+    return creation ? `un(e) ${label}` : label
   }
   const resourceLabel = (r) => RESOURCE_LABEL[r] || r || 'Ressource'
 
@@ -367,23 +402,21 @@ function Logs() {
                 : l.method === 'DELETE'
                   ? 'a supprimé'
                   : 'a modifié'
-            const resLabelTxt = resourceLabel(detectedRes).toLowerCase()
             const refLabel = l.resourceLabel
               ? l.resourceLabel.includes(' ')
                 ? ` "${l.resourceLabel}"`
                 : ` N° ${l.resourceLabel}`
               : ''
+            const nominal = groupeNominal(detectedRes, l.method === 'POST')
             const phrase = success
-              ? `${who} ${actionVerbe} ${
-                  l.method === 'POST' ? 'un' : "l'"
-                }${resLabelTxt}${refLabel}`
+              ? `${who} ${actionVerbe} ${nominal}${refLabel}`
               : `${who} a tenté de ${
                   l.method === 'POST'
                     ? 'créer'
                     : l.method === 'DELETE'
                       ? 'supprimer'
                       : 'modifier'
-                } ${resLabelTxt}${refLabel} mais l'action a échoué`
+                } ${nominal}${refLabel} mais l'action a échoué`
             // Format affichage d'une valeur (date, longue chaine...)
             const fmtVal = (v) => {
               if (v == null || v === '') return '(vide)'
@@ -391,6 +424,25 @@ function Logs() {
                 return new Date(v).toLocaleDateString('fr-FR')
               if (typeof v === 'number')
                 return v.toLocaleString('fr-FR')
+              if (typeof v === 'boolean') return v ? 'oui' : 'non'
+              // Valeur composee (observations, culture...) : jamais
+              // « [object Object] ».
+              if (Array.isArray(v))
+                return v.length === 0
+                  ? '(vide)'
+                  : v.every((x) => x == null || typeof x !== 'object')
+                    ? v.join(', ')
+                    : `${v.length} élément(s)`
+              if (typeof v === 'object') {
+                const morceaux = Object.entries(v)
+                  .filter(
+                    ([, x]) => x != null && x !== '' && typeof x !== 'object'
+                  )
+                  .map(([k, x]) => `${k} : ${x}`)
+                if (morceaux.length === 0) return '(détail modifié)'
+                const texte = morceaux.join(' ; ')
+                return texte.length > 160 ? texte.slice(0, 157) + '…' : texte
+              }
               return String(v)
             }
             return (

@@ -8,6 +8,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { examenRedige } from './examens-rediges.mjs'
 import { categorieSpeciale } from '../../src/utils/parametresSpeciaux.js'
 
 // getTestCategory, repris du formulaire, appelle categorieSpeciale : la
@@ -123,7 +124,53 @@ const depuisSeuils = (it) => {
 // Parametres sans reference au catalogue : resultat qualitatif pour une
 // recherche d'anticorps ou d'antigene, valeur chiffree pour un dosage.
 const QUALITATIF =
-  /^(AC |ANTI|ANTICO|ANTIGENE|SEROLOGIE|SYPHILIS|DOT |ANCA|BW|RPR|TPHA|ANTIPHOSPHO|IMMUNOFIXATION|TEST |LEUCOCYTURIE|TOXOPLASMOSE)/i
+  /^(HLA B|MUTATION|COQUELUCHE|ENTEROVIRUS|NEISSERIA|TRICHOMONAS|RECHERCHE|PHADIATOP|TROPHATOP|AC |ANTI|ANTICO|ANTIGENE|SEROLOGIE|SYPHILIS|DOT |ANCA|BW|RPR|TPHA|ANTIPHOSPHO|IMMUNOFIXATION|TEST |LEUCOCYTURIE|TOXOPLASMOSE)/i
+
+// Parametres dont le resultat est un texte redige dans le champ "valeur".
+const TEXTES = [
+  [
+    /CARYOTYPE|TRISOMIE/i,
+    '46,XX. Caryotype féminin normal.',
+    '47,XY,+21. Trisomie 21 libre et homogène, retrouvée sur les 20 mitoses analysées. Un conseil génétique est recommandé.',
+  ],
+  [
+    /FCV|FROTTIS/i,
+    'Frottis satisfaisant. Absence de lésion malpighienne intra-épithéliale ou de signe de malignité (NILM).',
+    'Frottis satisfaisant. Lésion malpighienne intra-épithéliale de bas grade (LSIL), avec koïlocytes. Un contrôle colposcopique est conseillé.',
+  ],
+  [
+    /M[ée]dullogramme/i,
+    'Moelle de richesse normale. Les trois lignées sont représentées, sans excès de blastes.',
+    'Moelle riche. Lignée granuleuse hyperplasique avec 28 % de blastes de taille moyenne, à cytoplasme basophile. Lignées érythroblastique et mégacaryocytaire diminuées. Aspect en faveur d’une leucémie aiguë.',
+  ],
+  [
+    /MYCOLOGIQUE|MYCETOME|LEISHMANIES/i,
+    'Examen direct négatif. Culture stérile après 3 semaines d’incubation.',
+    'Examen direct : présence de filaments mycéliens septés. Culture positive sur milieu de Sabouraud : Trichophyton rubrum.',
+  ],
+  [
+    /BRCA|CFTR|FISH|BCR ABL|IMMUNOHENOTYPAGE|HLA I et II|GENOTYPAGE/i,
+    'Absence d’anomalie détectée dans les limites de la technique utilisée.',
+    'Anomalie détectée à l’état hétérozygote. Résultat à confronter au contexte clinique et familial ; une consultation de génétique est recommandée.',
+  ],
+]
+const depuisTexte = (t) => {
+  const anapath = t.categories === 'ANATOMO-PATHOLOGIE'
+  const m = TEXTES.find(([re]) => re.test(t.nom))
+  if (m) return [{ valeur: m[1] }, { valeur: m[2] }]
+  if (anapath)
+    return [
+      {
+        valeur:
+          'Fragment biopsique de 0,6 cm, inclus en totalité. Absence de signe histologique de malignité.',
+      },
+      {
+        valeur:
+          'Deux fragments biopsiques de 0,8 cm et 0,5 cm, inclus en totalité. Muqueuse siège d’un infiltrat inflammatoire chronique modéré, avec quelques polynucléaires neutrophiles. Absence de dysplasie et de signe de malignité.',
+      },
+    ]
+  return null
+}
 
 const methodeDe = (machine) =>
   /minividas/i.test(machine)
@@ -476,6 +523,140 @@ const SPECIAUX = {
       ],
     }
   },
+  tauxProthrombine: (p) => {
+    const [tp, inr] = p === 1 ? ['85', '1,05'] : ['42', '2,10']
+    return {
+      exceptions: {
+        tauxProthrombine: { tp: { valeur: tp }, inr: { valeur: inr } },
+      },
+      pdf: [tp, inr, 'INR'],
+    }
+  },
+  qbc: (p) => ({
+    typePrelevement: 'Sang total',
+    exceptions: {
+      qbc:
+        p === 1
+          ? {
+              positivite: 'Négatif',
+              nombreCroix: 0,
+              densiteParasitaire: '',
+              especes: [],
+            }
+          : {
+              positivite: 'Positif',
+              nombreCroix: 2,
+              densiteParasitaire: '1200',
+              especes: ['Plasmodium falciparum'],
+            },
+    },
+    pdf: p === 1 ? ['Négatif'] : ['Positif', '1200', 'Plasmodium falciparum'],
+  }),
+  chargeVirale: (p) => ({
+    valeur: p === 1 ? '15' : '125000',
+    exceptions: { chargeVirale: { log: p === 1 ? '1,18' : '5,10' } },
+    pdf: [p === 1 ? '1,18' : '5,10', 'log'],
+  }),
+  hpv: (p) => ({
+    titre: 'POTENTIELLEMENT ONCOGENES',
+    exceptions: {
+      hpv:
+        p === 1
+          ? {
+              hpv16: 'Négative',
+              hpv18et45: 'Négative',
+              autresHpv: 'Négative',
+              indication: 'Dépistage',
+            }
+          : {
+              hpv16: 'Positive',
+              hpv18et45: 'Négative',
+              autresHpv: 'Positive',
+              indication: 'Contrôle',
+            },
+    },
+    pdf:
+      p === 1
+        ? ['HPV 16', 'Négative', 'Dépistage']
+        : ['HPV 16', 'Positive', 'Contrôle'],
+  }),
+  compteAddis: (p) => {
+    const [gb, gr, duree] =
+      p === 1 ? [108000, 54000, 180] : [1260000, 918000, 180]
+    return {
+      typePrelevement: 'Urines',
+      exceptions: {
+        compteAddis: {
+          leucocytesParMinute: v('', 'éléments/minute'),
+          leucocytesTotaux: v(gb, 'éléments'),
+          hematiesParMinute: v('', 'éléments/minute'),
+          hematiesTotales: v(gr, 'éléments'),
+          dureeRecueil: v(duree, 'minutes'),
+        },
+      },
+      calcul: [
+        ['compteAddis.leucocytesParMinute.valeur', Math.round(gb / duree)],
+        ['compteAddis.hematiesParMinute.valeur', Math.round(gr / duree)],
+      ],
+    }
+  },
+  spermogramme: (p) => {
+    const n = p === 1
+    const [vol, num] = n ? ['2,8', 64000000] : ['1,2', 6500000]
+    const m = (count, pourcentage) => ({ count, pourcentage })
+    return {
+      titre: 'SPERMOGRAMME',
+      typePrelevement: 'Sperme',
+      exceptions: {
+        spermogramme: {
+          dureeAbstinence: { valeur: n ? '4' : '3' },
+          modePrelevement: 'au laboratoire',
+          volume: { valeur: vol },
+          ph: { valeur: n ? '7,8' : '8,1' },
+          viscosite: n ? 'normale' : 'élevée',
+          aspect: n ? 'normal' : 'opalescent',
+          numeration: { valeur: num },
+          ejaculatTotal: { valeur: '' },
+          agglutinatsSpontanes: n ? 'absents' : 'quelques',
+          leucocytes: n ? 'Rares' : 'Nombreuses',
+          hematies: 'absentes',
+          cellulesRondes: n ? 'rares' : 'nombreuses',
+          spermatozoidesVivants: { valeur: n ? '68' : '41' },
+          mobiliteProgressive: { valeur: n ? '46' : '18' },
+          mobiliteNonProgressive: { valeur: n ? '14' : '12' },
+          immobiles: { valeur: n ? '40' : '70' },
+          morphoNormal: n ? m('12', '6') : m('4', '2'),
+          morphoAnormal: n ? m('188', '94') : m('196', '98'),
+          defautsTete: n ? m('150', '75') : m('176', '88'),
+          defautsPieceInter: n ? m('46', '23') : m('82', '41'),
+          defautsFlagelle: n ? m('30', '15') : m('64', '32'),
+          resteCytoplasmique: n ? m('6', '3') : m('14', '7'),
+          indexAnomaliesMultiples: { valeur: n ? '1,23' : '1,71' },
+          conclusionSpermogramme: n
+            ? 'Normozoospermie'
+            : 'Oligo-Asthénozoospermie',
+          conclusionSpermocytogramme: n ? 'Normal' : 'Tératospermie modérée',
+          commentaires: n ? [] : ['Contrôle à 3 mois recommandé'],
+        },
+      },
+      calcul: [
+        [
+          'spermogramme.ejaculatTotal.valeur',
+          Math.round(num * vol.replace(',', '.')),
+        ],
+      ],
+      pdf: n
+        ? ['2,8', '7,8', 'Normozoospermie', '1,23', 'au laboratoire']
+        : [
+            '1,2',
+            '8,1',
+            'Oligo-Asthénozoospermie',
+            'Tératospermie modérée',
+            'Contrôle à 3 mois recommandé',
+            '1,71',
+          ],
+    }
+  },
   saturationTransferrine: (p) => {
     const [fer, tf] = p === 1 ? [105, 2.6] : [31, 3.9]
     return {
@@ -537,11 +718,30 @@ export const matiereAuto = (o) => ({
             }
           return
         }
+        // Examen redige : saisi dans la vue complexe du formulaire.
+        const redige = examenRedige(t, p)
+        if (redige) {
+          saisie[cle] = { ...redige }
+          if (p === 2 && (t.conclusions || []).length)
+            saisie[cle].conclusion = String(
+              t.conclusions.find(
+                (c) => !/absence|normal|n[ée]gati|st[ée]rile/i.test(c)
+              ) || t.conclusions[0]
+            )
+              .trim()
+              .slice(0, 30)
+          if (nbModifs < 4 && i % 6 === 2) {
+            nbModifs++
+            modifs[cle] = { remarque: 'Résultat contrôlé.' }
+          }
+          return
+        }
         const ref = machineA ? t.valeurMachineA : t.valeurMachineB
         const it = machineA ? t.interpretationA : t.interpretationB
         const paire =
           depuisReference(ref) ||
           depuisSeuils(it) ||
+          depuisTexte(t) ||
           (QUALITATIF.test(t.nom.trim())
             ? [{ qualitatif: 'Négatif' }, { qualitatif: 'Positif' }]
             : [
@@ -551,7 +751,9 @@ export const matiereAuto = (o) => ({
         saisie[cle] = { ...base, ...paire[p - 1] }
         if (p === 2 && (t.conclusions || []).length)
           saisie[cle].conclusion = String(t.conclusions[0]).trim().slice(0, 30)
-        if (i % 5 === 0 && saisie[cle].valeur && !/\//.test(saisie[cle].valeur))
+        // Anteriorite et valeur modifiee : pour un resultat chiffre seulement.
+        const chiffre = /^-?\d+(?:[.,]\d+)?$/.test(saisie[cle].valeur || '')
+        if (i % 5 === 0 && chiffre)
           saisie[cle].ant = fmt(
             num(saisie[cle].valeur) * 0.9,
             decimales(saisie[cle].valeur)
@@ -559,7 +761,7 @@ export const matiereAuto = (o) => ({
         // Quelques modifications par profil (formulaire "Modifier").
         if (nbModifs < 4 && i % 6 === 2) {
           nbModifs++
-          modifs[cle] = saisie[cle].valeur
+          modifs[cle] = chiffre
             ? {
                 valeur: fmt(
                   num(saisie[cle].valeur) * 1.04,
@@ -568,7 +770,6 @@ export const matiereAuto = (o) => ({
                 remarque: 'Résultat contrôlé.',
               }
             : { remarque: 'Résultat contrôlé sur un second prélèvement.' }
-          if (/\//.test(saisie[cle].valeur || '')) delete modifs[cle].valeur
         }
       })
       return {

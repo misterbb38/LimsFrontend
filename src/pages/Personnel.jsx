@@ -93,10 +93,11 @@ function Personnel() {
         alert('Personnel supprimé avec succès.')
         fetchpersonnel()
       } else {
-        console.error('Failed to delete patient')
+        alert(data.message || 'La suppression a échoué.')
       }
     } catch (error) {
       console.error('Error deleting patient:', error)
+      alert('La suppression a échoué (réseau).')
     }
   }
 

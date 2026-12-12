@@ -102,9 +102,17 @@ export function ageToDateNaissance(annees, mois, jours) {
   const m = Number(mois) || 0
   const j = Number(jours) || 0
   if (a === 0 && m === 0 && j === 0) return ''
+  // On recule d'abord en annees et en mois depuis le 1er du mois, puis on
+  // remet le jour (borne au dernier jour du mois obtenu) : « 1 mois » saisi
+  // un 31 mars tombait sinon le 3 mars (le 31 fevrier n'existe pas) et
+  // l'age affiche devenait « 28 jours ».
   const d = new Date()
+  const jourDuMois = d.getDate()
+  d.setDate(1)
   d.setFullYear(d.getFullYear() - a)
   d.setMonth(d.getMonth() - m)
+  const dernierJour = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()
+  d.setDate(Math.min(jourDuMois, dernierJour))
   d.setDate(d.getDate() - j)
   // Format YYYY-MM-DD (local) pour un <input type="date"> et le backend.
   const pad = (n) => String(n).padStart(2, '0')

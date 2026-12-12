@@ -19,6 +19,8 @@ const Parametre = () => {
   })
   const [logo, setLogo] = useState(null) // Pour gérer le fichier image sélectionné
   const [isModified, setIsModified] = useState(false)
+  // Incremente par « Annuler » : recharge le profil enregistre.
+  const [recharge, setRecharge] = useState(0)
   const [showToast, setShowToast] = useState(false)
   const [toastMessage, setToastMessage] = useState('')
   const [isSuccess, setIsSuccess] = useState(true)
@@ -47,7 +49,7 @@ const Parametre = () => {
         }
 
         const data = await response.json()
-        console.log(data)
+        setIsModified(false)
         setUser({
           nom: data.nom || '',
           prenom: data.prenom || '',
@@ -68,7 +70,7 @@ const Parametre = () => {
     }
 
     fetchUserProfile()
-  }, [])
+  }, [recharge])
 
   const handleChange = (e) => {
     const { name, value } = e.target
@@ -87,6 +89,14 @@ const Parametre = () => {
     const token = userInfo?.token
     const apiUrl = import.meta.env.VITE_APP_API_BASE_URL
 
+    // Sans fichier choisi, le serveur repondait « succes » sans rien changer.
+    if (!logo) {
+      setIsSuccess(false)
+      setToastMessage('Choisissez d’abord une image de signature.')
+      setShowToast(true)
+      setTimeout(() => setShowToast(false), 3000)
+      return
+    }
     const formData = new FormData()
     formData.append('logo', logo)
 
@@ -111,10 +121,11 @@ const Parametre = () => {
         JSON.stringify({ ...userInfo, logo: data.logo })
       ) // Mettre à jour le localStorage
       setIsSuccess(true)
-      setToastMessage('Logo mis à jour avec succès !!')
+      setToastMessage('Signature mise à jour avec succès')
       setShowToast(true)
       setTimeout(() => setShowToast(false), 3000)
-      console.log(data)
+      setLogo(null)
+      e.target.reset?.()
     } catch (error) {
       console.error('Erreur lors de la mise à jour du logo :', error)
       setIsSuccess(false)
@@ -145,7 +156,12 @@ const Parametre = () => {
       }
 
       const updatedUser = await response.json()
-      localStorage.setItem('userInfo', JSON.stringify(updatedUser))
+      // Fusion : la reponse ne contient pas tous les champs de la session
+      // (partenaireId...).
+      localStorage.setItem(
+        'userInfo',
+        JSON.stringify({ ...userInfo, ...updatedUser })
+      )
       setUser((prev) => ({ ...prev, password: '' })) // vider le champ apres envoi
       setIsModified(false)
       setIsSuccess(true)
@@ -164,7 +180,7 @@ const Parametre = () => {
   return (
     <>
       <div className="bg-base-100 min-h-[800px]">
-        <NavigationBreadcrumb pageName="Settings" />
+        <NavigationBreadcrumb pageName="Profil" />
         <Chatbot />
         <div className="bg-base-100 base-content grid grid-cols-5 gap-8">
           <div className="col-span-5 xl:col-span-3">
@@ -186,7 +202,7 @@ const Parametre = () => {
                           className="grow bg-transparent text-base-content"
                           placeholder="Nom"
                           name="nom"
-                          value={user.nom}
+                          value={user.nom ?? ''}
                           onChange={handleChange}
                         />
                       </label>
@@ -199,7 +215,7 @@ const Parametre = () => {
                           className="grow bg-transparent text-base-content"
                           placeholder="Prénom"
                           name="prenom"
-                          value={user.prenom}
+                          value={user.prenom ?? ''}
                           onChange={handleChange}
                         />
                       </label>
@@ -214,7 +230,7 @@ const Parametre = () => {
                         className="grow bg-transparent text-base-content"
                         placeholder="Nom d'entreprise"
                         name="nomEntreprise"
-                        value={user.nomEntreprise}
+                        value={user.nomEntreprise ?? ''}
                         onChange={handleChange}
                       />
                     </label>
@@ -227,7 +243,7 @@ const Parametre = () => {
                         className="grow bg-transparent text-base-content"
                         placeholder="Email"
                         name="email"
-                        value={user.email}
+                        value={user.email ?? ''}
                         onChange={handleChange}
                       />
                     </label>
@@ -240,7 +256,7 @@ const Parametre = () => {
                         className="grow bg-transparent text-base-content"
                         placeholder="Numéro de téléphone"
                         name="telephone"
-                        value={user.telephone}
+                        value={user.telephone ?? ''}
                         onChange={handleChange}
                       />
                     </label>
@@ -253,7 +269,7 @@ const Parametre = () => {
                         className="grow bg-transparent text-base-content"
                         placeholder="Adresse"
                         name="adresse"
-                        value={user.adresse}
+                        value={user.adresse ?? ''}
                         onChange={handleChange}
                       />
                     </label>
@@ -279,7 +295,7 @@ const Parametre = () => {
                           'Pharmacien - Biologiste\nAncien Interne des Hôpitaux'
                         }
                         name="profil"
-                        value={user.profil}
+                        value={user.profil ?? ''}
                         onChange={handleChange}
                       />
                     </label>
@@ -296,7 +312,7 @@ const Parametre = () => {
                         className="grow bg-transparent text-base-content"
                         placeholder="Laisser vide pour ne pas changer"
                         name="password"
-                        value={user.password}
+                        value={user.password ?? ''}
                         onChange={handleChange}
                         autoComplete="new-password"
                       />
@@ -311,7 +327,7 @@ const Parametre = () => {
                         className="grow bg-transparent text-base-content"
                         placeholder="site"
                         name="site"
-                        value={user.site}
+                        value={user.site ?? ''}
                         onChange={handleChange}
                       />
                     </label>
@@ -342,9 +358,10 @@ const Parametre = () => {
                   <div className="flex justify-end gap-4.5">
                     <button
                       type="button" // Empêcher la soumission du formulaire
+                      onClick={() => setRecharge((n) => n + 1)}
                       className="flex justify-center rounded border border-stroke py-2 px-6 font-medium base-content hover:shadow-1 dark:border-strokedark"
                     >
-                      Annuller
+                      Annuler
                     </button>
                     <button
                       type="submit"
@@ -447,8 +464,9 @@ const Parametre = () => {
                       <button
                         className="flex justify-center rounded border border-stroke py-2 px-6 font-medium base-content hover:shadow-1 dark:border-strokedark "
                         type="reset"
+                        onClick={() => setLogo(null)}
                       >
-                        Annuller
+                        Annuler
                       </button>
                       <button
                         className="flex justify-center rounded bg-primary py-2 px-6 font-medium text-gray hover:bg-opacity-70"

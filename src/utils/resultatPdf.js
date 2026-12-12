@@ -107,8 +107,13 @@ export const sanitize = (v) =>
     .replace(/β/g, 'beta')
     .replace(/γ/g, 'gamma')
     .replace(/[\u00A0\u202F\u2009]/g, ' ')
-    // (sauf dans le nom des marqueurs "CA 15.3", "CA 19.9", "CA 72.4")
-    .replace(/(?<!\bCA\s?\d*)(\d)\.(\d)/gi, '$1,$2')
+    // (sauf dans le nom des marqueurs "CA 15.3", "CA 19.9", "CA 72.4", et
+    // dans un denombrement de germes ou le point separe les milliers :
+    // "DGU > 100.000/ml")
+    .replace(
+      /(?<!\bCA\s?\d*)(\d)\.(?!\d{3}(?:\.\d{3})*\s*\/\s*ml\b)(\d)/gi,
+      '$1,$2'
+    )
 
 /** MAJUSCULES SANS ACCENT (convention du laboratoire pour les titres). */
 export const upperNoAccent = (s) =>
@@ -1842,6 +1847,8 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
       .concat(obs.macroscopique || [])
       .map((o) => (typeof o === 'string' ? o : o?.valeur))
       .filter((v) => typeof v === 'string' && v.trim())
+      // "Laiteuses, abondantes et fétides" : une seule majuscule, en tete.
+      .map((v, i) => (i ? v.charAt(0).toLowerCase() + v.slice(1) : v))
     let macro = ''
     if (valeurs.length === 1) macro = valeurs[0]
     else if (valeurs.length === 2) macro = valeurs.join(' et ')

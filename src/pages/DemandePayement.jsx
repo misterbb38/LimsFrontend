@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import NavigationBreadcrumb from '../components/NavigationBreadcrumb'
 import Chatbot from '../components/Chatbot'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -52,7 +52,11 @@ function DemandePayement() {
     }
   }
 
+  // Numero de la derniere requete lancee : une reponse plus ancienne,
+  // arrivee en retard, ne doit pas ecraser la plus recente.
+  const requeteDemandes = useRef(0)
   const fetchDemandes = async () => {
+    const numero = ++requeteDemandes.current
     setLoading(true)
     try {
       const params = new URLSearchParams()
@@ -65,11 +69,12 @@ function DemandePayement() {
         { headers: { Authorization: `Bearer ${token()}` } }
       )
       const data = await res.json()
+      if (numero !== requeteDemandes.current) return
       if (data.success) setDemandes(data.data || [])
     } catch (e) {
       console.error(e)
     } finally {
-      setLoading(false)
+      if (numero === requeteDemandes.current) setLoading(false)
     }
   }
 
@@ -87,6 +92,9 @@ function DemandePayement() {
       setPreview(null)
       return
     }
+    // L'apercu du partenaire ou de la periode precedente ne doit pas rester
+    // affiche pendant le nouveau calcul.
+    setPreview(null)
     const ctrl = new AbortController()
     const loadPreview = async () => {
       setPreviewLoading(true)
@@ -105,10 +113,11 @@ function DemandePayement() {
         )
         const data = await res.json()
         if (data.success) setPreview(data)
+        else setPreview(null)
       } catch (e) {
         if (e.name !== 'AbortError') console.error(e)
       } finally {
-        setPreviewLoading(false)
+        if (!ctrl.signal.aborted) setPreviewLoading(false)
       }
     }
     loadPreview()
@@ -158,6 +167,12 @@ function DemandePayement() {
 
   const toggleStatus = async (d) => {
     const next = d.statusPayement === 'Payée' ? 'Impayée' : 'Payée'
+    if (
+      !window.confirm(
+        `Marquer la demande ${d.reference || ''} comme « ${next} » ?`
+      )
+    )
+      return
     try {
       const res = await fetch(
         `${apiUrl}/api/demande-payement/${d._id}`,
@@ -172,8 +187,10 @@ function DemandePayement() {
       )
       const data = await res.json()
       if (data.success) fetchDemandes()
+      else alert(data.message || 'La mise à jour du statut a échoué')
     } catch (e) {
       console.error(e)
+      alert('La mise à jour du statut a échoué (réseau)')
     }
   }
 

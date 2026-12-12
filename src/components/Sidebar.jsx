@@ -98,8 +98,7 @@
 
 // export default Sidebar
 
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faHome,
@@ -121,9 +120,10 @@ import {
   faSyringe, // Icone pour Prelevement
 } from '@fortawesome/free-solid-svg-icons'
 import logo from '../images/bioramlogo.png'
+import { STANDARD, FINANCE, AVEC_TECHNICIEN } from '../utils/roles'
 
 function Sidebar() {
-  const [selectedMenuItem, setSelectedMenuItem] = useState(1)
+  const location = useLocation()
 
   const userInfo = JSON.parse(localStorage.getItem('userInfo'))
   const userType = userInfo?.userType
@@ -135,20 +135,7 @@ function Sidebar() {
   //   Facture(Partenaire), Demandes paiement).
   // - technicien : uniquement Analyse, Patient (contacts) et Profil.
   // - preleveur, accueil : acces complet (non restreints pour le moment).
-  const FULL_ACCESS = [
-    'superadmin',
-    'medecin',
-    'docteur',
-    'preleveur',
-    'accueil',
-    'acceuil',
-  ]
-  // Pages generales (non financieres) : + biologiste
-  const STANDARD = [...FULL_ACCESS, 'biologiste']
-  // Pages financieres : PAS de biologiste ni technicien
-  const FINANCE = FULL_ACCESS
-  // Pages du technicien : Analyse, Patient, Profil
-  const AVEC_TECHNICIEN = [...STANDARD, 'technicien']
+  // Les listes de roles sont dans utils/roles.js (partagees avec App.jsx).
 
   const menuItems = [
     {
@@ -258,9 +245,14 @@ function Sidebar() {
     item.allowedUserTypes.includes(userType)
   )
 
-  const handleMenuItemClick = (id) => {
-    setSelectedMenuItem(id)
-  }
+  // L'entree surlignee suit l'adresse de la page : elle reste juste apres
+  // un rechargement, un lien direct ou la reouverture du menu.
+  const chemin = location.pathname.replace(/\/+$/, '').toLowerCase()
+  const selectedMenuItem = (
+    menuItems.find((item) => item.route.toLowerCase() === chemin) ||
+    menuItems[0]
+  ).id
+  const handleMenuItemClick = () => {}
 
   return (
     <>

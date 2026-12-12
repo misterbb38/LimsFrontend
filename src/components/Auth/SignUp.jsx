@@ -86,11 +86,7 @@ const SignUp = ({ onUser, fixedUserType }) => {
     // Ajouter le préfixe international +221 s'il n'est pas déjà présent
     if (digits.startsWith('221')) {
       return `+${digits}`
-    } else if (
-      digits.startsWith('77') ||
-      digits.startsWith('78') ||
-      digits.startsWith('78')
-    ) {
+    } else if (/^(7[05678]|33)\d{7}$/.test(digits)) {
       return `+221${digits}`
     } else {
       return phoneNumber // Retourner tel quel si le format est inattendu
@@ -152,6 +148,11 @@ const SignUp = ({ onUser, fixedUserType }) => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          // Le serveur n'accepte la creation d'un compte du personnel que
+          // d'un membre du personnel connecte.
+          ...(userInfo?.token
+            ? { Authorization: `Bearer ${userInfo.token}` }
+            : {}),
         },
         body: JSON.stringify({
           nom,
@@ -207,7 +208,7 @@ const SignUp = ({ onUser, fixedUserType }) => {
           sexe: '',
           partenaireId: '',
         })
-        onUser(data)
+        onUser?.(data)
       }
     } catch (error) {
       displayToast(
@@ -444,9 +445,10 @@ const SignUp = ({ onUser, fixedUserType }) => {
                 </div> */}
 
                 {!fixedUserType &&
-                  usertype !== 'accueil' &&
-                  usertype !== 'technicien' &&
-                  usertype !== 'preleveur' && (
+                  usertype &&
+                  !['accueil', 'acceuil', 'technicien', 'preleveur'].includes(
+                    usertype
+                  ) && (
                     <div className="mb-4">
                       <label
                         htmlFor="userType"
@@ -470,7 +472,9 @@ const SignUp = ({ onUser, fixedUserType }) => {
                         <option value="technicien">Technicien</option>
                         <option value="preleveur">Preleveur</option>
                         <option value="acceuil">Accueil</option>
-                        <option value="superadmin">Superadmin</option>
+                        {usertype === 'superadmin' && (
+                          <option value="superadmin">Superadmin</option>
+                        )}
                         <option value="partenaire">Partenaire</option>
                       </select>
                     </div>
@@ -549,7 +553,7 @@ const SignUp = ({ onUser, fixedUserType }) => {
 }
 
 SignUp.propTypes = {
-  onUser: PropTypes.func.isRequired,
+  onUser: PropTypes.func,
   fixedUserType: PropTypes.string,
 }
 

@@ -9,13 +9,11 @@ import SidebarPatient from './components/SidebarPatient'
 import SidebarPartenaire from './components/SidebarPartenaire'
 import PartenaireCliniqueList from './pages/PartenaireCliniqueList'
 import SignIn from './components/Auth/SignIn'
-import SignUp from './components/Auth/SignUp'
 import HomeContent from './components/index'
 import Analyse from './pages/Analyse'
 import PatientHome from './pages/PatientHome'
 import PartenaireClinique from './pages/partenaireCliniqueHome'
 import Ettiquette from './pages/Ettiquette'
-import Instruction from './pages/Instruction'
 import Parametre from './pages/Parametre'
 import PatientList from './pages/patientList'
 import Personnel from './pages/Personnel'
@@ -27,9 +25,19 @@ import Logs from './pages/Logs'
 import DemandePayement from './pages/DemandePayement'
 import Prelevement from './pages/Prelevement'
 
-import KeyExpired from './components/KeyExpired'
 import Notifications from './components/Notifications'
 import { isSessionExpired, clearSession } from './utils/auth'
+import { STANDARD, FINANCE, AVEC_TECHNICIEN, espaceDe } from './utils/roles'
+
+// Garde de route : le menu masque deja les pages interdites a un role, mais
+// l'adresse tapee a la main y menait quand meme.
+function Role({ allow, children }) {
+  const userInfo = JSON.parse(localStorage.getItem('userInfo') || 'null')
+  const type = userInfo?.userType
+  if (allow.includes(type)) return children
+  // Le technicien n'a pas de tableau de bord : sa page d'accueil est Analyse.
+  return <Navigate to={type === 'technicien' ? '/dash/Analyse' : '/dash'} replace />
+}
 
 function AppLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true)
@@ -54,7 +62,7 @@ function AppLayout() {
     <div className="flex h-screen bg-base-200">
       {isSidebarOpen && <Sidebar />}
       <div className="flex flex-col flex-1 overflow-hidden">
-        <TopBar toggleSidebar={toggleSidebar} />
+        <TopBar toggleSidebar={toggleSidebar} isSidebarOpen={isSidebarOpen} />
         <div className="flex-1 overflow-y-auto">
           <Outlet />
         </div>
@@ -73,11 +81,14 @@ function PatientDashboardLayout() {
     clearSession()
     return <Navigate to="/" replace />
   }
+  // Cet espace est celui des patients : les autres comptes vont au leur.
+  if (userInfo.userType !== 'patient')
+    return <Navigate to={espaceDe(userInfo.userType)} replace />
   return (
     <div className="flex h-screen bg-base-200">
-      <SidebarPatient toggleSidebar={toggleSidebar} />
+      {isSidebarOpen && <SidebarPatient />}
       <div className="flex flex-col flex-1 overflow-hidden">
-        <TopBar />
+        <TopBar toggleSidebar={toggleSidebar} isSidebarOpen={isSidebarOpen} />
         <div className="flex-1 overflow-y-auto">
           <Outlet />
         </div>
@@ -96,11 +107,14 @@ function PartenaireDashboardLayout() {
     clearSession()
     return <Navigate to="/" replace />
   }
+  // Cet espace est celui des cliniques partenaires.
+  if (userInfo.userType !== 'partenaire')
+    return <Navigate to={espaceDe(userInfo.userType)} replace />
   return (
     <div className="flex h-screen bg-base-200">
-      <SidebarPartenaire toggleSidebar={toggleSidebar} />
+      {isSidebarOpen && <SidebarPartenaire />}
       <div className="flex flex-col flex-1 overflow-hidden">
-        <TopBar />
+        <TopBar toggleSidebar={toggleSidebar} isSidebarOpen={isSidebarOpen} />
         <div className="flex-1 overflow-y-auto">
           <Outlet />
         </div>
@@ -136,29 +150,119 @@ function App() {
         {/* <Route path="/" element={<Home />} /> */}
         <Route path="/" element={<SignIn />} />
 
-        <Route path="/signup" element={<SignUp />} />
-        <Route path="/keyExpired" element={<KeyExpired />} />
+        {/* Pas de page d'inscription publique : les comptes sont crees par
+            le personnel depuis les pages Patient et Personnel. */}
 
         <Route path="/dash" element={<AppLayout />}>
-          <Route index element={<HomeContent />} />
-          <Route path="Analyse" element={<Analyse />} />
-          <Route path="patient" element={<PatientList />} />
-          <Route path="personnel" element={<Personnel />} />
+          <Route
+            index
+            element={
+              <Role allow={STANDARD}>
+                <HomeContent />
+              </Role>
+            }
+          />
+          <Route
+            path="Analyse"
+            element={
+              <Role allow={AVEC_TECHNICIEN}>
+                <Analyse />
+              </Role>
+            }
+          />
+          <Route
+            path="patient"
+            element={
+              <Role allow={AVEC_TECHNICIEN}>
+                <PatientList />
+              </Role>
+            }
+          />
+          <Route
+            path="personnel"
+            element={
+              <Role allow={STANDARD}>
+                <Personnel />
+              </Role>
+            }
+          />
           <Route
             path="partenaireclinique"
-            element={<PartenaireCliniqueList />}
+            element={
+              <Role allow={STANDARD}>
+                <PartenaireCliniqueList />
+              </Role>
+            }
           />
-          <Route path="test" element={<TestList />} />
-          <Route path="partenaire" element={<PartenaireList />} />
-          <Route path="ettiquette" element={<Ettiquette />} />
-          <Route path="partenairefacture" element={<PartenaireFacture />} />
-          <Route path="compta" element={<Compta />} />
-          <Route path="logs" element={<Logs />} />
-          <Route path="demande-payement" element={<DemandePayement />} />
-          <Route path="prelevement" element={<Prelevement />} />
+          <Route
+            path="test"
+            element={
+              <Role allow={STANDARD}>
+                <TestList />
+              </Role>
+            }
+          />
+          <Route
+            path="partenaire"
+            element={
+              <Role allow={STANDARD}>
+                <PartenaireList />
+              </Role>
+            }
+          />
+          <Route
+            path="ettiquette"
+            element={
+              <Role allow={STANDARD}>
+                <Ettiquette />
+              </Role>
+            }
+          />
+          <Route
+            path="partenairefacture"
+            element={
+              <Role allow={FINANCE}>
+                <PartenaireFacture />
+              </Role>
+            }
+          />
+          <Route
+            path="compta"
+            element={
+              <Role allow={FINANCE}>
+                <Compta />
+              </Role>
+            }
+          />
+          <Route
+            path="logs"
+            element={
+              <Role allow={STANDARD}>
+                <Logs />
+              </Role>
+            }
+          />
+          <Route
+            path="demande-payement"
+            element={
+              <Role allow={FINANCE}>
+                <DemandePayement />
+              </Role>
+            }
+          />
+          <Route
+            path="prelevement"
+            element={
+              <Role allow={AVEC_TECHNICIEN}>
+                <Prelevement />
+              </Role>
+            }
+          />
           <Route path="notification" element={<Notifications />} />
 
           <Route path="parametre" element={<Parametre />} />
+          {/* Adresse inconnue sous /dash : retour a l'accueil. */}
+          <Route path="*" element={<Navigate to="/dash" replace />} />
         </Route>
 
         <Route path="/patient-dash" element={<PatientDashboardLayout />}>
@@ -167,8 +271,10 @@ function App() {
           {/* <Route path="profile" element={<PatientProfile />} />{' '} */}
           {/* Profil du patient */}
           <Route path="parametre" element={<Parametre />} />{' '}
-          {/* Rendez-vous du patient */}
-          {/* Ajoutez d'autres sous-routes spécifiques aux patients ici */}
+          {/* Adresse inconnue dans l'espace patient : retour a son accueil
+              (elle renvoyait a la page de connexion alors que la session
+              etait toujours ouverte). */}
+          <Route path="*" element={<Navigate to="/patient-dash" replace />} />
         </Route>
 
         <Route path="/partenaire-dash" element={<PartenaireDashboardLayout />}>
@@ -177,10 +283,14 @@ function App() {
           {/* <Route path="profile" element={<PatientProfile />} />{' '} */}
           {/* Profil du patient */}
           <Route path="parametre" element={<Parametre />} />{' '}
-          {/* Rendez-vous du patient */}
-          {/* Ajoutez d'autres sous-routes spécifiques aux patients ici */}
+          <Route
+            path="*"
+            element={<Navigate to="/partenaire-dash" replace />}
+          />
         </Route>
         <Route path="pdf-viewer" element={<PDFViewer />} />
+        {/* Adresse inconnue : retour a la connexion (page blanche sinon). */}
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   )

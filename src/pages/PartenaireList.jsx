@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import EditpartenaireButton from '../components/EditPartenaireButton' // Ajustez le chemin d'importation selon votre structure de fichiers
 import NavigationBreadcrumb from '../components/NavigationBreadcrumb'
 import AddpartenairetForm from '../components/AddPartenaireForm'
@@ -11,6 +11,9 @@ function PartenaireList() {
   const [displayedPartenaires, setDisplayedPartenaires] = useState([])
   const [loading, setLoading] = useState(false) // Ajout d'un état pour le chargement
   const apiUrl = import.meta.env.VITE_APP_API_BASE_URL
+
+  // Dernier type choisi dans le filtre.
+  const typeFiltre = useRef('')
 
   // Fonction pour charger les partenaires
   const fetchpartenaires = async () => {
@@ -33,7 +36,14 @@ function PartenaireList() {
           (p) => p.typePartenaire !== 'clinique'
         )
         setpartenaires(sansCliniques)
-        setDisplayedPartenaires(sansCliniques)
+        // Le filtre de type choisi reste applique apres un rechargement
+        // (ajout, modification, suppression).
+        const type = typeFiltre.current
+        setDisplayedPartenaires(
+          type
+            ? sansCliniques.filter((p) => p.typePartenaire === type)
+            : sansCliniques
+        )
       } else {
         console.error('Failed to fetch partenaires')
       }
@@ -69,15 +79,17 @@ function PartenaireList() {
         // Rafraîchir la liste des partenaires après la suppression
         fetchpartenaires()
       } else {
-        console.error('Failed to delete partenaire')
+        alert(data.message || 'La suppression du partenaire a échoué.')
       }
     } catch (error) {
       console.error('Error deleting partenaire:', error)
+      alert('La suppression du partenaire a échoué (réseau).')
     }
   }
 
   // Fonction de filtrage
   const handleFilter = (filters) => {
+    typeFiltre.current = filters.typePartenaire || ''
     setLoading(true)
     const filteredPartenaires = partenaires.filter((partenaire) => {
       let match = true
@@ -140,6 +152,13 @@ function PartenaireList() {
               </tr>
             </thead>
             <tbody>
+              {displayedPartenaires.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="text-center opacity-60 py-6">
+                    Aucun partenaire.
+                  </td>
+                </tr>
+              )}
               {displayedPartenaires.map((partenaire) => (
                 <tr key={partenaire._id}>
                   <td>{partenaire.nom}</td>

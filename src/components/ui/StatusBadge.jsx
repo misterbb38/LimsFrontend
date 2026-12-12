@@ -67,6 +67,20 @@ const norm = (v) =>
     .replace(/\p{Diacritic}/gu, '')
     .trim()
 
+// Classes ecrites en toutes lettres : une classe construite par
+// concatenation (badge-${color}) n'est pas vue par Tailwind et pouvait
+// manquer dans le CSS de production (badge blanc sur blanc).
+const BADGE_CLASS = {
+  info: 'badge-info',
+  warning: 'badge-warning',
+  success: 'badge-success',
+  primary: 'badge-primary',
+  accent: 'badge-accent',
+  error: 'badge-error',
+  secondary: 'badge-secondary',
+  neutral: 'badge-neutral',
+}
+
 function StatusBadge({ value, type = 'status', compact = false, className = '' }) {
   if (!value) return null
   const key = norm(value)
@@ -78,7 +92,7 @@ function StatusBadge({ value, type = 'status', compact = false, className = '' }
     // "Dossier non prélevé") restent sur UNE ligne au lieu d'etre coupes
     // par la hauteur fixe du badge DaisyUI dans les cellules etroites.
     <span
-      className={`badge badge-${color} text-white font-medium px-2.5 py-1 whitespace-nowrap h-auto ${className}`}
+      className={`badge ${BADGE_CLASS[color] || 'badge-neutral'} text-white font-medium px-2.5 py-1 whitespace-nowrap h-auto ${className}`}
     >
       {label}
     </span>

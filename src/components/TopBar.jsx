@@ -9,6 +9,7 @@ import {
 } from 'react-icons/fi'
 import UserPhoto from '../assets/icone/react.svg'
 import { useNavigate } from 'react-router-dom' // Importer useNavigate
+import { clearSession } from '../utils/auth'
 
 const apiUrl = import.meta.env.VITE_APP_API_BASE_URL
 
@@ -53,6 +54,7 @@ function TopBar({ toggleSidebar, isSidebarOpen }) {
       nomEntreprise: userInfo.nomEntreprise || '',
       token: userInfo?.token,
       userId: userInfo?._id,
+      userType: userInfo.userType || '',
     })
   }, [])
 
@@ -97,9 +99,13 @@ function TopBar({ toggleSidebar, isSidebarOpen }) {
 
     // Initial fetch
     fetchUnreadNotificationsCount()
+    // Puis toutes les minutes : une nouvelle notification n'apparaissait
+    // qu'apres un rechargement de la page.
+    const minuteur = setInterval(fetchUnreadNotificationsCount, 60000)
 
     // Nettoyage de l'écouteur d'événements
     return () => {
+      clearInterval(minuteur)
       document.removeEventListener(
         'updateUnreadNotificationsCount',
         handleUpdateUnreadCount
@@ -108,14 +114,18 @@ function TopBar({ toggleSidebar, isSidebarOpen }) {
   }, [])
 
   const handleLogout = () => {
-    localStorage.clear() // Vide localStorage
+    // Ne retire que la session : le theme choisi est conserve.
+    clearSession()
     navigate('/') // Redirige vers la page de connexion
   }
 
   return (
     <div className="flex items-center justify-between bg-base-300 p-4 shadow">
       {/* Bouton de menu pour mobile */}
-      <button onClick={toggleSidebar} className="p-2 text-base-content ">
+      <button
+        onClick={() => toggleSidebar && toggleSidebar()}
+        className="p-2 text-base-content "
+      >
         {isSidebarOpen ? <FiChevronLeft size={24} /> : <FiMenu size={24} />}
       </button>
 
@@ -130,7 +140,10 @@ function TopBar({ toggleSidebar, isSidebarOpen }) {
       </div> */}
 
       <div className="flex items-center">
-        <div className="relative mx-4 indicator">
+        {/* Seul l'espace du personnel a une page de notifications. */}
+        <div
+          className={`relative mx-4 indicator ${baseEspace === '/dash' ? '' : 'hidden'}`}
+        >
           <FiBell
             className="cursor-pointer text-base-content"
             size={24}
@@ -142,9 +155,11 @@ function TopBar({ toggleSidebar, isSidebarOpen }) {
           {/* {unreadCount > 0 && (
     <span className="indicator-item badge badge-secondary">{unreadCount}</span>
   )} */}
-          <span className="indicator-item badge badge-primary">
-            {unreadCount}
-          </span>
+          {unreadCount > 0 && (
+            <span className="indicator-item badge badge-primary">
+              {unreadCount}
+            </span>
+          )}
         </div>
 
         <div className="relative mx-4">
@@ -156,14 +171,18 @@ function TopBar({ toggleSidebar, isSidebarOpen }) {
           {isSettingsMenuOpen && (
             <div className="absolute right-0 mt-2 py-2 w-48 bg-base-100 rounded-md shadow-xl z-50">
               <a
-                href={`${baseEspace}/parametre`}
-                className="block px-4 py-2 text-sm text-base-content hover:bg-base-200"
+                onClick={() => {
+                  // Navigation interne (un lien href rechargeait toute l'app).
+                  setIsSettingsMenuOpen(false)
+                  navigate(`${baseEspace}/parametre`)
+                }}
+                className="block px-4 py-2 text-sm text-base-content hover:bg-base-200 cursor-pointer"
               >
                 Réglages
               </a>
               <a
                 onClick={handleLogout}
-                className="block px-4 py-2 text-sm text-base-content hover:bg-base-200"
+                className="block px-4 py-2 text-sm text-base-content hover:bg-base-200 cursor-pointer"
               >
                 Déconnexion
               </a>
@@ -336,8 +355,8 @@ function TopBar({ toggleSidebar, isSidebarOpen }) {
 }
 
 TopBar.propTypes = {
-  toggleSidebar: PropTypes.func.isRequired,
-  isSidebarOpen: PropTypes.bool.isRequired,
+  toggleSidebar: PropTypes.func,
+  isSidebarOpen: PropTypes.bool,
 }
 
 export default TopBar

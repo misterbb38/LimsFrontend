@@ -52,6 +52,22 @@ const a = src.findIndex((l) =>
 let b = a
 while (!/^ {2}\}\)\s*$/.test(src[b])) b++
 const EXCEP_INITIAL = (0, eval)('({' + src.slice(a + 1, b).join('\n') + '})')
+const etatInitial = (nom) => {
+  const i = src.findIndex((l) =>
+    l.includes(
+      `const [${nom}, set${nom[0].toUpperCase()}${nom.slice(1)}] = useState({`
+    )
+  )
+  let j = i
+  while (!/^ {2}\}\)\s*$/.test(src[j])) j++
+  return (0, eval)('({' + src.slice(i + 1, j).join('\n') + '})')
+}
+const COMPLEXE_INITIAL = {
+  microscopique: etatInitial('microscopique'),
+  chimie: etatInitial('chimie'),
+  rechercheChlamydia: etatInitial('rechercheChlamydia'),
+  rechercheMycoplasmes: etatInitial('rechercheMycoplasmes'),
+}
 const normalizeDecimals = (input) => {
   if (input == null) return input
   if (typeof input === 'string')
@@ -103,6 +119,7 @@ const plat = (t) =>
   String(t)
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
+    .replace(/[’‘]/g, "'")
     .replace(/\s+/g, ' ')
     .toUpperCase()
 const contient = (texte, t) => plat(texte).includes(plat(t))
@@ -173,6 +190,53 @@ verifier(
     oublies.map((c) => c.nom).join(' ; ')
 )
 
+// Ce qui a ete saisi en vue complexe est-il enregistre tel quel ?
+const verifierComplexe = (nom, quand, r, cx) => {
+  const obs = r.observations || {}
+  verifier(
+    JSON.stringify(obs.macroscopique || []) ===
+      JSON.stringify(cx.macroscopique || []),
+    `${nom} : ${quand}, examen macroscopique "${obs.macroscopique}"`
+  )
+  for (const bloc of [
+    'microscopique',
+    'chimie',
+    'rechercheChlamydia',
+    'rechercheMycoplasmes',
+  ])
+    for (const [k, v] of Object.entries(cx[bloc] || {}))
+      verifier(
+        JSON.stringify(obs[bloc]?.[k]) === JSON.stringify(normalizeDecimals(v)),
+        `${nom} : ${quand}, ${bloc}.${k} = "${obs[bloc]?.[k]}" au lieu de "${v}"`
+      )
+  verifier(
+    (r.gram || '') === (cx.gram || ''),
+    `${nom} : ${quand}, Gram "${r.gram}"`
+  )
+  for (const k of ['culture', 'description'])
+    verifier(
+      (r.culture?.[k] || '') === (cx.culture?.[k] || ''),
+      `${nom} : ${quand}, culture.${k} = "${r.culture?.[k]}"`
+    )
+  const germes = r.culture?.germeIdentifie || []
+  const voulus = cx.culture?.germes || []
+  verifier(
+    germes.length === voulus.length,
+    `${nom} : ${quand}, ${germes.length} germe(s) au lieu de ${voulus.length}`
+  )
+  voulus.forEach((g, i) => {
+    verifier(
+      germes[i]?.nom === g.nom,
+      `${nom} : ${quand}, germe "${germes[i]?.nom}"`
+    )
+    for (const [ab, sens] of Object.entries(g.antibiogramme || {}))
+      verifier(
+        germes[i]?.antibiogramme?.[ab] === sens,
+        `${nom} : ${quand}, antibiogramme ${ab} = "${germes[i]?.antibiogramme?.[ab]}" au lieu de "${sens}"`
+      )
+  })
+}
+
 const creerAnalyse = async (patientId, liste) => {
   const fd = new FormData()
   fd.append('userId', patientId)
@@ -200,14 +264,17 @@ const corpsAjout = (analyse, patientId, t, p, s) => {
       !!conclusion,
       `${t.nom} : conclusion "${s.conclusion}" absente de la liste du catalogue`
     )
+  // Vue complexe (examen redige) : pas de valeur ni de machine, mais les
+  // observations, la culture et le Gram.
+  const cx = s.complexe
   return normalizeDecimals({
     analyseId: analyse._id,
     testId: t._id,
     patientId,
-    valeur: s.valeur || '',
-    methode: s.methode ?? p.methode,
-    machineA: t.machineA || 'pas de machine A',
-    machineB: t.machineB || 'Pas de machine B',
+    valeur: cx ? undefined : s.valeur || '',
+    methode: cx ? undefined : s.methode ?? p.methode,
+    machineA: cx ? undefined : t.machineA || 'pas de machine A',
+    machineB: cx ? undefined : t.machineB || 'Pas de machine B',
     statutMachine,
     statutInterpretation,
     typePrelevement: s.typePrelevement ?? p.typePrelevement ?? 'Sérum',
@@ -216,7 +283,32 @@ const corpsAjout = (analyse, patientId, t, p, s) => {
     datePrelevement: p.datePrelevement,
     remarque: s.remarque || '',
     updatedBy: accueil.id,
-    observations: {},
+    observations: cx
+      ? {
+          macroscopique: cx.macroscopique || [],
+          microscopique: {
+            ...COMPLEXE_INITIAL.microscopique,
+            ...cx.microscopique,
+          },
+          chimie: { ...COMPLEXE_INITIAL.chimie, ...cx.chimie },
+          rechercheChlamydia: {
+            ...COMPLEXE_INITIAL.rechercheChlamydia,
+            ...cx.rechercheChlamydia,
+          },
+          rechercheMycoplasmes: {
+            ...COMPLEXE_INITIAL.rechercheMycoplasmes,
+            ...cx.rechercheMycoplasmes,
+          },
+        }
+      : {},
+    culture: cx
+      ? {
+          description: cx.culture?.description || '',
+          culture: cx.culture?.culture || '',
+          germeIdentifie: cx.culture?.germes || [],
+        }
+      : undefined,
+    gram: cx ? cx.gram || '' : undefined,
     conclusion,
     exceptions: s.exceptions
       ? { ...EXCEP_INITIAL, ...s.exceptions }
@@ -283,6 +375,7 @@ for (const p of def.profils) {
       (r.conclusion || '') === (corps.conclusion || ''),
       `${t.nom} : conclusion non enregistree`
     )
+    if (s.complexe) verifierComplexe(t.nom, 'a la saisie', r, s.complexe)
     verifier(
       !!r.datePrelevement,
       `${t.nom} : date de prelevement non enregistree`
@@ -357,7 +450,10 @@ for (const p of def.profils) {
       culture: {
         description: d.culture?.description || '',
         culture: d.culture?.culture || '',
-        germeIdentifie: [],
+        germeIdentifie: (d.culture?.germeIdentifie || []).map((g) => ({
+          nom: g.nom,
+          antibiogramme: g.antibiogramme || {},
+        })),
       },
       gram: d.gram || '',
       conclusion: d.conclusion || '',
@@ -382,6 +478,8 @@ for (const p of def.profils) {
         new Date(r.datePrelevement).getTime(),
       `modification ${cle} : la date de prelevement a change`
     )
+    if (p.saisie[cle].complexe)
+      verifierComplexe(cle, 'apres modification', r, p.saisie[cle].complexe)
     for (const k of ['qualitatif', 'methode', 'typePrelevement', 'conclusion'])
       if (!(k in chg))
         verifier(
@@ -416,7 +514,10 @@ for (const p of def.profils) {
   const texte = r.boxes.map((x) => x.s).join('\n')
   for (const { cle, t } of tests) {
     const s = { ...p.saisie[cle], ...(p.modifs?.[cle] || {}) }
-    verifier(contient(texte, t.nom), `PDF : titre absent pour ${t.nom}`)
+    verifier(
+      contient(texte, s.titre || t.nom),
+      `PDF : titre absent pour ${t.nom}`
+    )
     for (const texteAttendu of s.pdf || [])
       verifier(
         contient(texte, texteAttendu),

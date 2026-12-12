@@ -12,13 +12,16 @@ function TestList() {
   const [tests, setTests] = useState([])
   const [loading, setLoading] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
+  // Recherche reellement appliquee (apres clic sur « Rechercher ») : le texte
+  // en cours de frappe ne doit pas partir avec un changement de page.
+  const [appliedSearch, setAppliedSearch] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
   const [totalPages, setTotalPages] = useState(0)
   const apiUrl = import.meta.env.VITE_APP_API_BASE_URL
 
   useEffect(() => {
     fetchTests()
-  }, [currentPage]) // Recharger à chaque changement de page
+  }, [currentPage, appliedSearch]) // Recharger à chaque changement de page ou de recherche
 
   const fetchTests = async (page = currentPage) => {
     setLoading(true)
@@ -26,7 +29,7 @@ function TestList() {
       const userInfo = JSON.parse(localStorage.getItem('userInfo'))
       const token = userInfo?.token
       const response = await fetch(
-        `${apiUrl}/api/test?page=${page}&search=${encodeURIComponent(searchTerm)}`,
+        `${apiUrl}/api/test?page=${page}&search=${encodeURIComponent(appliedSearch)}`,
         {
           method: 'GET',
           headers: {
@@ -36,6 +39,12 @@ function TestList() {
       )
       const data = await response.json()
       if (data.success) {
+        // Page vide au-dela de la derniere (suppression du dernier test de
+        // la page) : revenir a la derniere page existante.
+        if (data.data.length === 0 && page > 1) {
+          setCurrentPage(Math.max(1, data.totalPages || 1))
+          return
+        }
         setTests(data.data)
         setTotalPages(data.totalPages) // Assumant que l'API renvoie le nombre total de pages
       } else {
@@ -49,8 +58,10 @@ function TestList() {
   }
 
   const handleSearch = () => {
+    // L'effet ci-dessus recharge la liste (une seule requete).
+    if (currentPage === 1 && appliedSearch === searchTerm.trim()) fetchTests(1)
+    setAppliedSearch(searchTerm.trim())
     setCurrentPage(1) // Réinitialiser à la première page lors de la recherche
-    fetchTests(1)
   }
 
   const paginate = (pageNumber) => setCurrentPage(pageNumber)
@@ -76,7 +87,7 @@ function TestList() {
       const data = await response.json()
       if (data.success) {
         alert('Test supprimé avec succès.')
-        fetchTests() // Rafraîchir la liste des tests après la suppression
+        await fetchTests() // Rafraîchir la liste des tests après la suppression
       } else {
         throw new Error(data.message || 'Erreur lors de la suppression du test')
       }

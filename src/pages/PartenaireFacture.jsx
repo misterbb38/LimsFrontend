@@ -143,7 +143,7 @@ function PartenaireFacture() {
       } catch (error) {
         if (error.name !== 'AbortError') console.error('Erreur:', error)
       } finally {
-        setLoading(false)
+        if (!ctrl.signal.aborted) setLoading(false)
       }
     }
     fetchPartners()
@@ -271,7 +271,13 @@ function PartenaireFacture() {
         <select
           className="select select-bordered"
           value={mois}
-          onChange={(e) => setMois(e.target.value)}
+          onChange={(e) => {
+            setMois(e.target.value)
+            // Un mois sans annee additionnait ce mois sur toutes les
+            // annees : l'annee en cours est proposee par defaut.
+            if (e.target.value && !annee && !dateDebut && !dateFin)
+              setAnnee(String(new Date().getFullYear()))
+          }}
         >
           <option value="">Mois (tous)</option>
           {[
@@ -408,6 +414,13 @@ function PartenaireFacture() {
               </tr>
             </thead>
             <tbody>
+              {filteredPartners.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="text-center opacity-60 py-6">
+                    Aucun partenaire à facturer pour ces critères.
+                  </td>
+                </tr>
+              )}
               {filteredPartners.map((partner) => {
                 const isOpen = !!expandedPartners[partner.partenaireId]
                 return (
@@ -439,6 +452,8 @@ function PartenaireFacture() {
                           partner={partner}
                           mois={mois}
                           annee={annee}
+                          dateDebut={dateDebut}
+                          dateFin={dateFin}
                         />
                       </td>
                     </tr>
@@ -479,6 +494,13 @@ function PartenaireFacture() {
               </tr>
             </thead>
             <tbody>
+              {groupedPartners.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="text-center opacity-60 py-6">
+                    Aucun partenaire à facturer pour ces critères.
+                  </td>
+                </tr>
+              )}
               {groupedPartners.map((g) => {
                 const isOpen = !!expandedGroups[g.key]
                 const hasMultiple = g.filiales.length > 1
@@ -532,6 +554,8 @@ function PartenaireFacture() {
                             partner={g.filiales[0]}
                             mois={mois}
                             annee={annee}
+                            dateDebut={dateDebut}
+                            dateFin={dateFin}
                           />
                         )}
                       </td>
@@ -574,6 +598,8 @@ function PartenaireFacture() {
                                   partner={p}
                                   mois={mois}
                                   annee={annee}
+                                  dateDebut={dateDebut}
+                                  dateFin={dateFin}
                                 />
                               </td>
                             </tr>

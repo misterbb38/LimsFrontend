@@ -57,15 +57,17 @@ function EtiquetteList() {
 
     const filtered = etiquettes.filter((etiquette) => {
       const matchIdentifiantAnalyse = filters.identifiantAnalyse
-        ? etiquette.analyseId?.identifiant.includes(filters.identifiantAnalyse)
+        ? String(etiquette.analyseId?.identifiant || '').includes(
+            filters.identifiantAnalyse
+          )
         : true
       const matchNomPartenaire = filters.nomPartenaire
-        ? etiquette.partenaireId?.nom
+        ? String(etiquette.partenaireId?.nom || '')
             .toLowerCase()
             .includes(filters.nomPartenaire.toLowerCase())
         : true
       const matchTypePartenaire = filters.typePartenaire
-        ? etiquette.partenaireId?.typePartenaire
+        ? String(etiquette.partenaireId?.typePartenaire || '')
             .toLowerCase()
             .includes(filters.typePartenaire.toLowerCase())
         : true
@@ -75,7 +77,8 @@ function EtiquetteList() {
 
       let matchDate = true
       if (filters.date) {
-        const filterDate = new Date(filters.date).setHours(0, 0, 0, 0)
+        // T00:00 : jour lu en heure locale, comme la date de l'etiquette.
+        const filterDate = new Date(filters.date + 'T00:00').setHours(0, 0, 0, 0)
         const etiquetteDate = new Date(etiquette.createdAt).setHours(0, 0, 0, 0)
         matchDate = filterDate === etiquetteDate
       }
@@ -98,11 +101,22 @@ function EtiquetteList() {
     })
 
     setFilteredEtiquettes(filtered)
-    setCurrentPage(1)
+    // Apres une action sur une ligne (payee/impayee, date), rester sur la
+    // page en cours ; revenir en page 1 seulement si le filtre change.
+    if (!garderPage) setCurrentPage(1)
   }
-  // Calcul de la somme totale des sommes payées pour les étiquettes filtrées
+  // Totaux des etiquettes filtrees : montant total a payer, et part deja
+  // payee (le libelle « sommes payées » additionnait aussi les impayees).
+  const totalSommeAPayer = filteredEtiquettes.reduce(
+    (acc, etiquette) => acc + (Number(etiquette.sommeAPayer) || 0),
+    0
+  )
   const totalSommePayee = filteredEtiquettes.reduce(
-    (acc, etiquette) => acc + Number(etiquette.sommeAPayer),
+    (acc, etiquette) =>
+      acc +
+      (etiquette.statusPayement === 'Payée'
+        ? Number(etiquette.sommeAPayer) || 0
+        : 0),
     0
   )
 
@@ -200,7 +214,15 @@ function EtiquetteList() {
       ) : (
         <>
           <div className="total-somme-payee">
-            <h3>Total des sommes payées: {totalSommePayee.toFixed(2)} CFA</h3>
+            <h3>
+              Total à payer : {Math.round(totalSommeAPayer).toLocaleString('fr-FR')}{' '}
+              CFA — dont payé :{' '}
+              {Math.round(totalSommePayee).toLocaleString('fr-FR')} CFA — reste :{' '}
+              {Math.round(totalSommeAPayer - totalSommePayee).toLocaleString(
+                'fr-FR'
+              )}{' '}
+              CFA
+            </h3>
           </div>
           <div className="overflow-x-auto">
             <table className="table w-full">
@@ -228,6 +250,13 @@ function EtiquetteList() {
                 </tr>
               </thead>
               <tbody>
+                {currentEtiquettes.length === 0 && (
+                  <tr>
+                    <td colSpan={7} className="text-center opacity-60 py-6">
+                      Aucune étiquette pour ces critères.
+                    </td>
+                  </tr>
+                )}
                 {currentEtiquettes.map((etiquette) => {
                   const isPaye = etiquette.statusPayement === 'Payée'
                   const togglePayement = async () => {
@@ -252,8 +281,10 @@ function EtiquetteList() {
                         }
                       )
                       if (response.ok) fetchEtiquettes()
+                      else alert('La mise à jour du statut de paiement a échoué.')
                     } catch (err) {
                       console.error(err)
+                      alert('La mise à jour du statut de paiement a échoué (réseau).')
                     }
                   }
                   return (

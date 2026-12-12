@@ -72,10 +72,22 @@ function AddCliniqueForm({ onPartenaireChange }) {
           sexe: 'homme',
           userType: 'partenaire',
           partenaireId,
+          // Un numero deja porte par un autre compte n'empeche pas de creer
+          // le compte de la clinique.
+          forcePhone: true,
         }),
       })
       if (!userRes.ok) {
         const err = await userRes.json().catch(() => ({}))
+        // Le compte n'a pas pu etre cree : retirer la fiche partenaire deja
+        // creee, sinon il reste une clinique sans compte et un doublon au
+        // prochain essai.
+        if (partenaireId) {
+          await fetch(`${apiUrl}/api/partenaire/${partenaireId}`, {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${token}` },
+          }).catch(() => {})
+        }
         throw new Error(
           err.message || `Echec creation compte (${userRes.status})`
         )

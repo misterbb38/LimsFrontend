@@ -3,7 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faFilePdf } from '@fortawesome/free-solid-svg-icons'
 import jsPDF from 'jspdf'
 import PropTypes from 'prop-types'
-import { nombreEnLettres as numberToWords } from '../utils/nombreEnLettres'
+import { montantEnLettres } from '../utils/nombreEnLettres'
 import logoLeft from '../images/bioramlogo.png'
 
 const apiUrl = import.meta.env.VITE_APP_API_BASE_URL
@@ -174,15 +174,25 @@ function GenerateFactureGroupePartenaire({ group, mois, annee }) {
           addFooter()
           currentY = 30
         }
-        doc.text(String(f.partenaire || f.nom || '-'), 25, currentY, {
-          maxWidth: 80,
-        })
+        // Un nom sur plusieurs lignes decale la ligne suivante d'autant
+        // (il la recouvrait).
+        const nomLignes = doc.splitTextToSize(
+          String(f.partenaire || f.nom || '-'),
+          80
+        )
+        doc.text(nomLignes, 25, currentY)
         doc.text(String(f.typePartenaire || group.dominantType || '-'), 110, currentY)
         doc.text(String(f.count || 0), 140, currentY, { align: 'right' })
         doc.text(fmtCFA(f.totalSomme), 185, currentY, { align: 'right' })
-        currentY += 7
+        currentY += 7 + (nomLignes.length - 1) * 4
       })
 
+      // Le bloc total tient sur la meme page (il s'imprimait sur le pied).
+      if (currentY + 35 > 270) {
+        doc.addPage()
+        addFooter()
+        currentY = 30
+      }
       // Ligne separation totale
       currentY += 3
       doc.setLineWidth(0.5)
@@ -200,7 +210,10 @@ function GenerateFactureGroupePartenaire({ group, mois, annee }) {
       doc.setFont('helvetica', 'normal')
       doc.setFontSize(10)
       doc.text(
-        `Arrêtée à la somme de : ${numberToWords(totalSomme)} francs CFA`,
+        doc.splitTextToSize(
+          `Arrêtée à la somme de : ${montantEnLettres(totalSomme)}`,
+          170
+        ),
         20,
         currentY
       )
@@ -208,8 +221,13 @@ function GenerateFactureGroupePartenaire({ group, mois, annee }) {
       addPageNumbers(doc)
       const blob = doc.output('blob')
       const url = URL.createObjectURL(blob)
-      window.open(url, '_blank')
-      URL.revokeObjectURL(url)
+      if (!window.open(url, '_blank'))
+        alert(
+          'Le navigateur a bloqué l’ouverture du PDF : autorisez les fenêtres pop-up pour ce site.'
+        )
+      // Liberee plus tard : la liberer tout de suite pouvait donner un
+      // onglet vide et empechait de recharger le PDF.
+      setTimeout(() => URL.revokeObjectURL(url), 120000)
     } catch (error) {
       console.error('Erreur lors de la génération du PDF groupe:', error)
       alert('Une erreur est survenue lors de la génération du PDF.')

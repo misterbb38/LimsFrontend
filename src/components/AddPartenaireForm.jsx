@@ -37,15 +37,18 @@ function AddPartenaireForm({ onPartenaireChange }) {
       })
 
       if (response.ok) {
-        setToastMessage('patenaire ajouté avec succès')
+        setToastMessage('Partenaire ajouté avec succès')
         setIsSuccess(true)
         onPartenaireChange()
         setNom('')
         setTelephone('')
+        // L'email du partenaire precedent restait dans le champ et partait
+        // avec le partenaire suivant.
+        setEmail('')
         setTypePartenaire('')
       } else {
         const errorData = await response.json()
-        setToastMessage(errorData.message || "Échec de l'ajout du patenaire")
+        setToastMessage(errorData.message || "Échec de l'ajout du partenaire")
         setIsSuccess(false)
       }
     } catch (error) {
@@ -109,9 +112,10 @@ function AddPartenaireForm({ onPartenaireChange }) {
             name="typePartenaire"
             value={typePartenaire}
             onChange={(e) => setTypePartenaire(e.target.value)}
+            required
           >
-            <option disabled value="" selected>
-              Choisissez une type
+            <option disabled value="">
+              Choisissez un type
             </option>
             <option value="assurance">assurance</option>
             <option value="ipm">ipm</option>
@@ -125,8 +129,12 @@ function AddPartenaireForm({ onPartenaireChange }) {
           </div>
         )}
 
-        <button type="submit" className="mt-2 mb-2 btn btn-primary">
-          Ajouter un patenaire
+        <button
+          type="submit"
+          className="mt-2 mb-2 btn btn-primary"
+          disabled={isLoading}
+        >
+          Ajouter un partenaire
         </button>
       </form>
     </>

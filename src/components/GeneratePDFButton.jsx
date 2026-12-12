@@ -190,7 +190,7 @@ function GeneratePDFButton({ invoice }) {
       // doc.text(`Informations du patient`, 130, currentY)
       doc.text(`Nº Dossier: ${invoice?.identifiant}`, 135, currentY + 7)
       doc.text(
-        `Nom: ${invoice.userId.prenom.toUpperCase()} ${invoice.userId.nom.toUpperCase()}`,
+        `Nom: ${String(invoice.userId?.prenom || '').toUpperCase()} ${String(invoice.userId?.nom || '').toUpperCase()}`,
         135,
         currentY + 12
       )
@@ -350,7 +350,7 @@ function GeneratePDFButton({ invoice }) {
         doc.text(doc.splitTextToSize(test.nom, 50), 30, textY) // Nom du test
 
         if (afficherCoefB) {
-          const coeficiantB = test.coeficiantB // Utiliser 1 comme valeur par défaut pour coeficiantB
+          const coeficiantB = test.coeficiantB ?? '' // jamais « undefined » imprime
           doc.text(`${coeficiantB}`, 110, textY) // Afficher Coefficient B si afficherCoefB est true
         }
 
@@ -405,7 +405,13 @@ function GeneratePDFButton({ invoice }) {
       // la part patient.
       const montantHT =
         effectiveType === 'clinique' ? invoice.prixTotal : invoice.prixPatient
-      const hasReduction = invoice.reduction > 0
+      // La remise n'est appliquee par le serveur que si son type est
+      // renseigne, et jamais pour une clinique (part patient nulle) : ne pas
+      // imprimer une remise qui n'a pas eu d'effet.
+      const hasReduction =
+        invoice.reduction > 0 &&
+        !!invoice.typeReduction &&
+        effectiveType !== 'clinique'
 
       const hasAjustements =
         pc1Count > 0 || pc2Count > 0 || hasDeplacement || showTotalB
@@ -467,7 +473,7 @@ function GeneratePDFButton({ invoice }) {
 
         if (hasReduction) {
           const reductionSuffix =
-            invoice.typeReduction === 'montant' ? ' ' : '%'
+            invoice.typeReduction === 'montant' ? 'CFA' : '%'
           const reductionText = `Remise: ${invoice.reduction.toFixed(0)} ${reductionSuffix}`
           doc.text(reductionText, 35, currentY)
         }
@@ -477,8 +483,13 @@ function GeneratePDFButton({ invoice }) {
         currentY += 2
       }
       // Dernière ligne verte
-      if (currentY > 250) {
-        // Encore une vérification avant d'ajouter la ligne finale
+      // Place necessaire sous la liste : tableau des totaux (assurance, IPM,
+      // Sococim) et lignes Reliquat / Acompte. Sans cette reserve, ils
+      // s'imprimaient sur le pied de page des longues factures.
+      const placeTotaux =
+        (['ipm', 'assurance', 'sococim'].includes(effectiveType) ? 30 : 8) +
+        (invoice.statusPayement === 'Reliquat' ? 12 : 0)
+      if (currentY + placeTotaux > 272) {
         doc.addPage()
         currentY = 10
         addFooter()
@@ -507,9 +518,9 @@ function GeneratePDFButton({ invoice }) {
         // Valeurs pour la troisième ligne
         let values = [
           'Total en Cfa (Xof)',
-          `${invoice.prixTotal.toFixed(0)} `,
-          `${invoice.prixPartenaire.toFixed(0)} `,
-          `${invoice.prixPatient.toFixed(0)} `,
+          `${(Number(invoice.prixTotal) || 0).toFixed(0)} `,
+          `${(Number(invoice.prixPartenaire) || 0).toFixed(0)} `,
+          `${(Number(invoice.prixPatient) || 0).toFixed(0)} `,
         ]
 
         // Largeur des colonnes (diviser la largeur totale par le nombre de colonnes)
@@ -591,11 +602,19 @@ function GeneratePDFButton({ invoice }) {
         doc.setFont('helvetica', 'normal')
         doc.setFontSize(9)
         currentY += 5 // Ajuster la position Y pour le reliquat
-        doc.text(`Reliquat: ${invoice?.reliquat.toFixed(0)} CFA`, 138, currentY)
+        doc.text(
+          `Reliquat: ${(Number(invoice?.reliquat) || 0).toFixed(0)} CFA`,
+          138,
+          currentY
+        )
 
         currentY += 5
 
-        doc.text(`Acompte: ${invoice?.avance.toFixed(0)} CFA`, 138, currentY)
+        doc.text(
+          `Acompte: ${(Number(invoice?.avance) || 0).toFixed(0)} CFA`,
+          138,
+          currentY
+        )
       }
       currentY += 10
 
@@ -680,7 +699,7 @@ function GeneratePDFButton({ invoice }) {
 
         // Cas extreme : si la mise en garde ne tient meme plus sur la page
         // courante, on en cree une nouvelle (rarissime).
-        if (miseEnGardeY + miseEnGardeHeight > 287) {
+        if (miseEnGardeY + miseEnGardeHeight > 275) {
           doc.addPage()
           addFooter()
           miseEnGardeY = 20
@@ -699,10 +718,13 @@ function GeneratePDFButton({ invoice }) {
       // Créez une URL à partir du blob
       const url = URL.createObjectURL(blob)
       // Ouvrez le PDF dans un nouvel onglet
-      window.open(url, '_blank')
-      // Optionnel : libérez l'URL du blob après ouverture
-      URL.revokeObjectURL(url)
-      console.log(invoice)
+      if (!window.open(url, '_blank'))
+        alert(
+          'Le navigateur a bloqué l’ouverture du PDF : autorisez les fenêtres pop-up pour ce site.'
+        )
+      // Liberee plus tard : la liberer tout de suite pouvait donner un
+      // onglet vide et empechait de recharger le PDF.
+      setTimeout(() => URL.revokeObjectURL(url), 120000)
     } catch (error) {
       console.error('Erreur lors de la génération du PDF:', error)
       alert('Une erreur est survenue lors de la génération du PDF.')

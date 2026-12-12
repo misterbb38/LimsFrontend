@@ -41,6 +41,7 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
     })
   }
 
+  const [echecChargement, setEchecChargement] = useState(false)
   useEffect(() => {
     fetchAnalyseData(analyseId)
   }, [analyseId, apiUrl])
@@ -59,10 +60,13 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
       const data = await response.json()
       if (data.success) {
         setAnalyseData(data.data)
-        console.log(analyseData)
+        setEchecChargement(false)
+      } else {
+        setEchecChargement(true)
       }
     } catch (error) {
       console.error("Erreur lors de la récupération de l'analyse:", error)
+      setEchecChargement(true)
     }
   }
 
@@ -89,7 +93,9 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
       if (data.success) {
         setIsSuccess(true)
         setToastMessage('SMS envoyé avec succès')
-        fetchAnalyseData()
+        // Sans identifiant, la requete partait sur /api/analyse/undefined
+        // et le compteur de SMS n'etait pas mis a jour.
+        fetchAnalyseData(analyseId)
       } else {
         setIsSuccess(false)
         setToastMessage("Échec de l'envoi du SMS")
@@ -154,6 +160,7 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
       }
     } catch (error) {
       console.error('Error deleting historique:', error)
+      alert('Suppression impossible : le serveur ne répond pas.')
     } finally {
       setIsLoading(false) // Arrêter le chargement
     }
@@ -191,9 +198,14 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
         fetchAnalyseData(analyseId)
       } else {
         console.error('Failed to delete file resultat')
+        alert(
+          'Suppression impossible : ' +
+            (data.message || data.error || 'erreur inconnue')
+        )
       }
     } catch (error) {
       console.error('Error deleting file resultat:', error)
+      alert('Suppression impossible : le serveur ne répond pas.')
     } finally {
       setIsLoading(false) // Arrêter le chargement
     }
@@ -232,9 +244,14 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
         // You might want to trigger a refresh of the resultats displayed, e.g., by calling a fetch function or updating state
       } else {
         console.error('Failed to delete resultat:', data.message)
+        alert(
+          'Suppression impossible : ' +
+            (data.message || data.error || 'erreur inconnue')
+        )
       }
     } catch (error) {
       console.error('Error deleting resultat:', error)
+      alert('Suppression impossible : le serveur ne répond pas.')
     } finally {
       setIsLoading(false) // Arrêter le chargement
     }
@@ -249,6 +266,22 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
   }
 
   if (!analyseData) {
+    // Echec du chargement : proposer de reessayer au lieu de rester bloque
+    // sur « Chargement... ».
+    if (echecChargement)
+      return (
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm text-error"
+          title="Le détail n'a pas pu être chargé. Cliquer pour réessayer."
+          onClick={() => {
+            setEchecChargement(false)
+            fetchAnalyseData(analyseId)
+          }}
+        >
+          Réessayer
+        </button>
+      )
     return <div>Chargement...</div>
   }
 
@@ -282,9 +315,9 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
               <ShareResultatButton invoice={analyseData || sourceFacture} />
             )}
             <span className="ml-1 text-sm text-base-content/60">
-              {analyseData?.smsCount === 0
+              {!analyseData?.smsCount
                 ? "Aucun SMS n'a encore été envoyé"
-                : `${analyseData?.smsCount} SMS ${analyseData?.smsCount === 1 ? 'a déjà été envoyé' : 'ont déjà été envoyés'}, renvoyez si nécessaire`}
+                : `${analyseData.smsCount} SMS ${analyseData.smsCount === 1 ? 'a déjà été envoyé' : 'ont déjà été envoyés'}, renvoyez si nécessaire`}
             </span>
           </div>
 

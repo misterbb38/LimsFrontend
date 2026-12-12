@@ -2,7 +2,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faFilePdf } from '@fortawesome/free-solid-svg-icons'
 import jsPDF from 'jspdf'
 import PropTypes from 'prop-types'
-import { nombreEnLettres as numberToWords } from '../utils/nombreEnLettres'
+import { montantEnLettres } from '../utils/nombreEnLettres'
 import logoLeft from '../images/bioramlogo.png'
 
 const apiUrl = import.meta.env.VITE_APP_API_BASE_URL
@@ -21,6 +21,7 @@ const fmtCFA = (n) => fmtNumber(n) + ' CFA'
 const fmtDate = (d) => {
   if (!d) return '-'
   const dt = new Date(d)
+  if (isNaN(dt.getTime())) return '-'
   const dd = String(dt.getDate()).padStart(2, '0')
   const mm = String(dt.getMonth() + 1).padStart(2, '0')
   const yyyy = dt.getFullYear()
@@ -127,7 +128,10 @@ function GenerateDemandePayementPDF({ demandeId }) {
       currentY += 11
 
       doc.setTextColor(0, 0, 0).setFont('helvetica', 'normal').setFontSize(8)
-      ;(demande.etiquettes || []).forEach((e) => {
+      // Etiquettes encore existantes (une etiquette supprimee depuis la
+      // creation de la demande revient vide).
+      const etiquettes = (demande.etiquettes || []).filter(Boolean)
+      etiquettes.forEach((e) => {
         if (currentY > 250) {
           doc.addPage()
           addFooter()
@@ -146,6 +150,12 @@ function GenerateDemandePayementPDF({ demandeId }) {
         currentY += 7
       })
 
+      // Le bloc total tient sur la meme page (il s'imprimait sur le pied).
+      if (currentY + 35 > 270) {
+        doc.addPage()
+        addFooter()
+        currentY = 30
+      }
       // Ligne separation totale
       currentY += 3
       doc.setLineWidth(0.5).line(20, currentY, 190, currentY)
@@ -153,6 +163,23 @@ function GenerateDemandePayementPDF({ demandeId }) {
 
       // Total
       const total = Number(demande.sommeTotale) || 0
+      // Le total et le nombre de factures sont figes a la creation de la
+      // demande : prevenir si les factures ont change depuis.
+      const sommeLignes = etiquettes.reduce(
+        (s, e) => s + (Number(e.sommeAPayer) || 0),
+        0
+      )
+      if (
+        etiquettes.length !== Number(demande.nombreFactures) ||
+        Math.round(sommeLignes) !== Math.round(total)
+      ) {
+        alert(
+          `Attention : les factures de cette demande ont été modifiées depuis sa création.\n` +
+            `Total enregistré : ${fmtCFA(total)} pour ${demande.nombreFactures} facture(s).\n` +
+            `Lignes actuelles : ${fmtCFA(sommeLignes)} pour ${etiquettes.length} facture(s).\n` +
+            `Le PDF garde le total enregistré.`
+        )
+      }
       doc.setFont('helvetica', 'bold').setFontSize(12)
       doc.text('TOTAL A PAYER', 25, currentY)
       doc.text(fmtCFA(total), 185, currentY, { align: 'right' })
@@ -160,8 +187,12 @@ function GenerateDemandePayementPDF({ demandeId }) {
       currentY += 12
       doc.setFont('helvetica', 'normal').setFontSize(10)
       doc.text(
-        `Arrêtée à la somme de : ${numberToWords(total)} francs CFA`,
-        20, currentY
+        doc.splitTextToSize(
+          `Arrêtée à la somme de : ${montantEnLettres(total)}`,
+          170
+        ),
+        20,
+        currentY
       )
 
       // Pagination
@@ -174,8 +205,13 @@ function GenerateDemandePayementPDF({ demandeId }) {
 
       const blob = doc.output('blob')
       const url = URL.createObjectURL(blob)
-      window.open(url, '_blank')
-      URL.revokeObjectURL(url)
+      if (!window.open(url, '_blank'))
+        alert(
+          'Le navigateur a bloqué l’ouverture du PDF : autorisez les fenêtres pop-up pour ce site.'
+        )
+      // Liberee plus tard : la liberer tout de suite pouvait donner un
+      // onglet vide et empechait de recharger le PDF.
+      setTimeout(() => URL.revokeObjectURL(url), 120000)
     } catch (e) {
       console.error('Erreur génération PDF demande :', e)
       alert("Erreur lors de la génération du PDF.")

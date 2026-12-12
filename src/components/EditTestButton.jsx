@@ -225,6 +225,9 @@ function EditTestButton({ testId, onTestUpdated }) {
         [interpretationName]: {
           ...prevFormData[interpretationName],
           content: {
+            // Garder le reste du contenu : supprimer une colonne effacait
+            // le texte d'une interpretation « mixte ».
+            ...prevFormData[interpretationName].content,
             columns: updatedColumns,
             rows: updatedRows,
           },
@@ -302,6 +305,37 @@ function EditTestButton({ testId, onTestUpdated }) {
     const errors = validateForm()
     setFormErrors(errors)
     if (Object.keys(errors).length === 0) {
+      // Prix et coefficient : toujours des nombres. Un champ vide etait
+      // enregistre « null » et le test etait ensuite facture 0.
+      const LIBELLES = {
+        coeficiantB: 'Coefficient B',
+        prixAssurance: 'Prix assurance',
+        prixIpm: 'Prix IPM',
+        prixPaf: 'Prix PAF',
+        prixSococim: 'Prix Sococim',
+        prixClinique: 'Prix clinique',
+      }
+      const corps = { ...formData }
+      for (const [champ, libelle] of Object.entries(LIBELLES)) {
+        if (!(champ in corps)) continue
+        const v = corps[champ]
+        if (v === '' || v === null || v === undefined || isNaN(Number(v))) {
+          alert(`« ${libelle} » doit être un nombre (0 si non utilisé).`)
+          return
+        }
+        if (Number(v) < 0) {
+          alert(`« ${libelle} » ne peut pas être négatif.`)
+          return
+        }
+        corps[champ] = Number(v)
+      }
+      // Interpretation de type texte sans contenu : chaine vide, jamais un
+      // objet (il s'affichait et s'enregistrait « [object Object] »).
+      for (const cle of ['interpretationA', 'interpretationB']) {
+        const it = corps[cle]
+        if (it && it.type === 'text' && typeof it.content !== 'string')
+          corps[cle] = { ...it, content: '' }
+      }
       try {
         const userInfo = JSON.parse(localStorage.getItem('userInfo'))
         const token = userInfo?.token
@@ -311,7 +345,7 @@ function EditTestButton({ testId, onTestUpdated }) {
             Authorization: `Bearer ${token}`,
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify(formData),
+          body: JSON.stringify(corps),
         })
         const data = await response.json()
         if (data.success) {
@@ -320,10 +354,16 @@ function EditTestButton({ testId, onTestUpdated }) {
           setShowModal(false)
           onTestUpdated()
         } else {
-          console.error('La mise à jour a échoué.')
+          // Le refus du serveur etait silencieux : la fenetre restait
+          // ouverte et l'on croyait avoir enregistre.
+          alert(
+            'La mise à jour a échoué : ' +
+              (data.message || data.error || 'erreur inconnue')
+          )
         }
       } catch (error) {
         console.error('Erreur lors de la mise à jour du test:', error)
+        alert('La mise à jour a échoué : le serveur ne répond pas.')
       }
     }
   }
@@ -622,7 +662,9 @@ function EditTestButton({ testId, onTestUpdated }) {
                     value={
                       formData.interpretationA?.type === 'mixed'
                         ? formData.interpretationA?.content?.text || ''
-                        : formData.interpretationA?.content || ''
+                        : typeof formData.interpretationA?.content === 'string'
+                          ? formData.interpretationA.content
+                          : ''
                     }
                     onChange={(e) => {
                       if (formData.interpretationA?.type === 'mixed') {
@@ -762,7 +804,9 @@ function EditTestButton({ testId, onTestUpdated }) {
                     value={
                       formData.interpretationB?.type === 'mixed'
                         ? formData.interpretationB?.content?.text || ''
-                        : formData.interpretationB?.content || ''
+                        : typeof formData.interpretationB?.content === 'string'
+                          ? formData.interpretationB.content
+                          : ''
                     }
                     onChange={(e) => {
                       if (formData.interpretationB?.type === 'mixed') {
@@ -820,6 +864,7 @@ function EditTestButton({ testId, onTestUpdated }) {
                   Enregistrer
                 </button>
                 <button
+                  type="button"
                   className="btn btn-ghost"
                   onClick={() => setShowModal(false)}
                 >

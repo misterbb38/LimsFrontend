@@ -247,7 +247,6 @@ import jsPDF from 'jspdf'
 import PropTypes from 'prop-types'
 import logoLeft from '../images/bioramlogo.png'
 import logoRight from '../images/logo2.png'
-import JsBarcode from 'jsbarcode'
 import { formatAge } from '../utils/age'
 
 function GenerateTicketButton({ invoice }) {
@@ -320,13 +319,13 @@ function GenerateTicketButton({ invoice }) {
     return colorMap[colorName.toLowerCase()] || '#000000'
   }
 
-  const generateBarcode = (text) => {
-    const canvas = document.createElement('canvas')
-    JsBarcode(canvas, text, { format: 'CODE128' })
-    return canvas.toDataURL('image/png')
-  }
-
   const generateTicketPDF = async () => {
+    if (!invoice?.userId) {
+      alert('Ce dossier n’a plus de patient associé : ticket impossible.')
+      return
+    }
+    const nomPatient = String(invoice.userId.nom || '').toUpperCase()
+    const prenomPatient = String(invoice.userId.prenom || '').toUpperCase()
     const doc = new jsPDF('portrait', 'mm', 'a4') // A4 size
     const userColor = getColorValue(user?.couleur || '')
 
@@ -359,12 +358,6 @@ function GenerateTicketButton({ invoice }) {
         (pageHeight - 2 * margin - 12 * stickerHeight) / (12 - 1)
 
       for (let row = 0; row < stickersPerColumn; row++) {
-        // Meme age que sur le compte rendu (date de naissance d'abord).
-        const ageDisplay = formatAge(
-          invoice.userId.dateNaissance,
-          invoice.userId.age
-        )
-
         for (let col = 0; col < stickersPerRow; col++) {
           const x = margin + col * (stickerWidth + horizontalMargin)
           const y = margin + row * (stickerHeight + verticalMargin)
@@ -380,18 +373,16 @@ function GenerateTicketButton({ invoice }) {
 
           doc.setFont('helvetica', 'bold')
           doc.text(`N° Dossier: ${invoice.identifiant}`, x + 2, y + 16) // Align text to the left
-          doc.text(`Nom: ${invoice.userId.nom.toUpperCase()}`, x + 2, y + 20) // Align text to the left
-          doc.text(
-            `Prenom: ${invoice.userId.prenom.toUpperCase()}`,
-            x + 2,
-            y + 18
-          ) // Align text to the left
+          // Une seule ligne par champ, coupee a la largeur de l'etiquette
+          // (un nom long debordait sur l'etiquette voisine).
+          const surUneLigne = (t) =>
+            doc.splitTextToSize(t, stickerWidth - 4)[0] || ''
+          doc.text(surUneLigne(`Nom: ${nomPatient}`), x + 2, y + 20)
+          doc.text(surUneLigne(`Prenom: ${prenomPatient}`), x + 2, y + 18)
           doc.setFont('helvetica', 'normal')
-
-          const barcodeData = generateBarcode(
-            `${invoice.userId.nom} ${invoice.userId.prenom} ${invoice.identifiant} ${ageDisplay} ${invoice.userId.sexe && invoice.userId.sexe !== 'inconnu' ? invoice.userId.sexe : ''}`
-          )
-          // doc.addImage(barcodeData, 'PNG', x + 5, y + 16, 25, 5); // Position adjusted to fit barcode
+          // Le code-barres n'est plus dessine : son calcul (CODE128, sans
+          // accents) faisait echouer tout le ticket des qu'un nom portait
+          // un accent.
         }
       }
 
@@ -416,7 +407,7 @@ function GenerateTicketButton({ invoice }) {
       doc.setFontSize(9)
       doc.setFont('helvetica', 'bold')
       doc.text(
-        `Nom: ${invoice.userId.prenom.toUpperCase()} ${invoice.userId.nom.toUpperCase()}`,
+        `Nom: ${prenomPatient} ${nomPatient}`,
         5,
         newY + 5
       )
@@ -442,9 +433,15 @@ function GenerateTicketButton({ invoice }) {
       doc.setFont('helvetica', 'normal')
       newY += 30
 
-      invoice.tests.forEach((test) => {
-        const lines = doc.splitTextToSize(test.nom, 70) // Split the text to fit within 70mm
+      ;(invoice.tests || []).forEach((test) => {
+        const lines = doc.splitTextToSize(String(test?.nom || ''), 70) // Split the text to fit within 70mm
         lines.forEach((line) => {
+          // Longue liste de parametres : page suivante au lieu de sortir
+          // de la feuille.
+          if (newY > 287) {
+            doc.addPage()
+            newY = 15
+          }
           doc.text(line, 5, newY)
           newY += 4
         })
@@ -452,9 +449,11 @@ function GenerateTicketButton({ invoice }) {
 
       const blob = doc.output('blob')
       const url = URL.createObjectURL(blob)
-      window.open(url, '_blank')
-      URL.revokeObjectURL(url)
-      console.log(invoice)
+      if (!window.open(url, '_blank'))
+        alert('Le navigateur a bloqué l’ouverture du PDF : autorisez les fenêtres pop-up pour ce site.')
+      // Liberee plus tard : la liberer tout de suite pouvait donner un
+      // onglet vide, et empechait de recharger le PDF.
+      setTimeout(() => URL.revokeObjectURL(url), 120000)
     } catch (error) {
       console.error('Erreur lors de la génération du PDF:', error)
       alert('Une erreur est survenue lors de la génération du PDF A4.')

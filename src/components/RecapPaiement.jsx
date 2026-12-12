@@ -17,7 +17,12 @@ function RecapPaiement({ prixTotal, prixPartenaire, prixPatient, paiements, redu
     (Math.round(Number(n) || 0)).toLocaleString('fr-FR') + ' CFA'
 
   let status, statusClass
-  if (totalPaye <= 0) {
+  if (Number(prixPatient || 0) <= 0 && totalPaye <= 0) {
+    // Rien a la charge du patient (prise en charge a 100 %) : ce n'est pas
+    // un impaye.
+    status = 'Rien à payer'
+    statusClass = 'badge-ghost'
+  } else if (totalPaye <= 0) {
     status = 'Impayée'
     statusClass = 'badge-error'
   } else if (totalPaye >= Number(prixPatient || 0)) {
@@ -29,7 +34,7 @@ function RecapPaiement({ prixTotal, prixPartenaire, prixPatient, paiements, redu
   }
 
   return (
-    <div className="bg-base-200 rounded-lg p-3 mt-3 border-l-4 border-primary">
+    <div className="bg-base-200 rounded-lg p-3 mt-3 border border-primary/40">
       <div className="flex items-center justify-between mb-2">
         <h4 className="font-semibold text-sm">Récapitulatif financier</h4>
         <span className={`badge ${statusClass} badge-lg font-semibold`}>

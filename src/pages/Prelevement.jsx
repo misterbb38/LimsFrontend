@@ -80,14 +80,21 @@ function Prelevement() {
       })
       const data = await res.json()
       if (data.success) {
+        // La page courante n'existe plus (dernier dossier de la page sorti
+        // du filtre) : revenir a la derniere page existante.
+        const derniere = data.totalPages || 1
+        if ((data.data || []).length === 0 && page > derniere) {
+          setPage(derniere)
+          return
+        }
         setAnalyses(data.data || [])
         setTotal(data.total || 0)
-        setTotalPages(data.totalPages || 1)
+        setTotalPages(derniere)
       }
     } catch (e) {
       if (e.name !== 'AbortError') console.error(e)
     } finally {
-      setLoading(false)
+      if (!signal?.aborted) setLoading(false)
     }
   }
 

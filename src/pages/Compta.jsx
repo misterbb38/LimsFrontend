@@ -134,7 +134,7 @@ function Compta() {
         }
         // Fetch parallele : analyses + etiquettes + demandes paiement
         const [aRes, eRes, dRes] = await Promise.all([
-          fetch(`${apiUrl}/api/analyse`, { headers, signal: ctrl.signal }),
+          fetch(`${apiUrl}/api/analyse?leger=1`, { headers, signal: ctrl.signal }),
           fetch(`${apiUrl}/api/eti`, { headers, signal: ctrl.signal }),
           fetch(`${apiUrl}/api/demande-payement`, { headers, signal: ctrl.signal }),
         ])
@@ -143,7 +143,13 @@ function Compta() {
         const dData = await dRes.json()
         if (aData.success) setAnalyses(aData.data || [])
         else setErreur('Erreur lors du chargement des analyses')
+        // Sans les etiquettes, toutes les parts partenaire passeraient en
+        // « impaye » sans que rien ne le signale.
         if (eData.success) setEtiquettes(eData.data || [])
+        else if (aData.success)
+          setErreur(
+            'Les factures partenaires n’ont pas pu être chargées : les montants partenaires affichés sont incomplets.'
+          )
         if (dData.success) setDemandes(dData.data || [])
       } catch (e) {
         if (e.name !== 'AbortError') {
@@ -151,7 +157,9 @@ function Compta() {
           setErreur(e.message)
         }
       } finally {
-        setLoading(false)
+        // Requete annulee (page quittee ou effet relance) : ne pas afficher
+        // « 0 analyse » avant la fin du vrai chargement.
+        if (!ctrl.signal.aborted) setLoading(false)
       }
     }
     fetchAll()
@@ -170,7 +178,11 @@ function Compta() {
   const partenaireOptions = useMemo(() => {
     const set = new Set()
     analyses.forEach((a) => {
-      if (partDe(a)?.nom) set.add(a.partenaireId.nom)
+      // partDe : assurance/IPM OU clinique partenaire. Lire
+      // a.partenaireId.nom plantait la page pour un dossier lie seulement
+      // a une clinique.
+      const nom = partDe(a)?.nom
+      if (nom) set.add(nom)
     })
     return Array.from(set).sort((a, b) => a.localeCompare(b, 'fr'))
   }, [analyses])
@@ -360,12 +372,14 @@ function Compta() {
       const idx = d.getMonth()
       const prixTotal = num(a.prixTotal)
       buckets[idx].facture += prixTotal
-      if (a.statusPayement === 'Payée') buckets[idx].paye += prixTotal
-      else if (a.statusPayement === 'Reliquat')
-        buckets[idx].paye += prixTotal - num(a.reliquat)
+      // Meme definition que l'indicateur « Encaissé » : avance du patient +
+      // part partenaire reellement payee (la courbe comptait la part
+      // partenaire comme recue des que le patient avait paye).
+      buckets[idx].paye += num(a.avance) + partenaireDetail(a).partenairePaye
     })
     return buckets
-  }, [filtered, annee])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filtered, annee, etiquetteByAnalyseId])
 
   // Detail par groupe (premier mot du nom partenaire) AVEC sous-liste
   // des filiales (chaque partenaire individuel du groupe). Permet
@@ -598,6 +612,16 @@ function Compta() {
   const setGroupTabFor = (key, val) =>
     setGroupTab((prev) => ({ ...prev, [key]: val }))
 
+  // Categorie d'une analyse dans la vue par groupe : identique au calcul
+  // des compteurs nbPayees / nbReliquat / nbImpayees / nbPriseEnCharge.
+  const categorieAnalyse = (a) => {
+    if (a.statusPayement === 'Prise en charge') return 'prisecharge'
+    const { partenairePaye, partenaireAttendu } = partenaireDetail(a)
+    const avance = num(a.avance)
+    if (avance >= num(a.prixPatient) && partenaireAttendu === 0) return 'paye'
+    return avance > 0 || partenairePaye > 0 ? 'reliquat' : 'impaye'
+  }
+
   // Pour le tiroir : recupere les analyses du groupe (eventuellement
   // filtrees par statut). On reutilise la liste deja filtree par
   // les filtres globaux.
@@ -615,10 +639,9 @@ function Compta() {
       if (dDeb && (!a.createdAt || new Date(a.createdAt) < dDeb)) return false
       if (dFin && (!a.createdAt || new Date(a.createdAt) > dFin)) return false
       if (detailPartenaire && nomP !== detailPartenaire) return false
-      if (tab === 'paye') return a.statusPayement === 'Payée'
-      if (tab === 'impaye') return a.statusPayement === 'Impayée'
-      if (tab === 'reliquat') return a.statusPayement === 'Reliquat'
-      if (tab === 'prisecharge') return a.statusPayement === 'Prise en charge'
+      // Meme classement que les compteurs des onglets (patient + part
+      // partenaire) : sinon « Reliquat (1) » ouvrait une liste vide.
+      if (tab && tab !== 'all') return categorieAnalyse(a) === tab
       return true
     })
   }
@@ -710,10 +733,12 @@ function Compta() {
         if (r > 0 && r < 100) {
           montantDeduit = (num(a.prixPatient) * r) / (100 - r)
         }
-      } else {
+      } else if (a.typeReduction === 'montant') {
         totalReductionMontant++
         montantDeduit = r
       }
+      // Reduction sans type : le serveur ne l'applique pas, elle ne compte
+      // donc pas (le tableau de detail affichait deja 0).
       totalMontantReduit += montantDeduit
       const np = partDe(a)?.nom || '(Sans partenaire)'
       parPartenaire.set(np, (parPartenaire.get(np) || 0) + montantDeduit)

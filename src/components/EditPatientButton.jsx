@@ -468,9 +468,14 @@ function EditPatientButton({ userId, onuserUpdated }) {
           onuserUpdated?.() // Rappel pour actualiser la liste des users
         } else {
           console.error('La mise à jour a échoué.')
+          alert(
+            'La mise à jour a échoué : ' +
+              (data.message || data.error || 'erreur inconnue')
+          )
         }
       } catch (error) {
         console.error('Erreur lors de la mise à jour du user:', error)
+        alert('La mise à jour a échoué : le serveur ne répond pas.')
       } finally {
         setLoading(false)
       }

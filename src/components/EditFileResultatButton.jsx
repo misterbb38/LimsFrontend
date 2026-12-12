@@ -93,19 +93,31 @@ function EditFileResultatButton({
       const data = await response.json()
 
       if (data.success) {
+        setNewFile(null)
         setShowModal(false)
         onFileResultatUpdated() // Callback to refresh file result data
       } else {
         console.error('La mise à jour a échoué:', data.message)
+        alert(
+          'Le fichier n’a pas été remplacé : ' +
+            (data.message || 'erreur inconnue')
+        )
       }
     } catch (error) {
       console.error('Erreur lors de la mise à jour du fichier:', error)
+      alert('Le fichier n’a pas été remplacé. Réessayez.')
     }
   }
 
   return (
     <>
-      <button className="btn btn-secondary" onClick={() => setShowModal(true)}>
+      <button
+        className="btn btn-secondary"
+        onClick={() => {
+          setNewFile(null)
+          setShowModal(true)
+        }}
+      >
         <FontAwesomeIcon icon={faEdit} />
       </button>
       {showModal && (

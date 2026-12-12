@@ -86,9 +86,14 @@ function EditPartenaireButton({ partenaireId, onpartenaireUpdated }) {
           onpartenaireUpdated() // Rappel pour actualiser la liste des partenaires
         } else {
           console.error('La mise à jour a échoué.')
+          alert(
+            'La mise à jour a échoué : ' +
+              (data.message || data.error || 'erreur inconnue')
+          )
         }
       } catch (error) {
         console.error('Erreur lors de la mise à jour du partenaire:', error)
+        alert('La mise à jour a échoué : le serveur ne répond pas.')
       }
     }
   }
