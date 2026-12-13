@@ -133,9 +133,9 @@ const Chatbot = () => {
   }
 
   return (
-    <div className="fixed bottom-4 right-4 flex flex-col items-end z-[550]">
+    <div className="fixed bottom-3 right-3 z-[550] flex flex-col items-end sm:bottom-4 sm:right-4">
       {isOpen && (
-        <div className="mb-2 p-4 max-w-sm text-base-content bg-base-300 rounded-lg shadow-lg">
+        <div className="mb-2 max-h-[70dvh] w-[calc(100vw-1.5rem)] max-w-sm overflow-y-auto rounded-lg bg-base-300 p-4 text-base-content shadow-lg sm:w-auto">
           {selectedQuestion ? (
             <div>
               <div className="font-bold text-base-content">
@@ -166,7 +166,7 @@ const Chatbot = () => {
                 {questions.map((question) => (
                   <li
                     key={question.id}
-                    className="cursor-pointer text-base-content hover:text-blue-800"
+                    className="cursor-pointer py-1.5 text-base-content hover:text-blue-800 lg:py-0"
                     onClick={() => handleQuestionClick(question)}
                   >
                     {question.question}

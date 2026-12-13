@@ -22,7 +22,8 @@ function Card({
   className = '',
   children,
 }) {
-  const padMap = { sm: 'p-3', md: 'p-5', lg: 'p-6' }
+  // Marges interieures reduites sur telephone.
+  const padMap = { sm: 'p-3', md: 'p-4 sm:p-5', lg: 'p-4 sm:p-6' }
   const pad = padMap[padding] || padMap.md
   const hasHeader = Boolean(title || actions)
 
@@ -31,14 +32,16 @@ function Card({
       className={`bg-base-100 border border-base-300 rounded-xl shadow-sm ${pad} ${className}`}
     >
       {hasHeader && (
-        <header className="flex items-start justify-between gap-4 mb-4 pb-3 border-b border-base-300">
-          <div>
+        <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 mb-4 pb-3 border-b border-base-300">
+          <div className="min-w-0">
             {title && <h2 className="text-h2">{title}</h2>}
             {subtitle && (
               <p className="text-sm text-base-content/60 mt-0.5">{subtitle}</p>
             )}
           </div>
-          {actions && <div className="flex items-center gap-2">{actions}</div>}
+          {actions && (
+            <div className="flex flex-wrap items-center gap-2">{actions}</div>
+          )}
         </header>
       )}
       {children}

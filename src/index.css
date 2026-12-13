@@ -70,3 +70,310 @@ body.dark {
     display: none;
   }
 }
+
+/* ============================================================================
+ * ADAPTATION AUX ECRANS — regles communes a toute l'application
+ * Seuils : telephone < 640px (sm) · tablette < 1024px (lg) · ordinateur au-dela.
+ * Sous 1024px le menu est un tiroir et l'ecran est suppose tactile.
+ * ============================================================================ */
+
+/* Conteneur de page : marges reduites sur telephone ; marge basse plus
+   grande sous 1024px pour que le bouton d'aide flottant ne recouvre pas la
+   fin du contenu.
+   Usage : <div className="page"> ... </div> a la racine d'une page. */
+.page {
+  @apply mx-auto w-full max-w-screen-2xl px-3 pb-20 pt-4 sm:px-6 sm:pt-6 lg:pb-6;
+}
+
+/* Zone de tableau large : defilement horizontal assume (dernier recours,
+   pour des donnees reellement tabulaires). */
+.zone-tableau {
+  @apply w-full overflow-x-auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* --- Ecrans tactiles (telephone et tablette) ------------------------------ */
+@media (max-width: 1023px) {
+  /* Boutons compacts : au moins 44px, la taille confortable pour un doigt. */
+  .btn.btn-sm,
+  .btn.btn-xs {
+    height: auto;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+  .btn-circle.btn-sm,
+  .btn-circle.btn-xs,
+  .btn-square.btn-sm,
+  .btn-square.btn-xs {
+    height: 2.75rem;
+    width: 2.75rem;
+  }
+  .btn.btn-xs {
+    font-size: 0.8125rem;
+  }
+  /* Champs compacts : meme hauteur que les boutons. */
+  .input.input-sm,
+  .input.input-xs,
+  .select.select-sm,
+  .select.select-xs,
+  .file-input.file-input-sm,
+  .file-input.file-input-xs {
+    height: 2.75rem;
+    min-height: 2.75rem;
+  }
+  .select.select-sm,
+  .select.select-xs {
+    padding-right: 2rem;
+  }
+  /* Cases a cocher et boutons radio compacts. */
+  .checkbox.checkbox-sm,
+  .checkbox.checkbox-xs,
+  .radio.radio-sm,
+  .radio.radio-xs {
+    height: 1.5rem;
+    width: 1.5rem;
+  }
+  /* Onglets : hauteur tactile. */
+  .tabs .tab {
+    min-height: 2.75rem;
+  }
+}
+
+/* --- Telephone ------------------------------------------------------------ */
+@media (max-width: 767px) {
+  /* Sous 16px, iOS zoome sur le champ des qu'on le touche. */
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not(
+      [type='file']
+    ):not([type='color']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+@media (max-width: 639px) {
+  /* Fenetres : feuille pleine largeur ancree en bas de l'ecran. Une petite
+     confirmation reste petite ; un long formulaire occupe tout l'ecran et
+     defile a l'interieur. */
+  .modal {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .modal .modal-box {
+    width: 100%;
+    max-width: 100%;
+    max-height: 100vh;
+    max-height: 100dvh;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    padding: 1rem;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+  }
+  /* Boutons d'action d'une fenetre : empiles, pleine largeur. */
+  .modal .modal-action {
+    flex-direction: column-reverse;
+    gap: 0.5rem;
+  }
+  .modal .modal-action > *,
+  .modal .modal-action > form > .btn {
+    width: 100%;
+    margin: 0;
+  }
+  /* DaisyUI espace les boutons par une marge gauche (plus specifique que la
+     regle ci-dessus) : empiles, elle pousserait le second hors de la fenetre. */
+  .modal .modal-action > :not([hidden]) ~ :not([hidden]) {
+    margin-left: 0;
+    margin-right: 0;
+  }
+  .modal-footer {
+    flex-direction: column-reverse;
+  }
+  .modal-footer > .btn {
+    width: 100%;
+  }
+}
+
+/* Croix de fermeture d'une fenetre : sur ecran tactile elle reste visible
+   quand le contenu defile (sinon il faut remonter tout un formulaire pour
+   fermer). Elle doit etre dans un enfant DIRECT de la .modal-box :
+     - <form method="dialog"> place en premier enfant (pris en compte seul) ;
+     - ou <div className="modal-fermer"> contenant le bouton.
+   Le bouton garde ses classes « btn btn-sm btn-circle btn-ghost absolute
+   right-2 top-2 ». */
+.modal-box {
+  --marge-fenetre: 1.5rem;
+}
+@media (max-width: 639px) {
+  .modal .modal-box {
+    --marge-fenetre: 1rem;
+  }
+}
+@media (max-width: 1023px) {
+  .modal-box > form[method='dialog']:first-child,
+  .modal-box > .modal-fermer {
+    position: sticky;
+    /* 0 = bord interieur de la marge de la fenetre : la croix ne bouge pas
+       quand le contenu defile. */
+    top: 0;
+    z-index: 30;
+    display: block;
+    height: 0;
+  }
+  .modal-box > form[method='dialog']:first-child > .btn-circle,
+  .modal-box > .modal-fermer > .btn-circle {
+    position: absolute;
+    top: calc(0.5rem - var(--marge-fenetre));
+    right: calc(0.5rem - var(--marge-fenetre));
+    background-color: var(--fallback-b1, oklch(var(--b1) / 1));
+    box-shadow: 0 0 0 1px var(--fallback-b3, oklch(var(--b3) / 1));
+  }
+}
+
+/* --- Tableaux en cartes ---------------------------------------------------
+ * Sur petit ecran chaque ligne devient une carte : « libelle : valeur » sur
+ * chaque rangee, sans defilement horizontal.
+ *   <table className="table table-cartes">        cartes sous 768px
+ *   <table className="table table-cartes-lg">     cartes sous 1024px (tableaux tres larges)
+ *   <td data-label="Patient">…</td>               libelle affiche a gauche
+ *   <td data-plein>…</td>                         cellule pleine largeur (actions, texte long)
+ *   <td data-titre>…</td>                         cellule mise en avant, en tete de carte
+ * Les cellules sans data-label s'affichent sans libelle.
+ * ------------------------------------------------------------------------- */
+@media (max-width: 767px) {
+  .table-cartes {
+    display: block;
+  }
+  .table-cartes > thead {
+    display: none;
+  }
+  .table-cartes > tbody {
+    display: block;
+  }
+  .table-cartes > tbody > tr {
+    display: block;
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 0.875rem;
+    border: 1px solid var(--fallback-b3, oklch(var(--b3) / 1));
+    border-radius: 0.75rem;
+    background-color: var(--fallback-b1, oklch(var(--b1) / 1));
+  }
+  .table-cartes > tbody > tr > td,
+  .table-cartes > tbody > tr > th {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 2.25rem;
+    padding: 0.25rem 0;
+    border: 0;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  .table-cartes > tbody > tr > td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    max-width: 42%;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-align: left;
+    text-transform: uppercase;
+    color: var(--fallback-bc, oklch(var(--bc) / 0.6));
+  }
+  .table-cartes > tbody > tr > td:not([data-label])::before,
+  .table-cartes > tbody > tr > td[data-label='']::before {
+    content: none;
+  }
+  .table-cartes > tbody > tr > td[data-plein],
+  .table-cartes > tbody > tr > td[colspan] {
+    display: block;
+    text-align: left;
+  }
+  .table-cartes > tbody > tr > td[data-plein]::before {
+    display: block;
+    max-width: none;
+    margin-bottom: 0.25rem;
+  }
+  .table-cartes > tbody > tr > td[colspan] {
+    text-align: center;
+  }
+  .table-cartes > tbody > tr > td[data-titre] {
+    justify-content: flex-start;
+    font-size: 1rem;
+    font-weight: 600;
+    text-align: left;
+  }
+  .table-cartes > tbody > tr > td:empty {
+    display: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  .table-cartes-lg {
+    display: block;
+  }
+  .table-cartes-lg > thead {
+    display: none;
+  }
+  .table-cartes-lg > tbody {
+    display: block;
+  }
+  .table-cartes-lg > tbody > tr {
+    display: block;
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 0.875rem;
+    border: 1px solid var(--fallback-b3, oklch(var(--b3) / 1));
+    border-radius: 0.75rem;
+    background-color: var(--fallback-b1, oklch(var(--b1) / 1));
+  }
+  .table-cartes-lg > tbody > tr > td,
+  .table-cartes-lg > tbody > tr > th {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 2.25rem;
+    padding: 0.25rem 0;
+    border: 0;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+  .table-cartes-lg > tbody > tr > td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    max-width: 42%;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-align: left;
+    text-transform: uppercase;
+    color: var(--fallback-bc, oklch(var(--bc) / 0.6));
+  }
+  .table-cartes-lg > tbody > tr > td:not([data-label])::before,
+  .table-cartes-lg > tbody > tr > td[data-label='']::before {
+    content: none;
+  }
+  .table-cartes-lg > tbody > tr > td[data-plein],
+  .table-cartes-lg > tbody > tr > td[colspan] {
+    display: block;
+    text-align: left;
+  }
+  .table-cartes-lg > tbody > tr > td[data-plein]::before {
+    display: block;
+    max-width: none;
+    margin-bottom: 0.25rem;
+  }
+  .table-cartes-lg > tbody > tr > td[colspan] {
+    text-align: center;
+  }
+  .table-cartes-lg > tbody > tr > td[data-titre] {
+    justify-content: flex-start;
+    font-size: 1rem;
+    font-weight: 600;
+    text-align: left;
+  }
+  .table-cartes-lg > tbody > tr > td:empty {
+    display: none;
+  }
+}

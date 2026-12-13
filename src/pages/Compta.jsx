@@ -86,6 +86,13 @@ const DEFAULT_OPEN = {
 // clinique (cliniquePartenaireId).
 const partDe = (a) => a?.partenaireId || a?.cliniquePartenaireId || null
 
+// Cartes du « Détail par groupe » (sous 1024px) : les compteurs se rangent sur
+// deux colonnes (trois sur tablette), les montants en pleine largeur sur
+// téléphone (trois colonnes sur tablette).
+const compteurGroupe =
+  'max-lg:w-[calc(50%-0.5rem)] max-lg:before:!max-w-none md:max-lg:w-[calc(33.333%-0.667rem)]'
+const montantGroupe = 'max-lg:w-full md:max-lg:w-[calc(33.333%-0.667rem)]'
+
 function Compta() {
   const [analyses, setAnalyses] = useState([])
   const [etiquettes, setEtiquettes] = useState([])
@@ -793,21 +800,23 @@ function Compta() {
   }
 
   return (
-    <div className="base-content bg-base-100 mx-auto p-4 min-h-[800px]">
+    <div className="base-content bg-base-100 mx-auto p-3 pb-20 sm:p-4 sm:pb-20 lg:pb-4 min-h-[800px]">
       <Chatbot />
       <NavigationBreadcrumb pageName="Comptabilité" />
       <div className="divider"></div>
 
       {/* === FILTRES === */}
       <div className="card bg-base-200 shadow-sm">
-        <div className="card-body p-4">
-          <div className="flex flex-wrap gap-3 items-end">
+        <div className="card-body p-3 sm:p-4">
+          {/* Telephone : deux colonnes de largeur fixe (un nom de partenaire
+              long elargissait la liste au-dela de l'ecran). */}
+          <div className="grid grid-cols-2 gap-3 items-end sm:flex sm:flex-wrap">
             <div>
               <label className="label py-1">
                 <span className="label-text text-xs">Année</span>
               </label>
               <select
-                className="select select-bordered select-sm"
+                className="select select-bordered select-sm w-full sm:w-auto max-lg:max-w-full"
                 value={annee}
                 onChange={(e) => setAnnee(e.target.value)}
               >
@@ -825,7 +834,7 @@ function Compta() {
                 <span className="label-text text-xs">Mois</span>
               </label>
               <select
-                className="select select-bordered select-sm"
+                className="select select-bordered select-sm w-full sm:w-auto max-lg:max-w-full"
                 value={mois}
                 onChange={(e) => setMois(e.target.value)}
               >
@@ -843,7 +852,7 @@ function Compta() {
                 <span className="label-text text-xs">Type partenaire</span>
               </label>
               <select
-                className="select select-bordered select-sm"
+                className="select select-bordered select-sm w-full sm:w-auto max-lg:max-w-full"
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
               >
@@ -856,12 +865,12 @@ function Compta() {
               </select>
             </div>
 
-            <div>
+            <div className="max-lg:min-w-0 max-lg:max-w-full">
               <label className="label py-1">
                 <span className="label-text text-xs">Partenaire</span>
               </label>
               <select
-                className="select select-bordered select-sm"
+                className="select select-bordered select-sm w-full sm:w-auto max-lg:max-w-full"
                 value={partenaireFilter}
                 onChange={(e) => setPartenaireFilter(e.target.value)}
               >
@@ -879,7 +888,7 @@ function Compta() {
                 <span className="label-text text-xs">Statut paiement</span>
               </label>
               <select
-                className="select select-bordered select-sm"
+                className="select select-bordered select-sm w-full sm:w-auto max-lg:max-w-full"
                 value={statutFilter}
                 onChange={(e) => setStatutFilter(e.target.value)}
               >
@@ -897,7 +906,7 @@ function Compta() {
               </button>
             )}
 
-            <div className="ml-auto text-sm opacity-70">
+            <div className="ml-auto text-sm opacity-70 max-sm:col-start-2 max-sm:text-right">
               {filtered.length} / {analyses.length} analyses
             </div>
           </div>
@@ -979,23 +988,31 @@ function Compta() {
             isOpen={openSections.tarifs}
             onToggle={() => toggleSection('tarifs')}
             headerExtra={
-              <div className="flex flex-wrap gap-2 items-center">
+              <div className="grid grid-cols-2 gap-2 items-end sm:flex sm:flex-wrap sm:items-center">
+                {/* Telephone : nom du champ visible (l'info-bulle n'existe pas
+                    au doigt et un champ date vide n'indique rien sur iOS). */}
+                <label className="flex flex-col gap-1 sm:contents">
+                <span className="label-text text-xs sm:hidden">Date début</span>
                 <input
                   type="date"
-                  className="input input-bordered input-xs"
+                  className="input input-bordered input-xs w-full sm:w-auto"
                   value={tarifDateDebut}
                   onChange={(e) => setTarifDateDebut(e.target.value)}
                   onClick={(e) => e.stopPropagation()}
                   title="Date début"
                 />
+                </label>
+                <label className="flex flex-col gap-1 sm:contents">
+                <span className="label-text text-xs sm:hidden">Date fin</span>
                 <input
                   type="date"
-                  className="input input-bordered input-xs"
+                  className="input input-bordered input-xs w-full sm:w-auto"
                   value={tarifDateFin}
                   onChange={(e) => setTarifDateFin(e.target.value)}
                   onClick={(e) => e.stopPropagation()}
                   title="Date fin"
                 />
+                </label>
               </div>
             }
           >
@@ -1025,6 +1042,7 @@ function Compta() {
               {parType.length === 0 ? (
                 <Empty />
               ) : (
+                <>
                 <ResponsiveContainer width="100%" height={280}>
                   <PieChart>
                     <Pie
@@ -1048,6 +1066,20 @@ function Compta() {
                     <Tooltip formatter={(v) => fmt(v)} />
                   </PieChart>
                 </ResponsiveContainer>
+                {/* Telephone : les etiquettes du camembert sortent du cadre ;
+                    elles y sont masquees (voir ChartCard) et reprises ici. */}
+                <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm sm:hidden">
+                  {parType.map((e) => (
+                    <li key={e.type} className="flex items-center gap-2">
+                      <span
+                        className="inline-block h-3 w-3 shrink-0 rounded-full"
+                        style={{ backgroundColor: COLORS_TYPE[e.type] || '#999' }}
+                      ></span>
+                      {e.type} {pct(e.montant, stats.totalFacture)}%
+                    </li>
+                  ))}
+                </ul>
+                </>
               )}
             </ChartCard>
 
@@ -1055,6 +1087,7 @@ function Compta() {
               {parStatut.length === 0 ? (
                 <Empty />
               ) : (
+                <>
                 <ResponsiveContainer width="100%" height={280}>
                   <PieChart>
                     <Pie
@@ -1078,6 +1111,18 @@ function Compta() {
                     <Tooltip />
                   </PieChart>
                 </ResponsiveContainer>
+                <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm sm:hidden">
+                  {parStatut.map((e) => (
+                    <li key={e.statut} className="flex items-center gap-2">
+                      <span
+                        className="inline-block h-3 w-3 shrink-0 rounded-full"
+                        style={{ backgroundColor: COLOR_PAIE[e.statut] || '#999' }}
+                      ></span>
+                      {e.statut} ({e.count})
+                    </li>
+                  ))}
+                </ul>
+                </>
               )}
             </ChartCard>
 
@@ -1144,8 +1189,8 @@ function Compta() {
           >
             <div>
               <div className="flex flex-wrap items-center justify-end gap-3 mb-3">
-                <div className="flex flex-wrap gap-2">
-                  <div role="tablist" className="tabs tabs-boxed tabs-sm">
+                <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+                  <div role="tablist" className="tabs tabs-boxed tabs-sm w-full sm:w-auto">
                     <a
                       role="tab"
                       className={`tab ${suiviPeriode === 'jour' ? 'tab-active' : ''}`}
@@ -1168,7 +1213,7 @@ function Compta() {
                       Mois
                     </a>
                   </div>
-                  <div role="tablist" className="tabs tabs-boxed tabs-sm">
+                  <div role="tablist" className="tabs tabs-boxed tabs-sm w-full sm:w-auto">
                     <a
                       role="tab"
                       className={`tab ${suiviVue === 'recu' ? 'tab-active' : ''}`}
@@ -1264,7 +1309,7 @@ function Compta() {
                         className={`bg-base-100 rounded-lg p-3 border-l-4 ${color}`}
                       >
                         <div className="text-xs opacity-70">{m.mode}</div>
-                        <div className="font-bold text-lg">
+                        <div className="font-bold text-lg break-words">
                           {fmt(m.montant)}
                         </div>
                         <div className="text-xs opacity-50">
@@ -1323,7 +1368,10 @@ function Compta() {
                 </div>
               ) : (
                 <div className="overflow-x-auto mt-3">
-                  <table className="table table-sm">
+                  {/* Telephone : une carte par analyse, le patient en titre
+                      et le chevron a sa droite. Tablette : marges reduites
+                      pour que les 9 colonnes tiennent dans la largeur. */}
+                  <table className="table table-sm table-cartes md:max-lg:[&_td]:px-1.5 md:max-lg:[&_th]:px-1.5">
                     <thead>
                       <tr>
                         <th className="w-8"></th>
@@ -1343,8 +1391,8 @@ function Compta() {
                         const isOpen = !!reliquatExpand[a._id]
                         return (
                           <Fragment key={a._id}>
-                            <tr>
-                              <td>
+                            <tr className="max-md:!flex max-md:flex-wrap max-md:items-center max-md:gap-x-2">
+                              <td className="max-md:-order-1 max-md:flex-none">
                                 <button
                                   className="btn btn-ghost btn-xs"
                                   onClick={() => toggleReliquat(a._id)}
@@ -1353,33 +1401,33 @@ function Compta() {
                                   {isOpen ? '▼' : '▶'}
                                 </button>
                               </td>
-                              <td className="text-sm">
+                              <td data-label="Date" className="text-sm max-md:w-full">
                                 {new Date(a.createdAt).toLocaleDateString('fr-FR')}
                               </td>
-                              <td className="font-mono text-xs">
+                              <td data-label="Identifiant" className="font-mono text-xs max-md:w-full">
                                 {a.identifiant}
                               </td>
-                              <td>
+                              <td data-titre className="max-md:-order-2 max-md:min-w-0 max-md:flex-1">
                                 {a.userId?.nom} {a.userId?.prenom}
                               </td>
-                              <td className="text-sm">
+                              <td data-label="Partenaire" className="text-sm max-md:w-full">
                                 {partDe(a)?.nom || '-'}
                               </td>
-                              <td className="text-right">{fmt(r.prixPatient)}</td>
-                              <td className="text-right text-success">
+                              <td data-label="Part patient" className="text-right max-md:w-full">{fmt(r.prixPatient)}</td>
+                              <td data-label="Déjà payé" className="text-right text-success max-md:w-full">
                                 {fmt(r.avance)}
                               </td>
-                              <td className="text-right text-error font-semibold">
+                              <td data-label="Reliquat" className="text-right text-error font-semibold max-md:w-full">
                                 {fmt(r.reliquat)}
                               </td>
-                              <td className="text-right">
+                              <td data-label="% payé" className="text-right max-md:w-full">
                                 {pct(r.avance, r.prixPatient)}%
                               </td>
                             </tr>
                             {isOpen && (
-                              <tr className="bg-base-100">
+                              <tr className="bg-base-100 max-md:!-mt-2">
                                 <td></td>
-                                <td colSpan={8} className="p-3">
+                                <td colSpan={8} className="p-3 max-md:!p-0 max-md:!text-left">
                                   <div className="text-xs font-semibold mb-2 opacity-70">
                                     Historique des paiements
                                   </div>
@@ -1391,7 +1439,7 @@ function Compta() {
                                       provient de l&apos;avance globale.
                                     </div>
                                   ) : (
-                                    <table className="table table-xs">
+                                    <table className="table table-xs max-md:[&_td]:px-1 max-md:[&_th]:px-1">
                                       <thead>
                                         <tr>
                                           <th>Date</th>
@@ -1415,7 +1463,7 @@ function Compta() {
                                                 : '-'}
                                             </td>
                                             <td>
-                                              <span className="badge badge-xs badge-outline">
+                                              <span className="badge badge-xs badge-outline whitespace-nowrap">
                                                 {p.mode}
                                               </span>
                                             </td>
@@ -1462,25 +1510,31 @@ function Compta() {
             isOpen={openSections.demandes}
             onToggle={() => toggleSection('demandes')}
             headerExtra={
-              <div className="flex flex-wrap gap-2 items-center">
+              <div className="grid grid-cols-2 gap-2 items-end sm:flex sm:flex-wrap sm:items-center">
+                <label className="flex flex-col gap-1 sm:contents">
+                <span className="label-text text-xs sm:hidden">Date début</span>
                 <input
                   type="date"
-                  className="input input-bordered input-xs"
+                  className="input input-bordered input-xs w-full sm:w-auto"
                   value={demDateDebut}
                   onChange={(e) => setDemDateDebut(e.target.value)}
                   onClick={(e) => e.stopPropagation()}
                   title="Date début"
                 />
+                </label>
+                <label className="flex flex-col gap-1 sm:contents">
+                <span className="label-text text-xs sm:hidden">Date fin</span>
                 <input
                   type="date"
-                  className="input input-bordered input-xs"
+                  className="input input-bordered input-xs w-full sm:w-auto"
                   value={demDateFin}
                   onChange={(e) => setDemDateFin(e.target.value)}
                   onClick={(e) => e.stopPropagation()}
                   title="Date fin"
                 />
+                </label>
                 <select
-                  className="select select-bordered select-xs"
+                  className="select select-bordered select-xs w-full sm:w-auto max-lg:max-w-full"
                   value={demPartenaire}
                   onChange={(e) => setDemPartenaire(e.target.value)}
                   onClick={(e) => e.stopPropagation()}
@@ -1491,7 +1545,7 @@ function Compta() {
                   ))}
                 </select>
                 <select
-                  className="select select-bordered select-xs"
+                  className="select select-bordered select-xs w-full sm:w-auto max-lg:max-w-full"
                   value={demStatut}
                   onChange={(e) => setDemStatut(e.target.value)}
                   onClick={(e) => e.stopPropagation()}
@@ -1536,7 +1590,8 @@ function Compta() {
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="table table-zebra table-sm">
+                  {/* Telephone : une carte par demande, la reference en titre. */}
+                  <table className="table table-zebra table-sm table-cartes md:max-lg:[&_td]:px-2 md:max-lg:[&_th]:px-2">
                     <thead>
                       <tr>
                         <th>Référence</th>
@@ -1551,22 +1606,22 @@ function Compta() {
                     <tbody>
                       {demandesFiltrees.map((d) => (
                         <tr key={d._id}>
-                          <td className="font-mono text-xs">{d.reference || '-'}</td>
-                          <td>{d.partenaireId?.nom || '-'}</td>
-                          <td className="text-sm">
+                          <td data-titre className="font-mono text-xs">{d.reference || '-'}</td>
+                          <td data-label="Partenaire">{d.partenaireId?.nom || '-'}</td>
+                          <td data-label="Période" className="text-sm">
                             {new Date(d.dateDebut).toLocaleDateString('fr-FR')} →{' '}
                             {new Date(d.dateFin).toLocaleDateString('fr-FR')}
                           </td>
-                          <td className="text-right">{d.nombreFactures}</td>
-                          <td className="text-right font-semibold">{fmt(d.sommeTotale)}</td>
-                          <td>
+                          <td data-label="Nb factures" className="text-right">{d.nombreFactures}</td>
+                          <td data-label="Montant" className="text-right font-semibold">{fmt(d.sommeTotale)}</td>
+                          <td data-label="Statut">
                             <span
                               className={`badge badge-sm ${d.statusPayement === 'Payée' ? 'badge-success' : 'badge-error'}`}
                             >
                               {d.statusPayement}
                             </span>
                           </td>
-                          <td className="text-sm">
+                          <td data-label="Créée le" className="text-sm">
                             {new Date(d.createdAt).toLocaleDateString('fr-FR')}
                           </td>
                         </tr>
@@ -1668,11 +1723,14 @@ function Compta() {
 
               {reductionsStats.analyses.length > 0 && (
                 <details className="mt-3">
-                  <summary className="cursor-pointer text-sm font-semibold">
+                  <summary className="cursor-pointer text-sm font-semibold max-lg:py-3">
                     Voir le détail des {reductionsStats.analyses.length} analyses avec réduction
                   </summary>
                   <div className="overflow-x-auto mt-2">
-                    <table className="table table-zebra table-xs">
+                    {/* Telephone : une carte par analyse, le patient en titre.
+                        Tablette : en-tetes sur deux lignes et marges reduites
+                        pour que les 9 colonnes tiennent dans la largeur. */}
+                    <table className="table table-zebra table-xs table-cartes md:max-lg:[&_td]:px-1.5 md:max-lg:[&_th]:whitespace-normal md:max-lg:[&_th]:px-1.5">
                       <thead>
                         <tr>
                           <th>Date</th>
@@ -1699,34 +1757,34 @@ function Compta() {
                             prixPatientAvant = num(a.prixPatient) + r
                           }
                           return (
-                            <tr key={a._id}>
-                              <td>
+                            <tr key={a._id} className="max-md:!flex max-md:flex-col">
+                              <td data-label="Date">
                                 {a.createdAt
                                   ? new Date(a.createdAt).toLocaleDateString('fr-FR')
                                   : '-'}
                               </td>
-                              <td className="font-mono">{a.identifiant}</td>
-                              <td>
+                              <td data-label="Identifiant" className="font-mono">{a.identifiant}</td>
+                              <td data-titre className="max-md:order-first">
                                 {a.userId?.nom} {a.userId?.prenom}
                               </td>
-                              <td>{partDe(a)?.nom || '-'}</td>
-                              <td>
+                              <td data-label="Partenaire">{partDe(a)?.nom || '-'}</td>
+                              <td data-label="Type réduc.">
                                 <span className="badge badge-xs badge-outline">
                                   {a.typeReduction === 'pourcentage' ? '%' : 'CFA'}
                                 </span>
                               </td>
-                              <td className="text-right">
+                              <td data-label="Valeur" className="text-right">
                                 {a.typeReduction === 'pourcentage'
                                   ? a.reduction + '%'
                                   : fmt(a.reduction)}
                               </td>
-                              <td className="text-right">
+                              <td data-label="Part patient avant" className="text-right">
                                 {fmt(prixPatientAvant)}
                               </td>
-                              <td className="text-right text-warning">
+                              <td data-label="Montant déduit" className="text-right text-warning">
                                 -{fmt(montantDeduit)}
                               </td>
-                              <td className="text-right">{fmt(a.prixPatient)}</td>
+                              <td data-label="Restant patient" className="text-right">{fmt(a.prixPatient)}</td>
                             </tr>
                           )
                         })}
@@ -1744,25 +1802,31 @@ function Compta() {
             isOpen={openSections.detail}
             onToggle={() => toggleSection('detail')}
             headerExtra={
-              <div className="flex flex-wrap gap-2 items-center">
+              <div className="grid grid-cols-2 gap-2 items-end sm:flex sm:flex-wrap sm:items-center">
+                <label className="flex flex-col gap-1 sm:contents">
+                <span className="label-text text-xs sm:hidden">Date début</span>
                 <input
                   type="date"
-                  className="input input-bordered input-xs"
+                  className="input input-bordered input-xs w-full sm:w-auto"
                   value={detailDateDebut}
                   onChange={(e) => setDetailDateDebut(e.target.value)}
                   title="Date début"
                   onClick={(e) => e.stopPropagation()}
                 />
+                </label>
+                <label className="flex flex-col gap-1 sm:contents">
+                <span className="label-text text-xs sm:hidden">Date fin</span>
                 <input
                   type="date"
-                  className="input input-bordered input-xs"
+                  className="input input-bordered input-xs w-full sm:w-auto"
                   value={detailDateFin}
                   onChange={(e) => setDetailDateFin(e.target.value)}
                   title="Date fin"
                   onClick={(e) => e.stopPropagation()}
                 />
+                </label>
                 <select
-                  className="select select-bordered select-xs"
+                  className="select select-bordered select-xs w-full sm:w-auto max-lg:max-w-full"
                   value={detailPartenaire}
                   onChange={(e) => setDetailPartenaire(e.target.value)}
                   onClick={(e) => e.stopPropagation()}
@@ -1778,6 +1842,7 @@ function Compta() {
                   <button
                     type="button"
                     className="btn btn-ghost btn-xs"
+                    aria-label="Effacer les filtres du détail"
                     onClick={(e) => {
                       e.stopPropagation()
                       setDetailDateDebut('')
@@ -1793,7 +1858,11 @@ function Compta() {
           >
             <div>
               <div className="overflow-x-auto">
-                <table className="table table-zebra table-sm">
+                {/* Sous 1024px (12 colonnes) : une carte par groupe, le nom en
+                    titre et le chevron a sa droite ; les compteurs sur deux
+                    colonnes (trois sur tablette), les montants en pleine
+                    largeur sur telephone. */}
+                <table className="table table-zebra table-sm table-cartes-lg">
                   <thead>
                     <tr>
                       <th className="w-8"></th>
@@ -1823,8 +1892,8 @@ function Compta() {
                       const hasFiliales = g.nbFiliales > 1
                       return (
                         <Fragment key={g.key}>
-                          <tr className="font-semibold">
-                            <td>
+                          <tr className="font-semibold max-lg:!flex max-lg:flex-wrap max-lg:items-center max-lg:gap-x-4">
+                            <td className="max-lg:-order-1 max-lg:flex-none">
                               <button
                                 className="btn btn-ghost btn-xs"
                                 onClick={() => toggleGroup(g.key)}
@@ -1833,38 +1902,40 @@ function Compta() {
                                 {isOpen ? '▼' : '▶'}
                               </button>
                             </td>
-                            <td>{g.key}</td>
-                            <td>
+                            {/* Le titre occupe la rangee avec le chevron (44px +
+                                espace) : le type passe dessous. */}
+                            <td data-titre className="max-lg:-order-2 max-lg:w-[calc(100%-3.75rem)] max-lg:flex-none">{g.key}</td>
+                            <td data-label="Type" className={compteurGroupe}>
                               <span className="badge badge-sm badge-outline">
                                 {g.typeMajoritaire}
                               </span>
                             </td>
-                            <td className="text-right">{g.nbFiliales}</td>
-                            <td className="text-right">{g.nbFactures}</td>
-                            <td className="text-right text-success">
+                            <td data-label="Filiales" className={`text-right ${compteurGroupe}`}>{g.nbFiliales}</td>
+                            <td data-label="Factures" className={`text-right ${compteurGroupe}`}>{g.nbFactures}</td>
+                            <td data-label="Payées" className={`text-right text-success ${compteurGroupe}`}>
                               {g.nbPayees}
                             </td>
-                            <td className="text-right text-error">
+                            <td data-label="Impayées" className={`text-right text-error ${compteurGroupe}`}>
                               {g.nbImpayees}
                             </td>
-                            <td className="text-right text-warning">
+                            <td data-label="Reliquat" className={`text-right text-warning ${compteurGroupe}`}>
                               {g.nbReliquat}
                             </td>
-                            <td className="text-right">{fmt(g.totalFacture)}</td>
-                            <td className="text-right text-success">
+                            <td data-label="CA" className={`text-right ${montantGroupe}`}>{fmt(g.totalFacture)}</td>
+                            <td data-label="Encaissé" className={`text-right text-success ${montantGroupe}`}>
                               {fmt(g.totalPaye)}
                             </td>
-                            <td className="text-right text-error">
+                            <td data-label="Restant dû" className={`text-right text-error ${montantGroupe}`}>
                               {fmt(g.totalImpaye)}
                             </td>
-                            <td className="text-right">
+                            <td data-label="% encaissé" className={`text-right ${montantGroupe}`}>
                               {pct(g.totalPaye, g.totalFacture)}%
                             </td>
                           </tr>
                           {isOpen ? (
-                            <tr className="bg-base-100">
+                            <tr className="bg-base-100 max-lg:!-mt-2 max-lg:!p-0">
                               <td></td>
-                              <td colSpan={11} className="p-0">
+                              <td colSpan={11} className="p-0 max-lg:!text-left">
                                 <GroupDrawer
                                   groupe={g}
                                   hasFiliales={hasFiliales}
@@ -1910,7 +1981,7 @@ function KpiCard({ label, value, hint, color = 'primary' }) {
     >
       <div className="card-body p-3">
         <div className="text-xs opacity-70 uppercase">{label}</div>
-        <div className="text-lg font-bold mt-1">{value}</div>
+        <div className="text-lg font-bold mt-1 break-words">{value}</div>
         {hint && <div className="text-xs opacity-60 mt-1">{hint}</div>}
       </div>
     </div>
@@ -1920,7 +1991,7 @@ function KpiCard({ label, value, hint, color = 'primary' }) {
 function ChartCard({ title, children }) {
   return (
     <div className="card bg-base-200 shadow-sm">
-      <div className="card-body p-3">
+      <div className="card-body p-3 max-sm:[&_.recharts-pie-labels]:hidden">
         <h3 className="card-title text-sm">{title}</h3>
         {children}
       </div>
@@ -1938,7 +2009,8 @@ function GroupDrawer({ groupe, hasFiliales, tab, setTab, analyses, etiquetteByAn
             partenaire uniquement
           </h4>
           <div className="overflow-x-auto">
-            <table className="table table-xs">
+            {/* Sous 1024px : une carte par filiale. */}
+            <table className="table table-xs table-cartes-lg">
               <thead>
                 <tr>
                   <th>Filiale</th>
@@ -1951,21 +2023,21 @@ function GroupDrawer({ groupe, hasFiliales, tab, setTab, analyses, etiquetteByAn
                   <th className="text-right">% encaissé</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="md:max-lg:!grid md:max-lg:grid-cols-2 md:max-lg:gap-x-3">
                 {groupe.filiales.map((f) => (
                   <tr key={f.nom}>
-                    <td>{f.nom}</td>
-                    <td className="text-right">{f.nbFactures}</td>
-                    <td className="text-right text-success">{f.nbPayees}</td>
-                    <td className="text-right text-error">{f.nbImpayees}</td>
-                    <td className="text-right">{fmt(f.totalFacture)}</td>
-                    <td className="text-right text-success">
+                    <td data-titre>{f.nom}</td>
+                    <td data-label="Factures partenaire" className="text-right">{f.nbFactures}</td>
+                    <td data-label="Payées" className="text-right text-success">{f.nbPayees}</td>
+                    <td data-label="Impayées" className="text-right text-error">{f.nbImpayees}</td>
+                    <td data-label="Somme due au partenaire" className="text-right">{fmt(f.totalFacture)}</td>
+                    <td data-label="Encaissé" className="text-right text-success">
                       {fmt(f.totalPaye)}
                     </td>
-                    <td className="text-right text-error">
+                    <td data-label="Restant dû" className="text-right text-error">
                       {fmt(f.totalImpaye)}
                     </td>
-                    <td className="text-right">
+                    <td data-label="% encaissé" className="text-right">
                       {pct(f.totalPaye, f.totalFacture)}%
                     </td>
                   </tr>
@@ -1977,11 +2049,13 @@ function GroupDrawer({ groupe, hasFiliales, tab, setTab, analyses, etiquetteByAn
       )}
 
       <div>
-        <div className="flex items-center justify-between mb-2">
+        {/* Sous 1024px : le titre au-dessus des onglets, qui passent a la
+            ligne au lieu de sortir de l'ecran. */}
+        <div className="flex flex-col gap-2 mb-2 lg:flex-row lg:items-center lg:justify-between lg:gap-0">
           <h4 className="font-semibold text-sm">
             Factures détaillées du groupe {groupe.key}
           </h4>
-          <div role="tablist" className="tabs tabs-boxed tabs-xs">
+          <div role="tablist" className="tabs tabs-boxed tabs-xs max-lg:flex max-lg:flex-wrap">
             <a
               role="tab"
               className={`tab ${tab === 'all' ? 'tab-active' : ''}`}
@@ -2020,8 +2094,10 @@ function GroupDrawer({ groupe, hasFiliales, tab, setTab, analyses, etiquetteByAn
           </div>
         </div>
 
-        <div className="overflow-x-auto max-h-96 overflow-y-auto">
-          <table className="table table-xs table-pin-rows">
+        {/* Sous 1024px (11 colonnes) : une carte par facture, dans une zone
+            qui defile sur les deux tiers de l'ecran. */}
+        <div className="overflow-x-auto max-h-96 overflow-y-auto max-lg:max-h-[70dvh]">
+          <table className="table table-xs table-pin-rows table-cartes-lg">
             <thead>
               <tr>
                 <th>Date</th>
@@ -2037,9 +2113,9 @@ function GroupDrawer({ groupe, hasFiliales, tab, setTab, analyses, etiquetteByAn
                 <th className="text-right">Reliquat</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="md:max-lg:!grid md:max-lg:grid-cols-2 md:max-lg:gap-x-3">
               {analyses.length === 0 && (
-                <tr>
+                <tr className="md:max-lg:col-span-2">
                   <td colSpan={11} className="text-center opacity-50">
                     Aucune facture dans cette catégorie
                   </td>
@@ -2053,18 +2129,18 @@ function GroupDrawer({ groupe, hasFiliales, tab, setTab, analyses, etiquetteByAn
                     ? 'Impayée'
                     : '-'
                 return (
-                  <tr key={a._id}>
-                    <td>
+                  <tr key={a._id} className="max-lg:!flex max-lg:flex-col">
+                    <td data-label="Date">
                       {a.createdAt
                         ? new Date(a.createdAt).toLocaleDateString('fr-FR')
                         : '-'}
                     </td>
-                    <td className="font-mono">{a.identifiant}</td>
-                    <td>
+                    <td data-label="Identifiant" className="font-mono">{a.identifiant}</td>
+                    <td data-titre className="max-lg:order-first">
                       {a.userId?.nom} {a.userId?.prenom}
                     </td>
-                    <td>{partDe(a)?.nom || '-'}</td>
-                    <td>
+                    <td data-label="Partenaire">{partDe(a)?.nom || '-'}</td>
+                    <td data-label="Statut patient">
                       <span
                         className={`badge badge-xs ${
                           a.statusPayement === 'Prise en charge'
@@ -2079,7 +2155,7 @@ function GroupDrawer({ groupe, hasFiliales, tab, setTab, analyses, etiquetteByAn
                         {a.statusPayement}
                       </span>
                     </td>
-                    <td>
+                    <td data-label="Statut partenaire">
                       {partenaireStatus === '-' ? (
                         <span className="opacity-50">-</span>
                       ) : (
@@ -2094,11 +2170,11 @@ function GroupDrawer({ groupe, hasFiliales, tab, setTab, analyses, etiquetteByAn
                         </span>
                       )}
                     </td>
-                    <td className="text-right">{fmt(a.prixTotal)}</td>
-                    <td className="text-right">{fmt(a.prixPartenaire)}</td>
-                    <td className="text-right">{fmt(a.prixPatient)}</td>
-                    <td className="text-right">{fmt(a.avance)}</td>
-                    <td className="text-right">{fmt(a.reliquat)}</td>
+                    <td data-label="CA" className="text-right">{fmt(a.prixTotal)}</td>
+                    <td data-label="Part part." className="text-right">{fmt(a.prixPartenaire)}</td>
+                    <td data-label="Part patient" className="text-right">{fmt(a.prixPatient)}</td>
+                    <td data-label="Avance" className="text-right">{fmt(a.avance)}</td>
+                    <td data-label="Reliquat" className="text-right">{fmt(a.reliquat)}</td>
                   </tr>
                 )
               })}
@@ -2115,11 +2191,15 @@ function Section({ title, isOpen, onToggle, children, headerExtra }) {
   return (
     <div className="card bg-base-200 mt-4 shadow-sm">
       <div className="card-body p-3">
-        <div className="flex items-center justify-between gap-3">
+        {/* Ecran tactile : le titre et ses filtres s'empilent (« contents » :
+            ils deviennent des rangees de la carte) et le titre reste epingle
+            en haut pendant le defilement, pour replier une longue section
+            sans remonter toute la liste. */}
+        <div className="flex items-center justify-between gap-3 max-lg:contents">
           <button
             type="button"
             onClick={onToggle}
-            className="flex items-center gap-2 text-left flex-1"
+            className="flex items-center gap-2 text-left min-h-[2.75rem] max-lg:sticky max-lg:top-0 max-lg:z-10 max-lg:bg-base-200 lg:min-h-0 lg:flex-1"
           >
             <span className="text-lg">{isOpen ? '▼' : '▶'}</span>
             <h3 className="card-title text-base m-0">{title}</h3>

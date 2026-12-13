@@ -10,6 +10,13 @@ import CurrencySelector from '../components/CurrencySelector' // Importez le nou
 import Chatbot from '../components/Chatbot'
 import { faDownload } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { Pagination } from '../components/ui'
+
+// Sous 1024px (liste en cartes) : chaque action devient une rangee
+// « libelle : bouton », le libelle venant de data-label comme pour les autres
+// rangees de la carte. Sur ordinateur le conteneur s'efface (contents).
+const rangeeAction =
+  'lg:contents max-lg:flex max-lg:min-h-[2.75rem] max-lg:items-center max-lg:justify-between max-lg:gap-3 max-lg:before:shrink-0 max-lg:before:text-xs max-lg:before:font-semibold max-lg:before:uppercase max-lg:before:tracking-[0.02em] max-lg:before:text-base-content/60 max-lg:before:content-[attr(data-label)]'
 
 function PartenaireClinique() {
   const [allFactures, setAllFactures] = useState([])
@@ -207,10 +214,10 @@ function PartenaireClinique() {
   }
 
   return (
-    <div className="base-content bg-base-100 mx-auto p-4 min-h-[800px]">
+    <div className="base-content bg-base-100 mx-auto min-h-full px-3 pb-20 pt-4 sm:px-4 lg:min-h-[800px] lg:pb-4">
       <Chatbot />
       <NavigationBreadcrumb pageName="Analyse" />
-      <div className="divider"></div>
+      <div className="divider my-1 lg:my-4"></div>
       {/* You can open the modal using document.getElementById('ID').showModal() method */}
       {/* <button
         className="btn"
@@ -218,12 +225,12 @@ function PartenaireClinique() {
       >
         Ajouter une Analyse
       </button> */}
-      <div className="divider"></div>
+      <div className="divider hidden lg:flex"></div>
       {/* <h2 className="text-2xl font-bold mb-4">Factures</h2> */}
       {/* <FiltreAnalyse onFilter={handleFilter} /> */}
       {/* // Ajout dans le rendu JSX de Facture, là où vous souhaitez que le sélecteur apparaisse */}
 
-      <div className="divider"></div>
+      <div className="divider hidden lg:flex"></div>
       {loading ? (
         <div className="loading loading-spinner text-primary">
           Chargement...
@@ -231,7 +238,7 @@ function PartenaireClinique() {
       ) : (
         <>
           <div className="overflow-x-auto">
-            <table className="table w-full">
+            <table className="table table-cartes-lg w-full">
               <thead>
                 <tr>
                   <th className="font-bold text-lg text-base-content">Date</th>
@@ -253,33 +260,46 @@ function PartenaireClinique() {
                   </th>
                 </tr>
               </thead>
-              <tbody>
+              {/* Tablette : deux cartes par rangee. */}
+              <tbody className="md:max-lg:!grid md:max-lg:grid-cols-2 md:max-lg:gap-x-3">
                 {currentFactures.length === 0 && (
-                  <tr>
+                  <tr className="md:max-lg:col-span-2">
                     <td colSpan={7} className="text-center py-8 opacity-70">
                       {erreur || 'Aucune analyse pour le moment.'}
                     </td>
                   </tr>
                 )}
                 {currentFactures.map((facture) => (
-                  <tr key={facture._id}>
-                    <td>{formatDate(facture.createdAt)}</td>
-                    <td>{facture.identifiant}</td>
-                    <td>
+                  // Carte (sous 1024px) : patient et statut en tete, sur la meme ligne.
+                  <tr
+                    key={facture._id}
+                    className="max-lg:!grid max-lg:grid-cols-[minmax(0,1fr)_auto] max-lg:content-start max-lg:gap-x-3"
+                  >
+                    <td data-label="Date" className="max-lg:col-span-2">
+                      {formatDate(facture.createdAt)}
+                    </td>
+                    <td data-label="Dossier" className="max-lg:col-span-2">
+                      {facture.identifiant}
+                    </td>
+                    <td data-titre className="max-lg:-order-2">
                       {facture.userId
                         ? `${facture.userId.prenom} ${facture.userId.nom}`
                         : 'Non attribué'}
                     </td>
-                    <td>{facture.userId?.nip}</td>
-                    <td>
+                    <td data-label="NIP" className="max-lg:col-span-2">
+                      {facture.userId?.nip}
+                    </td>
+                    <td data-label="Test" data-plein className="max-lg:col-span-2">
+                      <div className="max-lg:line-clamp-3">
                       {(facture.tests || [])
                         .map((test) => test?.nom)
                         .filter(Boolean)
                         .join(', ')}
+                      </div>
                     </td>
                     {/* <td>{facture.status}</td> */}
 
-                    <td>
+                    <td className="max-lg:-order-1">
                       <span
                         className={
                           statusBadgeClasses[
@@ -297,29 +317,46 @@ function PartenaireClinique() {
                           : 'Non défini'}
                       </span>
                     </td>
-                    <td>
-                      <div className="flex justify-around space-x-1">
+                    <td data-plein className="max-lg:col-span-2">
+                      <div className="flex justify-around max-lg:mt-1 max-lg:flex-col max-lg:gap-1 max-lg:border-t max-lg:border-base-300 max-lg:pt-2">
+                        {/* L'icone de facture recoit une zone tactile de 44px ; la facture passe apres les resultats. */}
+                        <div
+                          data-label="Facture"
+                          className={`${rangeeAction} max-lg:order-last max-lg:[&>svg]:h-[18px] max-lg:[&>svg]:w-[18px] max-lg:[&>svg]:rounded-btn max-lg:[&>svg]:border max-lg:[&>svg]:border-base-300 max-lg:[&>svg]:p-3`}
+                        >
                         <GeneratePDFButton invoice={facture} />
+                        </div>
                         {facture.historiques.some(
                           (h) => h?.status === 'Validé'
                         ) &&
                         facture.historiques[facture.historiques.length - 1]
                           ?.status !== 'Annulé' ? (
+                          <div
+                            data-label="Résultat"
+                            className={`${rangeeAction} lg:[&>*]:ml-1 max-lg:[&>div]:flex-1 max-lg:[&_.btn-primary]:flex-1`}
+                          >
                           <GenerateResultatButton invoice={facture} />
+                          </div>
                         ) : (
                           <></> // Rendre un fragment vide si les conditions ne sont pas remplies
                         )}
 
                         {facture.fileResultat &&
                           facture.fileResultat.length > 0 && (
+                            <div
+                              data-label="Fichier résultat"
+                              className={`${rangeeAction} lg:[&>*]:ml-1`}
+                            >
                             <a
                               href={facture.fileResultat[0].path} // Utiliser directement l'URL Cloudinary
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="btn btn-primary"
+                              className="btn btn-primary max-lg:h-11 max-lg:min-h-[2.75rem] max-lg:flex-1"
+                              aria-label="Télécharger le fichier de résultat"
                             >
                               <FontAwesomeIcon icon={faDownload} />
                             </a>
+                            </div>
                           )}
 
                         {/* <ViewAnalyseButton
@@ -341,25 +378,11 @@ function PartenaireClinique() {
               </tbody>
             </table>
           </div>
-          {totalPageCount > 1 && (
-            <nav className="flex justify-center mt-4">
-              <ul className="flex list-none">
-                {Array.from({ length: totalPageCount }).map((_, i) => (
-                  <li
-                    key={i}
-                    className={`page-item ${currentPage === i + 1 ? 'active' : ''} mr-2`}
-                  >
-                    <a
-                      onClick={() => paginate(i + 1)}
-                      className="page-link btn btn-secondary hover:bg-primary text-base-content rounded"
-                    >
-                      {i + 1}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          )}
+          <Pagination
+            page={currentPage}
+            total={totalPageCount}
+            onChange={paginate}
+          />
         </>
       )}
     </div>

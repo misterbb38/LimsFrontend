@@ -139,13 +139,13 @@ function Personnel() {
   }
 
   return (
-    <div className="base-content bg-base-100 mx-auto p-4 min-h-[800px]">
+    <div className="base-content bg-base-100 mx-auto p-3 pb-20 sm:p-4 sm:pb-20 lg:pb-4 min-h-[800px]">
       <Chatbot />
       <NavigationBreadcrumb pageName="Personnel" />
       {/* You can open the modal using document.getElementById('ID').showModal() method */}
 
       <button
-        className="btn"
+        className="btn w-full sm:w-auto"
         onClick={() => document.getElementById('my_modal_4').showModal()}
       >
         Ajouter un nouveau personnel
@@ -158,10 +158,10 @@ function Personnel() {
           placeholder="Rechercher par téléphone..."
           value={searchTerm}
           onChange={handleSearchTermChange}
-          className="input input-bordered input-primary w-full max-w-xs"
+          className="input input-bordered input-primary w-full sm:max-w-xs"
         />
         <select
-          className="select select-bordered select-primary w-full max-w-xs"
+          className="select select-bordered select-primary w-full sm:max-w-xs"
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
         >
@@ -179,6 +179,15 @@ function Personnel() {
 
       <dialog id="my_modal_4" className="modal">
         <div className="modal-box modal-xl max-h-[90vh] overflow-y-auto">
+          {/* Ecran tactile : croix toujours visible, « Fermer » etant tout en bas du formulaire. */}
+          <form method="dialog" className="lg:hidden">
+            <button
+              className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
+              aria-label="Fermer"
+            >
+              ✕
+            </button>
+          </form>
           <SignUp onUser={refreshpersonnel} />
           <div className="modal-action">
             <form method="dialog">
@@ -195,7 +204,7 @@ function Personnel() {
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="table w-full">
+          <table className="table w-full table-cartes-lg">
             <thead>
               <tr>
                 <th className="font-bold text-lg text-base-content">
@@ -210,24 +219,27 @@ function Personnel() {
                 <th className="font-bold text-lg text-base-content">Actions</th>
               </tr>
             </thead>
-            <tbody>
+            {/* Tablette : les cartes sur deux colonnes. */}
+            <tbody className="md:max-lg:!grid md:max-lg:grid-cols-2 md:max-lg:gap-x-3">
               {displayedPersonnel.map((patient) => (
                 <tr key={patient._id}>
-                  <td>
+                  <td data-titre>
                     {patient.nom} {patient.prenom}
                   </td>
-                  <td>{patient.email}</td>
-                  <td>{patient.userType}</td>
-                  <td>{patient.telephone}</td>
-                  <td>{patient.nip}</td>
-                  <td>
-                    <div className="flex justify-around space-x-1">
+                  <td data-label="Email">{patient.email}</td>
+                  <td data-label="Profile">{patient.userType}</td>
+                  <td data-label="Téléphone">{patient.telephone}</td>
+                  <td data-label="NIP">{patient.nip}</td>
+                  <td data-plein>
+                    {/* En carte : deux boutons larges, côte à côte */}
+                    <div className="flex justify-around gap-2 lg:gap-0 lg:space-x-1 max-lg:[&>.btn]:flex-1">
                       <EditPatientButton
                         userId={patient._id}
                         onuserUpdated={refreshpersonnel}
                       />
                       <button
                         className="btn btn-error"
+                        aria-label="Supprimer"
                         onClick={() => {
                           if (
                             window.confirm('Supprimer ce membre du personnel ?')

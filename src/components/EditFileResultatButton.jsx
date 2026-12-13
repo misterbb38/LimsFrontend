@@ -129,6 +129,7 @@ function EditFileResultatButton({
               </h3>
               <button
                 className="btn btn-ghost"
+                aria-label="Fermer"
                 onClick={() => setShowModal(false)}
               >
                 <FontAwesomeIcon icon={faTimes} />
@@ -143,7 +144,7 @@ function EditFileResultatButton({
                       href={fileData.path}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="link link-primary"
+                      className="link link-primary max-lg:flex max-lg:min-h-[2.75rem] max-lg:items-center"
                     >
                       Ouvrir le fichier
                     </a>
@@ -155,16 +156,17 @@ function EditFileResultatButton({
                       type="file"
                       name="file"
                       onChange={handleFileChange}
-                      className="file-input file-input-bordered file-input-primary w-full max-w-xs"
+                      className="file-input file-input-bordered file-input-primary w-full sm:max-w-xs"
                       required
                     />
                   </div>
                 </form>
               )}
             </div>
-            <div className="modal-footer flex justify-end">
+            {/* Telephone : « Enregistrer » au-dessus d'« Annuler », pleine largeur */}
+            <div className="modal-footer flex justify-end max-sm:!flex-col">
               <button
-                className="btn btn-primary mt-2 ml-2 mr-2"
+                className="btn btn-primary mt-2 sm:ml-2 sm:mr-2"
                 type="submit"
                 onClick={handleSubmit}
               >

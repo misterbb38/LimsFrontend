@@ -174,19 +174,20 @@ function AddExterneResultat({ analyseId, patientId, onResultatChange }) {
       )}
       <form onSubmit={handleSubmit}>
         <div>
-          <h2 htmlFor="file">Ajouter le resultat</h2>
+          {/* Sous 1024px : place de la croix de fermeture de la fenetre */}
+          <h2 htmlFor="file" className="max-lg:flex max-lg:min-h-[2.25rem] max-lg:items-center max-lg:pr-10">Ajouter le resultat</h2>
           <input
             type="file"
             id="file"
             name="file"
-            className="file-input file-input-bordered file-input-primary w-full max-w-xs mt-2 mb-2"
+            className="file-input file-input-bordered file-input-primary w-full sm:max-w-xs mt-2 mb-2"
             onChange={handleFileChange}
             required
             ref={fileInputRef}
           />
         </div>
         {error && <p style={{ color: 'red' }}>{error}</p>}
-        <button className="btn btn-primary" type="submit" disabled={isLoading}>
+        <button className="btn btn-primary max-sm:w-full" type="submit" disabled={isLoading}>
           {isLoading ? 'Uploading...' : 'Ajouter'}
         </button>
       </form>

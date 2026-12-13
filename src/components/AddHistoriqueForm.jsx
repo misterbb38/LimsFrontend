@@ -149,7 +149,8 @@ function AddHistoriqueForm({
 
   return (
     <div className="space-y-4">
-      <div>
+      {/* max-lg:pr-10 : place de la croix de fermeture de la fenetre */}
+      <div className="max-lg:pr-10">
         <h3 className="font-bold text-lg">Mise à jour du dossier</h3>
         <p className="text-sm">
           Étape actuelle :{' '}
@@ -192,7 +193,7 @@ function AddHistoriqueForm({
             {peutValider && (
               <button
                 type="button"
-                className="btn btn-outline btn-error btn-sm"
+                className="btn btn-outline btn-error btn-sm max-sm:w-full"
                 onClick={retirerValidation}
                 disabled={isLoading}
               >
@@ -218,7 +219,7 @@ function AddHistoriqueForm({
               {peutTechnique && !technique && (
                 <button
                   type="button"
-                  className="btn btn-outline btn-sm"
+                  className="btn btn-outline btn-sm max-sm:flex-1"
                   onClick={() =>
                     poser('Validation technique', 'Validation technique')
                   }
@@ -230,7 +231,7 @@ function AddHistoriqueForm({
               {peutValider && (
                 <button
                   type="button"
-                  className="btn btn-success btn-sm text-white"
+                  className="btn btn-success btn-sm text-white max-sm:flex-1"
                   onClick={valider}
                   disabled={isLoading || aucunResultat}
                 >
@@ -255,7 +256,7 @@ function AddHistoriqueForm({
       >
         <h4 className="font-semibold">Autre étape de suivi</h4>
         <select
-          className="select select-bordered w-full max-w-xs"
+          className="select select-bordered w-full sm:max-w-xs"
           value={status}
           onChange={(e) => setStatus(e.target.value)}
           required
@@ -275,7 +276,7 @@ function AddHistoriqueForm({
         ></textarea>
         <button
           type="submit"
-          className="btn btn-primary btn-sm"
+          className="btn btn-primary btn-sm max-sm:w-full"
           disabled={isLoading || !status}
         >
           Enregistrer l&apos;étape

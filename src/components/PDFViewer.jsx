@@ -114,12 +114,15 @@ const PDFViewer = () => {
   }, [pdfBlobUrl])
 
   return (
-    <div className=" bg-base-100">
+    // Telephone et tablette : la visionneuse occupe tout l'ecran (barre
+    // d'outils en haut, document dans la hauteur restante).
+    <div className=" bg-base-100 max-lg:flex max-lg:h-screen max-lg:h-[100dvh] max-lg:flex-col">
       {/* <NavigationBreadcrumb pageName="Resultats" /> */}
-      <div className="pdf-toolbar">
+      <div className="pdf-toolbar max-lg:shrink-0">
         <button
           className="btn btn-primary ml-1 mb-1 mt-1"
           onClick={handlePrint}
+          aria-label="Imprimer"
         >
           <FontAwesomeIcon icon={faPrint} />
         </button>
@@ -127,6 +130,7 @@ const PDFViewer = () => {
           href={pdfBlobUrl}
           download="document.pdf"
           className="btn btn-success ml-1 mb-1 mt-1"
+          aria-label="Télécharger"
         >
           <FontAwesomeIcon icon={faDownload} />
         </a>
@@ -138,9 +142,10 @@ const PDFViewer = () => {
           width="100%"
           height="800px"
           title="PDF Viewer"
+          className="max-lg:min-h-0 max-lg:flex-1"
         ></iframe>
       ) : (
-        <p>Chargement du PDF...</p>
+        <p className="max-lg:p-4">Chargement du PDF...</p>
       )}
     </div>
   )

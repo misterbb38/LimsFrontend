@@ -60,22 +60,27 @@ const SignIn = () => {
 
   return (
     <>
-      <div className="rounded-sm border border-stroke bg-white shadow-default dark:border-strokedark dark:bg-boxdark">
+      {/* Sous 1024px : logo puis formulaire, centrés dans l'écran, sans cadre. */}
+      <div className="flex min-h-screen min-h-[100dvh] flex-col justify-center bg-base-100 lg:block lg:min-h-0 lg:rounded-sm lg:border lg:border-stroke lg:bg-white lg:shadow-default dark:border-strokedark dark:bg-boxdark">
         <div className="flex flex-wrap items-center">
-          <div className="hidden w-full xl:block xl:w-1/2">
-            <div className="py-17.5 px-26 text-center">
-              <Link className="mb-5.5 inline-block" to="/">
+          <div className="w-full lg:hidden xl:block xl:w-1/2">
+            <div className="px-5 pt-6 text-center xl:py-17.5 xl:px-26">
+              <Link className="hidden xl:mb-5.5 xl:inline-block" to="/">
                 {/* <img className="hidden dark:block" src={Logo} alt="Logo" /> */}
               </Link>
               <p className="2xl:px-20"></p>
-              <img className="hidden dark:block " src={LogoText} alt="Logo" />
+              <img
+                className="mx-auto block w-40 xl:mx-0 xl:hidden xl:w-auto xl:dark:block"
+                src={LogoText}
+                alt="Logo"
+              />
             </div>
           </div>
 
           <div className="w-full border-stroke dark:border-strokedark xl:w-1/2 xl:border-l-2">
-            <div className="w-full p-4 sm:p-12.5 xl:p-17.5">
+            <div className="mx-auto w-full max-w-md px-5 pb-8 pt-2 lg:mx-0 lg:max-w-none lg:p-12.5 xl:p-17.5">
               <span className="mb-1.5 block font-medium"></span>
-              <h2 className="mb-9 text-2xl font-bold base-content">
+              <h2 className="mb-6 text-center text-2xl font-bold base-content lg:mb-9 lg:text-left">
                 Connectez-vous à{' '}
                 <span className="text-grenn-100 font-bold">Bioram</span>
                 <span className="text-orange-500 font-bold"></span>
@@ -91,7 +96,7 @@ const SignIn = () => {
                     placeholder="Entrez votre NIP"
                     value={nip}
                     onChange={(e) => setNip(e.target.value)}
-                    className="input input-bordered input-primary w-full max-w-xs"
+                    className="input input-bordered input-primary w-full lg:max-w-xs"
                   />
                 </div>
 
@@ -105,11 +110,12 @@ const SignIn = () => {
                       placeholder="Entrez votre mot de passe"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="input input-bordered input-primary w-full max-w-xs pr-10 pl-4"
+                      className="input input-bordered input-primary w-full pr-12 pl-4 lg:max-w-xs lg:pr-10"
                     />
+                    {/* Sous 1024px : œil calé à droite du champ, zone de 48px pour le doigt. */}
                     <span
                       onClick={toggleShowPassword}
-                      className="absolute inset-y-0 left-70 pl-0 flex items-center cursor-pointer"
+                      className="absolute inset-y-0 right-0 w-12 justify-center pl-0 flex items-center cursor-pointer lg:left-70 lg:right-auto lg:w-auto lg:justify-start"
                     >
                       <FontAwesomeIcon
                         icon={showPassword ? faEyeSlash : faEye}

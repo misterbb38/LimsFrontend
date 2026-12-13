@@ -27,7 +27,7 @@ import {
 /** Case "Résultat contrôlé" : la mention est imprimee sous le resultat. */
 export function CaseControle({ checked, onChange }) {
   return (
-    <label className="cursor-pointer label justify-start gap-3 mt-2">
+    <label className="cursor-pointer label justify-start gap-3 mt-2 max-lg:min-h-[2.75rem]">
       <input
         type="checkbox"
         className="checkbox checkbox-primary"
@@ -50,7 +50,7 @@ export function SaisieEct({ value, onChange, complet }) {
   const v = { ...ectVide(complet), ...(value || {}) }
   const maj = (cle, champ) => onChange({ ...v, [cle]: { ...v[cle], ...champ } })
   return (
-    <div className="border p-4 mt-4">
+    <div className="border p-3 mt-4 sm:p-4">
       <h3 className="font-bold mb-1">
         {complet
           ? 'ECT profil : tous les anticorps du tableau'
@@ -71,7 +71,9 @@ export function SaisieEct({ value, onChange, complet }) {
           return (
             <div key={cle} className="flex flex-col gap-1">
               <div className="flex flex-wrap items-center gap-3">
-                <span className="w-56 font-medium">{libelle}</span>
+                <span className="min-w-0 flex-1 font-medium sm:w-56 sm:flex-none">
+                  {libelle}
+                </span>
                 <select
                   className="select select-bordered select-sm w-[140px]"
                   value={ligne.statut || ''}
@@ -104,7 +106,7 @@ export function SaisieEct({ value, onChange, complet }) {
                   {options.map((o) => (
                     <label
                       key={o}
-                      className="cursor-pointer flex items-start gap-2 text-sm"
+                      className="cursor-pointer flex items-start gap-2 text-sm py-2.5 lg:py-0"
                     >
                       <input
                         type="checkbox"
@@ -161,15 +163,15 @@ export function SaisieHoma({ value, onChange }) {
   const maj = (cle, valeur) => onChange({ ...v, [cle]: { ...v[cle], valeur } })
   const apercu = homaIr(v.insuline.valeur, v.glycemie.valeur)
   return (
-    <div className="border p-4 mt-4">
+    <div className="border p-3 mt-4 sm:p-4">
       <h3 className="font-bold mb-2">HOMA IR</h3>
-      <div className="flex flex-wrap gap-4 items-center">
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
         <div>
           <label className="label">Insuline totale (µUI/mL)</label>
           <input
             type="text"
             inputMode="decimal"
-            className="input input-bordered w-[150px]"
+            className="input input-bordered w-full sm:w-[150px]"
             placeholder="ex: 12,5"
             value={v.insuline.valeur ?? ''}
             onChange={(e) => maj('insuline', e.target.value)}
@@ -180,7 +182,7 @@ export function SaisieHoma({ value, onChange }) {
           <input
             type="text"
             inputMode="decimal"
-            className="input input-bordered w-[150px]"
+            className="input input-bordered w-full sm:w-[150px]"
             placeholder="ex: 0,95"
             value={v.glycemie.valeur ?? ''}
             onChange={(e) => maj('glycemie', e.target.value)}
@@ -191,7 +193,7 @@ export function SaisieHoma({ value, onChange }) {
           <div className="text-lg font-bold text-blue-800">
             {apercu ? apercu.replace('.', ',') : 'Auto-calculé'}
           </div>
-          <small className="text-blue-600">
+          <small className="text-blue-600 max-lg:text-xs">
             Formule : insuline (µUI/mL) × glycémie (g/L) / 4,05
           </small>
         </div>
@@ -236,14 +238,14 @@ function ChampCourbe({ value, onChange, apiUrl, token }) {
       <input
         type="file"
         accept="image/*"
-        className="file-input file-input-bordered file-input-sm"
+        className="file-input file-input-bordered file-input-sm w-full sm:w-auto"
         disabled={envoi}
         onChange={(e) => envoyer(e.target.files?.[0])}
       />
       {envoi && <span className="loading loading-spinner ml-2"></span>}
       {erreur && <p className="text-error text-sm mt-1">{erreur}</p>}
       {value && (
-        <div className="mt-2 flex items-end gap-3">
+        <div className="mt-2 flex flex-wrap items-end gap-3 lg:flex-nowrap">
           <img
             src={value}
             alt="Courbe d'électrophorèse"
@@ -280,7 +282,7 @@ export function SaisieElectroHemoglobine({ value, onChange, apiUrl, token }) {
   })
   const total = totalHb(v)
   return (
-    <div className="border p-4 mt-4">
+    <div className="border p-3 mt-4 sm:p-4">
       <h3 className="font-bold mb-1">Électrophorèse de l&apos;hémoglobine</h3>
       <p className="text-sm opacity-70 mb-2">
         Saisissez le pourcentage des fractions présentes ; une fraction laissée
@@ -291,7 +293,9 @@ export function SaisieElectroHemoglobine({ value, onChange, apiUrl, token }) {
           <tr>
             <th>Fraction</th>
             <th>%</th>
-            <th>Valeurs de référence (%)</th>
+            <th className="whitespace-normal sm:whitespace-nowrap">
+              Valeurs de référence (%)
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -330,8 +334,9 @@ export function SaisieElectroHemoglobine({ value, onChange, apiUrl, token }) {
       />
       <div className="mt-3">
         <label className="label">Commentaire</label>
+        {/* Sous 1024px, le commentaire choisi passe à la ligne au lieu d'être coupé */}
         <select
-          className="select select-bordered select-sm w-full max-w-md"
+          className="select select-bordered select-sm w-full max-w-md max-lg:!h-auto max-lg:whitespace-normal max-lg:py-2 max-lg:leading-5"
           value={HB_COMMENTAIRES.includes(v.commentaire) ? v.commentaire : ''}
           onChange={(e) => onChange({ ...v, commentaire: e.target.value })}
         >
@@ -424,19 +429,20 @@ export function SaisieElectrophorese({ value, onChange, apiUrl, token }) {
   }
 
   return (
-    <div className="border p-4 mt-4">
+    <div className="border p-3 mt-4 sm:p-4">
       <h3 className="font-bold mb-2">Électrophorèse des protéines</h3>
       <div className="mb-3">
         <label className="label">Protéines totales (g/L)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered input-sm w-[130px]"
+          className="input input-bordered input-sm w-full sm:w-[130px]"
           value={v.proteinesTotales.valeur ?? ''}
           onChange={(e) => majProteines(e.target.value)}
         />
       </div>
-      <table className="table table-sm w-auto">
+      {/* Sous 768px : une carte par fraction (pas de defilement de cote) */}
+      <table className="table table-sm w-auto table-cartes">
         <thead>
           <tr>
             <th>Fraction</th>
@@ -449,8 +455,8 @@ export function SaisieElectrophorese({ value, onChange, apiUrl, token }) {
         <tbody>
           {ELECTRO_FRACTIONS.map(([cle, libelle, normePct, normeConc]) => (
             <tr key={cle}>
-              <td>{libelle}</td>
-              <td>
+              <td data-titre>{libelle}</td>
+              <td data-label="%">
                 <input
                   type="text"
                   inputMode="decimal"
@@ -459,8 +465,8 @@ export function SaisieElectrophorese({ value, onChange, apiUrl, token }) {
                   onChange={(e) => majPourcentage(cle, e.target.value)}
                 />
               </td>
-              <td>{normePct}</td>
-              <td>
+              <td data-label="Normes %">{normePct}</td>
+              <td data-label="Conc. (g/L)">
                 <input
                   type="text"
                   inputMode="decimal"
@@ -469,7 +475,7 @@ export function SaisieElectrophorese({ value, onChange, apiUrl, token }) {
                   onChange={(e) => maj(cle, { valeur: e.target.value })}
                 />
               </td>
-              <td>{normeConc}</td>
+              <td data-label="Normes conc. (g/L)">{normeConc}</td>
             </tr>
           ))}
         </tbody>
@@ -487,14 +493,14 @@ export function SaisieElectrophorese({ value, onChange, apiUrl, token }) {
         <input
           type="file"
           accept="image/*"
-          className="file-input file-input-bordered file-input-sm"
+          className="file-input file-input-bordered file-input-sm w-full sm:w-auto"
           disabled={envoi}
           onChange={(e) => envoyerCourbe(e.target.files?.[0])}
         />
         {envoi && <span className="loading loading-spinner ml-2"></span>}
         {erreur && <p className="text-error text-sm mt-1">{erreur}</p>}
         {v.courbe && (
-          <div className="mt-2 flex items-end gap-3">
+          <div className="mt-2 flex flex-wrap items-end gap-3 lg:flex-nowrap">
             <img
               src={v.courbe}
               alt="Courbe d'électrophorèse"

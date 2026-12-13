@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import NavigationBreadcrumb from '../components/NavigationBreadcrumb'
 import FiltreEtiquette from '../components/FiltreEtiquette'
 import EditDateEtiquetteButton from '../components/EditDateEtiquetteButton'
+import { Pagination } from '../components/ui'
 
 function EtiquetteList() {
   const [etiquettes, setEtiquettes] = useState([])
@@ -139,21 +140,6 @@ function EtiquetteList() {
 
   const paginate = (pageNumber) => setCurrentPage(pageNumber)
 
-  // Pagination fenetree : au plus 10 numeros de page affiches a la fois,
-  // centres autour de la page courante (evite le debordement quand il y a
-  // beaucoup de pages). Boutons precedent/suivant en plus.
-  const PAGE_WINDOW = 10
-  const windowStart = Math.max(
-    1,
-    Math.min(
-      pageSafe - Math.floor(PAGE_WINDOW / 2),
-      totalPageCount - PAGE_WINDOW + 1
-    )
-  )
-  const windowEnd = Math.min(totalPageCount, windowStart + PAGE_WINDOW - 1)
-  const pageNumbers = []
-  for (let p = windowStart; p <= windowEnd; p++) pageNumbers.push(p)
-
   function formatDate(date) {
     const d = new Date(date)
     return `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth() + 1).toString().padStart(2, '0')}/${d.getFullYear()} ${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}:${d.getSeconds().toString().padStart(2, '0')}`
@@ -202,7 +188,7 @@ function EtiquetteList() {
     )
   }
   return (
-    <div className="base-content bg-base-100 mx-auto p-4 min-h-[800px]">
+    <div className="base-content bg-base-100 mx-auto px-3 py-4 sm:px-4 min-h-[800px]">
       <NavigationBreadcrumb pageName="Étiquettes" />
       <div className="divider"></div>
       <FiltreEtiquette onFilter={handleFilter} />
@@ -213,7 +199,7 @@ function EtiquetteList() {
         </div>
       ) : (
         <>
-          <div className="total-somme-payee">
+          <div className="total-somme-payee mb-2 md:mb-0">
             <h3>
               Total à payer : {Math.round(totalSommeAPayer).toLocaleString('fr-FR')}{' '}
               CFA — dont payé :{' '}
@@ -225,26 +211,29 @@ function EtiquetteList() {
             </h3>
           </div>
           <div className="overflow-x-auto">
-            <table className="table w-full">
-              <thead>
+            {/* Telephone : cartes. Tablette : en-tetes plus petits, sur deux
+                lignes, et marges reduites pour que les 7 colonnes tiennent
+                dans la largeur. Ordinateur : inchange. */}
+            <table className="table w-full table-cartes">
+              <thead className="whitespace-normal lg:whitespace-nowrap">
                 <tr>
-                  <th className="font-bold text-lg text-base-content">Date</th>
-                  <th className="font-bold text-lg text-base-content">
+                  <th className="font-bold text-sm lg:text-lg px-2 lg:px-4 text-base-content">Date</th>
+                  <th className="font-bold text-sm lg:text-lg px-2 lg:px-4 text-base-content">
                     Identifiant Analyse
                   </th>
-                  <th className="font-bold text-lg text-base-content">
+                  <th className="font-bold text-sm lg:text-lg px-2 lg:px-4 text-base-content">
                     Nom Partenaire
                   </th>
-                  <th className="font-bold text-lg text-base-content">
+                  <th className="font-bold text-sm lg:text-lg px-2 lg:px-4 text-base-content">
                     Type Partenaire
                   </th>
-                  <th className="font-bold text-lg text-base-content">
+                  <th className="font-bold text-sm lg:text-lg px-2 lg:px-4 text-base-content">
                     Somme Payée
                   </th>
-                  <th className="font-bold text-lg text-base-content">
+                  <th className="font-bold text-sm lg:text-lg px-2 lg:px-4 text-base-content">
                     Status
                   </th>
-                  <th className="font-bold text-lg text-base-content">
+                  <th className="font-bold text-sm lg:text-lg px-2 lg:px-4 text-base-content">
                     Actions
                   </th>
                 </tr>
@@ -288,21 +277,46 @@ function EtiquetteList() {
                     }
                   }
                   return (
-                    <tr key={etiquette._id}>
-                      <td>{formatDate(etiquette.createdAt)}</td>
-                      <td>{etiquette.analyseId?.identifiant}</td>
-                      <td>
+                    // En carte (telephone) : le bouton de changement de date
+                    // (derniere cellule) est place sur la ligne de la date,
+                    // ce qui evite une ligne « Actions » a chaque carte.
+                    <tr
+                      key={etiquette._id}
+                      className="max-md:!grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-1"
+                    >
+                      <td data-label="Date" className="px-2 lg:px-4">
+                        {formatDate(etiquette.createdAt)}
+                      </td>
+                      <td
+                        data-label="Identifiant Analyse"
+                        className="px-2 lg:px-4 max-md:col-span-2"
+                      >
+                        {etiquette.analyseId?.identifiant}
+                      </td>
+                      <td
+                        data-label="Nom Partenaire"
+                        className="px-2 lg:px-4 max-md:col-span-2"
+                      >
                         {etiquette.partenaireId
                           ? etiquette.partenaireId.nom
                           : 'Non disponible'}
                       </td>
-                      <td>
+                      <td
+                        data-label="Type Partenaire"
+                        className="px-2 lg:px-4 max-md:col-span-2"
+                      >
                         {etiquette.partenaireId
                           ? etiquette.partenaireId.typePartenaire
                           : 'Non disponible'}
                       </td>
-                      <td>{`${etiquette.sommeAPayer} Cfa`}</td>
-                      <td>
+                      <td
+                        data-label="Somme Payée"
+                        className="px-2 lg:px-4 max-md:col-span-2 md:max-lg:whitespace-nowrap"
+                      >{`${etiquette.sommeAPayer} Cfa`}</td>
+                      <td
+                        data-label="Status"
+                        className="px-2 lg:px-4 max-md:col-span-2"
+                      >
                         <button
                           type="button"
                           onClick={togglePayement}
@@ -312,7 +326,7 @@ function EtiquetteList() {
                           {isPaye ? 'Payée' : 'Impayée'}
                         </button>
                       </td>
-                      <td>
+                      <td className="px-2 lg:px-4 max-md:col-start-2 max-md:row-start-1">
                         <EditDateEtiquetteButton
                           etiquette={etiquette}
                           onUpdated={fetchEtiquettes}
@@ -325,42 +339,11 @@ function EtiquetteList() {
               </tbody>
             </table>
           </div>
-          {totalPageCount > 1 && (
-            <nav className="flex flex-wrap justify-center items-center gap-2 mt-4">
-              <div className="join">
-                <button
-                  onClick={() => paginate(Math.max(1, pageSafe - 1))}
-                  disabled={pageSafe === 1}
-                  className="join-item btn btn-sm btn-ghost"
-                  aria-label="Page précédente"
-                >
-                  «
-                </button>
-                {pageNumbers.map((p) => (
-                  <button
-                    key={p}
-                    onClick={() => paginate(p)}
-                    className={`join-item btn btn-sm ${pageSafe === p ? 'btn-primary' : 'btn-ghost'}`}
-                  >
-                    {p}
-                  </button>
-                ))}
-                <button
-                  onClick={() =>
-                    paginate(Math.min(totalPageCount, pageSafe + 1))
-                  }
-                  disabled={pageSafe === totalPageCount}
-                  className="join-item btn btn-sm btn-ghost"
-                  aria-label="Page suivante"
-                >
-                  »
-                </button>
-              </div>
-              <span className="text-sm opacity-70">
-                Page {pageSafe} / {totalPageCount}
-              </span>
-            </nav>
-          )}
+          <Pagination
+            page={pageSafe}
+            total={totalPageCount}
+            onChange={paginate}
+          />
         </>
       )}
     </div>

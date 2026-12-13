@@ -231,7 +231,9 @@ const SignUp = ({ onUser, fixedUserType }) => {
           </div>
         </div>
       )}
-      <div className="rounded-sm border base-content shadow-default">
+      {/* Sous 1024px : marge haute pour la croix de fermeture de la fenêtre ;
+          sur téléphone le cadre s'efface, la fenêtre occupe déjà tout l'écran. */}
+      <div className="mt-9 rounded-sm base-content sm:border sm:shadow-default lg:mt-0">
         {/* Content */}
         <div className="flex flex-wrap items-center">
           <div className="hidden w-full xl:block xl:w-1/2">
@@ -244,12 +246,16 @@ const SignUp = ({ onUser, fixedUserType }) => {
             </div>
           </div>
           <div className="w-full xl:w-1/2 xl:border-l-2">
-            <div className="w-full p-4 sm:p-12.5 xl:p-17.5">
-              <form onSubmit={submitHandler}>
+            <div className="w-full sm:p-6 lg:p-12.5 xl:p-17.5">
+              {/* Tablette : formulaire sur deux colonnes. */}
+              <form
+                onSubmit={submitHandler}
+                className="md:max-lg:grid md:max-lg:grid-cols-2 md:max-lg:gap-x-6"
+              >
                 {/* Champs du formulaire */}
                 {/* Nom */}
-                <div className="mb-4">
-                  <div className="flex space-x-4">
+                <div className="mb-4 md:max-lg:col-span-2">
+                  <div className="flex flex-col gap-4 md:max-lg:grid md:max-lg:grid-cols-2 md:max-lg:gap-x-6 lg:flex-row">
                     <div>
                       <label
                         htmlFor="nom"
@@ -265,7 +271,7 @@ const SignUp = ({ onUser, fixedUserType }) => {
                         onChange={handleChange}
                         placeholder="Entrez votre nom"
                         required
-                        className="input input-bordered input-primary w-full max-w-xs"
+                        className="input input-bordered input-primary w-full lg:max-w-xs"
                       />
                     </div>
 
@@ -284,7 +290,7 @@ const SignUp = ({ onUser, fixedUserType }) => {
                         onChange={handleChange}
                         placeholder="Entrez votre prénom"
                         required
-                        className="input input-bordered input-primary w-full max-w-xs"
+                        className="input input-bordered input-primary w-full lg:max-w-xs"
                       />
                     </div>
                   </div>
@@ -305,7 +311,7 @@ const SignUp = ({ onUser, fixedUserType }) => {
                     value={telephone}
                     onChange={handleChange}
                     placeholder="Entrez votre telephone (optionnel)"
-                    className="input input-bordered input-primary w-full max-w-xs"
+                    className="input input-bordered input-primary w-full lg:max-w-xs"
                   />
                 </div>
                 {/* Adresse */}
@@ -323,7 +329,7 @@ const SignUp = ({ onUser, fixedUserType }) => {
                     value={adresse}
                     onChange={handleChange}
                     placeholder="Entrez votre adresse (optionnel)"
-                    className="input input-bordered input-primary w-full max-w-xs"
+                    className="input input-bordered input-primary w-full lg:max-w-xs"
                   />
                 </div>
 
@@ -341,7 +347,7 @@ const SignUp = ({ onUser, fixedUserType }) => {
                     type="date"
                     value={dateNaissance}
                     onChange={handleChange}
-                    className="input input-bordered input-primary w-full max-w-xs"
+                    className="input input-bordered input-primary w-full lg:max-w-xs"
                   />
                 </div>
 
@@ -349,7 +355,7 @@ const SignUp = ({ onUser, fixedUserType }) => {
                   <label className="mb-2.5 block font-medium base-content">
                     Âge (si la date de naissance est inconnue)
                   </label>
-                  <div className="flex gap-2 max-w-xs">
+                  <div className="flex gap-2 lg:max-w-xs">
                     <div className="flex-1">
                       <input
                         id="ageAnnees"
@@ -413,7 +419,7 @@ const SignUp = ({ onUser, fixedUserType }) => {
                     value={email}
                     onChange={handleChange}
                     placeholder="Entrez votre email"
-                    className="input input-bordered input-primary w-full max-w-xs"
+                    className="input input-bordered input-primary w-full lg:max-w-xs"
                   />
                 </div>
 
@@ -462,7 +468,7 @@ const SignUp = ({ onUser, fixedUserType }) => {
                         value={userType}
                         onChange={handleChange}
                         required
-                        className="select select-primary w-full max-w-xs"
+                        className="select select-primary w-full lg:max-w-xs"
                       >
                         <option value="">Sélectionnez un type</option>
                         <option value="patient">Patient</option>
@@ -495,7 +501,7 @@ const SignUp = ({ onUser, fixedUserType }) => {
                       value={partenaireId}
                       onChange={handleChange}
                       required
-                      className="select select-primary w-full max-w-xs"
+                      className="select select-primary w-full lg:max-w-xs"
                     >
                       <option value="">Sélectionnez un partenaire</option>
                       {partenaires.map((partenaire) => (
@@ -522,7 +528,7 @@ const SignUp = ({ onUser, fixedUserType }) => {
                       value={sexe}
                       onChange={handleChange}
                       required
-                      className="select select-primary w-full max-w-xs"
+                      className="select select-primary w-full lg:max-w-xs"
                     >
                       <option value="">Sélectionnez</option>
                       <option value="homme">homme</option>
@@ -535,12 +541,12 @@ const SignUp = ({ onUser, fixedUserType }) => {
                 <button
                   type="submit"
                   disabled={loading || password !== confirmPassword}
-                  className="btn btn-primary"
+                  className="btn btn-primary w-full sm:w-auto md:max-lg:col-span-2 md:max-lg:justify-self-start"
                 >
                   {loading ? 'Chargement...' : "S'inscrire"}
                 </button>
                 {serverError && (
-                  <div className="text-red-500">{serverError}</div>
+                  <div className="text-red-500 md:max-lg:col-span-2">{serverError}</div>
                 )}
                 {/* Link to Sign In Page */}
               </form>

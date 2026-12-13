@@ -2199,8 +2199,13 @@ function AddTestForm({ onTestChange }) {
           </div>
         </div>
       )}
-      <form onSubmit={handleSubmit}>
-        <div>
+      {/* Champs : une colonne sur telephone, deux sur tablette, mise en
+          page d'origine sur ordinateur. */}
+      <form
+        onSubmit={handleSubmit}
+        className="grid grid-cols-1 gap-y-2 md:grid-cols-2 md:gap-x-4 lg:block"
+      >
+        <div className="md:col-span-2">
           <label className="text-sm font-medium base-content">Nom</label>
           <br />
           <input
@@ -2208,7 +2213,7 @@ function AddTestForm({ onTestChange }) {
             value={nom}
             onChange={(e) => setNom(e.target.value)}
             required
-            className="input input-bordered input-primary w-full max-w-xs"
+            className="input input-bordered input-primary w-full lg:max-w-xs"
           />
         </div>
         <div>
@@ -2220,7 +2225,7 @@ function AddTestForm({ onTestChange }) {
             required
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="input input-bordered input-primary w-full max-w-xs"
+            className="input input-bordered input-primary w-full lg:max-w-xs"
           />
         </div>
         <div>
@@ -2233,7 +2238,7 @@ function AddTestForm({ onTestChange }) {
             required
             value={coeficiantB}
             onChange={(e) => setCoeficiantB(e.target.value)}
-            className="input input-bordered input-primary w-full max-w-xs"
+            className="input input-bordered input-primary w-full lg:max-w-xs"
           />
         </div>
         <div>
@@ -2245,7 +2250,7 @@ function AddTestForm({ onTestChange }) {
             type="number"
             value={prixAssurance}
             onChange={(e) => setPrixAssurance(e.target.value)}
-            className="input input-bordered input-primary w-full max-w-xs"
+            className="input input-bordered input-primary w-full lg:max-w-xs"
           />
         </div>
         <div>
@@ -2255,7 +2260,7 @@ function AddTestForm({ onTestChange }) {
             type="number"
             value={prixIpm}
             onChange={(e) => setPrixIpm(e.target.value)}
-            className="input input-bordered input-primary w-full max-w-xs"
+            className="input input-bordered input-primary w-full lg:max-w-xs"
           />
         </div>
         <div>
@@ -2267,7 +2272,7 @@ function AddTestForm({ onTestChange }) {
             type="number"
             value={prixSococim}
             onChange={(e) => setPrixSococim(e.target.value)}
-            className="input input-bordered input-primary w-full max-w-xs"
+            className="input input-bordered input-primary w-full lg:max-w-xs"
           />
         </div>
         <div>
@@ -2279,7 +2284,7 @@ function AddTestForm({ onTestChange }) {
             type="number"
             value={prixClinique}
             onChange={(e) => setPrixClinique(e.target.value)}
-            className="input input-bordered input-primary w-full max-w-xs"
+            className="input input-bordered input-primary w-full lg:max-w-xs"
           />
         </div>
         <div>
@@ -2289,7 +2294,7 @@ function AddTestForm({ onTestChange }) {
             type="number"
             value={prixPaf}
             onChange={(e) => setPrixPaf(e.target.value)}
-            className="input input-bordered input-primary w-full max-w-xs"
+            className="input input-bordered input-primary w-full lg:max-w-xs"
           />
         </div>
         <div>
@@ -2298,7 +2303,7 @@ function AddTestForm({ onTestChange }) {
           <select
             value={categories}
             onChange={(e) => setCategories(e.target.value)}
-            className="input input-bordered input-primary w-full max-w-xs"
+            className="input input-bordered input-primary w-full lg:max-w-xs"
           >
             <option value="" disabled>
               Sélectionner une catégorie
@@ -2312,7 +2317,7 @@ function AddTestForm({ onTestChange }) {
         </div>
 
         {/* Gestion de l'interprétation A */}
-        <div className="form-control">
+        <div className="form-control md:col-span-2">
           <label className="label">Type d'Interprétation A</label>
           <select
             className="input input-bordered"
@@ -2328,25 +2333,28 @@ function AddTestForm({ onTestChange }) {
         </div>
         {(interpretationA?.type === 'table' ||
           interpretationA?.type === 'mixed') && (
-          <div className="form-control">
+          <div className="form-control md:col-span-2">
             <label className="label">Tableau de l'Interprétation A</label>
-            <div>
+            <div className="max-lg:flex max-lg:gap-2">
               <button
                 type="button"
-                className="btn btn-primary"
+                className="btn btn-primary max-sm:flex-1 max-sm:px-2"
                 onClick={() => handleAddColumn('interpretationA')}
               >
                 Ajouter une colonne
               </button>
               <button
                 type="button"
-                className="btn btn-primary ml-2"
+                className="btn btn-primary max-sm:flex-1 max-sm:px-2 lg:ml-2"
                 onClick={() => handleAddRow('interpretationA')}
               >
                 Ajouter une ligne
               </button>
             </div>
-            <table className="table table-bordered mt-2">
+            {/* Tableau libre (colonnes definies par l'utilisateur) :
+                defilement horizontal assume sur petit ecran. */}
+            <div className="zone-tableau">
+            <table className="table table-bordered mt-2 max-lg:[&_td]:px-1 max-lg:[&_th]:px-1">
               <thead>
                 <tr>
                   {interpretationA?.content.columns.map((col, colIndex) => (
@@ -2363,7 +2371,7 @@ function AddTestForm({ onTestChange }) {
                         </button>
                         <input
                           type="text"
-                          className="input input-bordered"
+                          className="input input-bordered max-lg:w-full max-lg:min-w-[9rem]"
                           value={col}
                           onChange={(e) =>
                             handleColumnTitleChange(
@@ -2413,11 +2421,12 @@ function AddTestForm({ onTestChange }) {
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         )}
         {(interpretationA?.type === 'text' ||
           interpretationA?.type === 'mixed') && (
-          <div className="form-control">
+          <div className="form-control md:col-span-2">
             <label className="label">
               {interpretationA?.type === 'mixed'
                 ? "Texte de l'Interprétation A"
@@ -2443,7 +2452,7 @@ function AddTestForm({ onTestChange }) {
         )}
 
         {/* Gestion de l'interprétation B */}
-        <div className="form-control">
+        <div className="form-control md:col-span-2">
           <label className="label">Type d'Interprétation B</label>
           <select
             className="input input-bordered"
@@ -2459,25 +2468,26 @@ function AddTestForm({ onTestChange }) {
         </div>
         {(interpretationB?.type === 'table' ||
           interpretationB?.type === 'mixed') && (
-          <div className="form-control">
+          <div className="form-control md:col-span-2">
             <label className="label">Tableau de l'Interprétation B</label>
-            <div>
+            <div className="max-lg:flex max-lg:gap-2">
               <button
                 type="button"
-                className="btn btn-primary"
+                className="btn btn-primary max-sm:flex-1 max-sm:px-2"
                 onClick={() => handleAddColumn('interpretationB')}
               >
                 Ajouter une colonne
               </button>
               <button
                 type="button"
-                className="btn btn-primary ml-2"
+                className="btn btn-primary max-sm:flex-1 max-sm:px-2 lg:ml-2"
                 onClick={() => handleAddRow('interpretationB')}
               >
                 Ajouter une ligne
               </button>
             </div>
-            <table className="table table-bordered mt-2">
+            <div className="zone-tableau">
+            <table className="table table-bordered mt-2 max-lg:[&_td]:px-1 max-lg:[&_th]:px-1">
               <thead>
                 <tr>
                   {interpretationB?.content.columns.map((col, colIndex) => (
@@ -2494,7 +2504,7 @@ function AddTestForm({ onTestChange }) {
                         </button>
                         <input
                           type="text"
-                          className="input input-bordered"
+                          className="input input-bordered max-lg:w-full max-lg:min-w-[9rem]"
                           value={col}
                           onChange={(e) =>
                             handleColumnTitleChange(
@@ -2544,11 +2554,12 @@ function AddTestForm({ onTestChange }) {
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         )}
         {(interpretationB?.type === 'text' ||
           interpretationB?.type === 'mixed') && (
-          <div className="form-control">
+          <div className="form-control md:col-span-2">
             <label className="label">
               {interpretationB?.type === 'mixed'
                 ? "Texte de l'Interprétation B"
@@ -2583,11 +2594,11 @@ function AddTestForm({ onTestChange }) {
             value={valeurMachineA}
             onChange={(e) => setValeurMachineA(e.target.value)}
             placeholder="Ex : < 30 mg/g, 0,9 - 1,2, > 70 %"
-            className="input input-bordered input-primary w-full max-w-xs"
+            className="input input-bordered input-primary w-full lg:max-w-xs"
             maxLength="600"
           />
           {valeurMachineA && valeurMachineA.length > 30 && (
-            <span className="block text-warning text-sm mt-1 max-w-xs">
+            <span className="block text-warning text-sm mt-1 lg:max-w-xs">
               ⚠ Référence trop longue ({valeurMachineA.length} car.).
               Préférez laisser ce champ vide et saisir un{' '}
               <strong>tableau dans l'Interprétation A</strong>{' '}
@@ -2604,10 +2615,10 @@ function AddTestForm({ onTestChange }) {
             value={valeurMachineB}
             onChange={(e) => setValeurMachineB(e.target.value)}
             placeholder="Ex : < 30 mg/g, 0,9 - 1,2, > 70 %"
-            className="input input-bordered input-primary w-full max-w-xs"
+            className="input input-bordered input-primary w-full lg:max-w-xs"
           />
           {valeurMachineB && valeurMachineB.length > 30 && (
-            <span className="block text-warning text-sm mt-1 max-w-xs">
+            <span className="block text-warning text-sm mt-1 lg:max-w-xs">
               ⚠ Référence trop longue ({valeurMachineB.length} car.).
               Préférez laisser ce champ vide et saisir un{' '}
               <strong>tableau dans l'Interprétation B</strong>{' '}
@@ -2622,7 +2633,7 @@ function AddTestForm({ onTestChange }) {
             type="text"
             value={machineA}
             onChange={(e) => setMachineA(e.target.value)}
-            className="input input-bordered input-primary w-full max-w-xs"
+            className="input input-bordered input-primary w-full lg:max-w-xs"
           />
         </div>
         <div>
@@ -2632,31 +2643,34 @@ function AddTestForm({ onTestChange }) {
             type="text"
             value={machineB}
             onChange={(e) => setMachineB(e.target.value)}
-            className="input input-bordered input-primary w-full max-w-xs"
+            className="input input-bordered input-primary w-full lg:max-w-xs"
           />
         </div>
-        <div>
+        <div className="md:col-span-2">
           <label className="text-sm font-medium base-content">
             Conclusions
           </label>
-          <div>
+          <div className="max-sm:flex max-sm:flex-col max-sm:gap-2">
             <input
               type="text"
               value={newConclusion}
               onChange={(e) => setNewConclusion(e.target.value)}
-              className="input input-bordered input-primary w-full max-w-xs"
+              className="input input-bordered input-primary w-full sm:max-w-xs"
             />
             <button
               type="button"
               onClick={handleAddConclusion}
-              className="btn btn-sm btn-primary ml-2"
+              className="btn btn-sm btn-primary sm:ml-2"
             >
               Ajouter Conclusion
             </button>
           </div>
           {conclusions.map((conclusion, index) => (
-            <div key={index} className="flex justify-between items-center mt-2">
-              <span className="text-base-content text-opacity-80">
+            <div
+              key={index}
+              className="flex justify-between items-center gap-2 mt-2"
+            >
+              <span className="min-w-0 break-words text-base-content text-opacity-80">
                 {conclusion}
               </span>
               <button
@@ -2670,13 +2684,13 @@ function AddTestForm({ onTestChange }) {
           ))}
         </div>
         {isLoading && (
-          <div className="flex justify-center items-center">
+          <div className="flex justify-center items-center md:col-span-2">
             <div className="loading"></div>
           </div>
         )}
         <button
           type="submit"
-          className="btn btn-primary mt-4"
+          className="btn btn-primary mt-4 w-full sm:w-auto sm:justify-self-start md:col-span-2"
           disabled={isLoading}
         >
           Ajouter un test

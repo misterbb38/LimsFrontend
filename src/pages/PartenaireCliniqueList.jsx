@@ -135,12 +135,14 @@ function PartenaireCliniqueList() {
   }
 
   return (
-    <div className="base-content bg-base-100 mx-auto p-4 min-h-[800px]">
+    // pb-20 sous 1024px : le bouton d'aide flottant ne recouvre pas la
+    // derniere carte.
+    <div className="base-content bg-base-100 mx-auto px-3 pt-4 pb-20 sm:px-4 lg:pb-4 min-h-[800px]">
       <Chatbot />
       <NavigationBreadcrumb pageName="Clinique partenaire" />
 
       <button
-        className="btn"
+        className="btn w-full sm:w-auto"
         onClick={() => document.getElementById('add_clinique_modal').showModal()}
       >
         Ajouter une clinique partenaire
@@ -151,7 +153,7 @@ function PartenaireCliniqueList() {
         placeholder="Rechercher par nom, téléphone ou NIP..."
         value={searchTerm}
         onChange={(e) => handleSearch(e.target.value)}
-        className="input input-bordered input-primary w-full max-w-xs my-4 ml-4"
+        className="input input-bordered input-primary w-full max-w-none sm:max-w-xs my-4 ml-0 sm:ml-4"
       />
 
       <dialog id="add_clinique_modal" className="modal">
@@ -173,7 +175,7 @@ function PartenaireCliniqueList() {
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="table w-full">
+          <table className="table w-full table-cartes">
             <thead>
               <tr>
                 <th className="font-bold text-lg text-base-content">Nom</th>
@@ -194,11 +196,16 @@ function PartenaireCliniqueList() {
               )}
               {displayed.map((c) => (
                 <tr key={c._id}>
-                  <td>{c.nom}</td>
-                  <td>{c.telephone}</td>
-                  <td className="font-mono">{c.nip || '-'}</td>
-                  <td>
-                    <div className="flex space-x-1">
+                  <td data-titre>{c.nom}</td>
+                  <td data-label="Téléphone">{c.telephone}</td>
+                  <td data-label="NIP" className="font-mono">
+                    {c.nip || '-'}
+                  </td>
+                  <td data-plein>
+                    {/* Sous 1024px : gap et non space-x, dont la marge decale
+                        aussi la fenetre de modification (hors de l'ecran sur
+                        telephone). */}
+                    <div className="flex justify-end gap-2 md:justify-start md:gap-1 lg:gap-0 lg:space-x-1">
                       <EditCliniqueButton
                         userId={c.userId}
                         partenaireId={c._id}
@@ -206,6 +213,7 @@ function PartenaireCliniqueList() {
                       />
                       <button
                         className="btn btn-error"
+                        aria-label="Supprimer"
                         onClick={() => {
                           if (window.confirm('Supprimer cette clinique ?'))
                             deleteClinique(c._id)

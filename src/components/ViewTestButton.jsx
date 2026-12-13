@@ -45,6 +45,7 @@ function ViewTestButton({ testId }) {
       <font></font>
       <button
         className="btn btn-primary"
+        aria-label="Voir"
         onClick={() =>
           document.getElementById(`view_test_${testId}`).showModal()
         }
@@ -63,7 +64,7 @@ function ViewTestButton({ testId }) {
           <div className="space-y-3 py-4">
             <div>
               <label className="font-semibold">Nom:</label>
-              <p>{formData.nom}</p>
+              <p className="break-words">{formData.nom}</p>
             </div>
 
             <div>
@@ -85,7 +86,7 @@ function ViewTestButton({ testId }) {
 
             <div>
               <label className="font-semibold">Description:</label>
-              <p>{formData.description}</p>
+              <p className="break-words">{formData.description}</p>
             </div>
           </div>
           <div className="modal-action">

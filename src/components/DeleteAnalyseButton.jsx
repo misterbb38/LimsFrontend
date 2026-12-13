@@ -33,7 +33,11 @@ function DeleteAnalyseButton({ analyseId, onAnalyseDeleted }) {
   }
 
   return (
-    <button className="btn btn-error btn-sm" onClick={handleDelete}>
+    <button
+      className="btn btn-error btn-sm"
+      onClick={handleDelete}
+      aria-label="Supprimer"
+    >
       <FontAwesomeIcon icon={faTrash} />
     </button>
   )

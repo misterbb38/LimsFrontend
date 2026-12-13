@@ -73,11 +73,17 @@ function PaiementsSection({ value, onChange, prixPatient }) {
 
       <div className="space-y-2">
         {rows.map((r, idx) => (
-          <div key={idx} className="flex flex-wrap gap-2 items-center">
+          // Telephone : le mode sur une rangee, le montant et la corbeille
+          // dessous, le tout dans un bloc pour distinguer les paiements.
+          <div
+            key={idx}
+            className="flex flex-wrap gap-2 items-center max-sm:rounded-lg max-sm:bg-base-200 max-sm:p-2"
+          >
             <select
-              className="select select-bordered select-sm"
+              className="select select-bordered select-sm w-full sm:w-auto"
               value={r.mode}
               onChange={(e) => updateRow(idx, 'mode', e.target.value)}
+              aria-label="Mode de paiement"
             >
               {MODES.map((m) => (
                 <option key={m} value={m}>
@@ -88,8 +94,9 @@ function PaiementsSection({ value, onChange, prixPatient }) {
             <input
               type="number"
               min="0"
-              className="input input-bordered input-sm w-40"
+              className="input input-bordered input-sm min-w-0 flex-1 sm:w-40 sm:flex-none"
               placeholder="Montant CFA"
+              aria-label="Montant CFA"
               value={r.montant}
               onChange={(e) => updateRow(idx, 'montant', e.target.value)}
             />

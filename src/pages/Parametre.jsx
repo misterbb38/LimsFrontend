@@ -179,27 +179,32 @@ const Parametre = () => {
 
   return (
     <>
-      <div className="bg-base-100 min-h-[800px]">
+      {/* Sous 1024px : marges de page, et place en bas pour que le bouton
+          d'aide flottant ne recouvre pas « Enregistrer ». */}
+      <div className="bg-base-100 min-h-[800px] px-3 pt-4 pb-20 sm:px-6 lg:p-0">
         <NavigationBreadcrumb pageName="Profil" />
         <Chatbot />
-        <div className="bg-base-100 base-content grid grid-cols-5 gap-8">
+        <div className="bg-base-100 base-content grid grid-cols-5 gap-4 sm:gap-8">
           <div className="col-span-5 xl:col-span-3">
             <div className="rounded-sm border border-stroke bg-base-100 shadow-default dark:border-strokedark dark:bg-boxdark">
-              <div className="border-b border-stroke py-4 px-7 dark:border-strokedark">
+              <div className="border-b border-stroke py-4 px-4 sm:px-7 dark:border-strokedark">
                 <h3 className="font-medium base-content">
                   Personal Information
                 </h3>
               </div>
 
-              <div className="p-7">
-                <form onSubmit={handleSubmit}>
-                  <div className="mb-5.5 flex flex-col gap-5.5 sm:flex-row">
+              <div className="p-4 sm:p-7">
+                {/* Telephone et tablette : le libelle passe au-dessus de la
+                    valeur dans chaque champ (il ne tient pas a cote) ;
+                    tablette : champs sur deux colonnes. */}
+                <form onSubmit={handleSubmit} className="md:max-lg:grid md:max-lg:grid-cols-2 md:max-lg:gap-x-5.5">
+                  <div className="mb-5.5 flex flex-col gap-5.5 sm:flex-row md:max-lg:col-span-2">
                     <div className="w-full sm:w-1/2">
-                      <label className="input input-bordered flex items-center gap-2">
+                      <label className="input input-bordered flex items-center gap-2 max-lg:h-auto max-lg:flex-col max-lg:items-stretch max-lg:gap-0 max-lg:py-1 max-lg:text-xs max-lg:text-base-content/70">
                         Nom
                         <input
                           type="text"
-                          className="grow bg-transparent text-base-content"
+                          className="grow bg-transparent text-base-content max-lg:min-h-[2.25rem] max-lg:text-base"
                           placeholder="Nom"
                           name="nom"
                           value={user.nom ?? ''}
@@ -208,11 +213,11 @@ const Parametre = () => {
                       </label>
                     </div>
                     <div className="w-full sm:w-1/2">
-                      <label className="input input-bordered flex items-center gap-2">
+                      <label className="input input-bordered flex items-center gap-2 max-lg:h-auto max-lg:flex-col max-lg:items-stretch max-lg:gap-0 max-lg:py-1 max-lg:text-xs max-lg:text-base-content/70">
                         Prénom
                         <input
                           type="text"
-                          className="grow bg-transparent text-base-content"
+                          className="grow bg-transparent text-base-content max-lg:min-h-[2.25rem] max-lg:text-base"
                           placeholder="Prénom"
                           name="prenom"
                           value={user.prenom ?? ''}
@@ -223,11 +228,11 @@ const Parametre = () => {
                   </div>
 
                   <div className="mb-5.5">
-                    <label className="input input-bordered flex items-center gap-2">
+                    <label className="input input-bordered flex items-center gap-2 max-lg:h-auto max-lg:flex-col max-lg:items-stretch max-lg:gap-0 max-lg:py-1 max-lg:text-xs max-lg:text-base-content/70">
                       Nom d'entreprise
                       <input
                         type="text"
-                        className="grow bg-transparent text-base-content"
+                        className="grow bg-transparent text-base-content max-lg:min-h-[2.25rem] max-lg:text-base"
                         placeholder="Nom d'entreprise"
                         name="nomEntreprise"
                         value={user.nomEntreprise ?? ''}
@@ -236,11 +241,11 @@ const Parametre = () => {
                     </label>
                   </div>
                   <div className="mb-5.5">
-                    <label className="input input-bordered flex items-center gap-2">
+                    <label className="input input-bordered flex items-center gap-2 max-lg:h-auto max-lg:flex-col max-lg:items-stretch max-lg:gap-0 max-lg:py-1 max-lg:text-xs max-lg:text-base-content/70">
                       Email
                       <input
                         type="email"
-                        className="grow bg-transparent text-base-content"
+                        className="grow bg-transparent text-base-content max-lg:min-h-[2.25rem] max-lg:text-base"
                         placeholder="Email"
                         name="email"
                         value={user.email ?? ''}
@@ -249,11 +254,11 @@ const Parametre = () => {
                     </label>
                   </div>
                   <div className="mb-5.5">
-                    <label className="input input-bordered flex items-center gap-2">
+                    <label className="input input-bordered flex items-center gap-2 max-lg:h-auto max-lg:flex-col max-lg:items-stretch max-lg:gap-0 max-lg:py-1 max-lg:text-xs max-lg:text-base-content/70">
                       Numéro de téléphone
                       <input
                         type="tel"
-                        className="grow bg-transparent text-base-content"
+                        className="grow bg-transparent text-base-content max-lg:min-h-[2.25rem] max-lg:text-base"
                         placeholder="Numéro de téléphone"
                         name="telephone"
                         value={user.telephone ?? ''}
@@ -262,11 +267,11 @@ const Parametre = () => {
                     </label>
                   </div>
                   <div className="mb-5.5">
-                    <label className="input input-bordered flex items-center gap-2">
+                    <label className="input input-bordered flex items-center gap-2 max-lg:h-auto max-lg:flex-col max-lg:items-stretch max-lg:gap-0 max-lg:py-1 max-lg:text-xs max-lg:text-base-content/70">
                       Adresse
                       <input
                         type="text"
-                        className="grow bg-transparent text-base-content"
+                        className="grow bg-transparent text-base-content max-lg:min-h-[2.25rem] max-lg:text-base"
                         placeholder="Adresse"
                         name="adresse"
                         value={user.adresse ?? ''}
@@ -277,7 +282,7 @@ const Parametre = () => {
 
                   {/* Profil professionnel : titres / qualifications affichees
                       sous le nom dans les PDF de resultat valides. */}
-                  <div className="mb-5.5">
+                  <div className="mb-5.5 md:max-lg:col-span-2">
                     <label className="block">
                       <span className="block text-sm font-medium mb-1">
                         Profil professionnel
@@ -304,12 +309,12 @@ const Parametre = () => {
                   {/* Changement de mot de passe : disponible pour TOUS les
                       profils (technicien, accueil, preleveur, medecin...).
                       Laisser vide pour ne pas le changer. */}
-                  <div className="mb-5.5">
-                    <label className="input input-bordered flex items-center gap-2">
+                  <div className="mb-5.5 md:max-lg:col-span-2">
+                    <label className="input input-bordered flex items-center gap-2 max-lg:h-auto max-lg:flex-col max-lg:items-stretch max-lg:gap-0 max-lg:py-1 max-lg:text-xs max-lg:text-base-content/70">
                       Nouveau mot de passe
                       <input
                         type="password"
-                        className="grow bg-transparent text-base-content"
+                        className="grow bg-transparent text-base-content max-lg:min-h-[2.25rem] max-lg:text-base"
                         placeholder="Laisser vide pour ne pas changer"
                         name="password"
                         value={user.password ?? ''}
@@ -355,11 +360,11 @@ const Parametre = () => {
                     </select>
                   </div> */}
 
-                  <div className="flex justify-end gap-4.5">
+                  <div className="flex justify-end gap-4.5 md:max-lg:col-span-2">
                     <button
                       type="button" // Empêcher la soumission du formulaire
                       onClick={() => setRecharge((n) => n + 1)}
-                      className="flex justify-center rounded border border-stroke py-2 px-6 font-medium base-content hover:shadow-1 dark:border-strokedark"
+                      className="flex justify-center rounded border border-stroke py-2 px-6 font-medium base-content hover:shadow-1 dark:border-strokedark max-lg:min-h-[2.75rem] max-lg:items-center max-sm:flex-1"
                     >
                       Annuler
                     </button>
@@ -367,7 +372,7 @@ const Parametre = () => {
                       type="submit"
                       className={`flex justify-center rounded ${
                         isModified ? 'bg-primary' : 'bg-gray-500'
-                      } py-2 px-6 font-medium text-gray hover:bg-opacity-70`}
+                      } py-2 px-6 font-medium text-gray hover:bg-opacity-70 max-lg:min-h-[2.75rem] max-lg:items-center max-sm:flex-1`}
                       disabled={!isModified}
                     >
                       Enregistrer
@@ -393,10 +398,10 @@ const Parametre = () => {
           ) && (
             <div className="col-span-5 xl:col-span-2">
               <div className="rounded-sm border border-stroke bg-base-100 shadow-default dark:border-strokedark dark:bg-boxdark">
-                <div className="border-b border-stroke py-4 px-7 dark:border-strokedark">
+                <div className="border-b border-stroke py-4 px-4 sm:px-7 dark:border-strokedark">
                   <h3 className="font-medium base-content">Votre signature</h3>
                 </div>
-                <div className="p-7">
+                <div className="p-4 sm:p-7">
                   <form onSubmit={handleSubmitLogo} action="#">
                     <div className="mb-4 flex items-center gap-3">
                       <div className="h-14 w-14 rounded-full">
@@ -462,14 +467,14 @@ const Parametre = () => {
 
                     <div className="flex justify-end gap-4.5">
                       <button
-                        className="flex justify-center rounded border border-stroke py-2 px-6 font-medium base-content hover:shadow-1 dark:border-strokedark "
+                        className="flex justify-center rounded border border-stroke py-2 px-6 font-medium base-content hover:shadow-1 dark:border-strokedark max-lg:min-h-[2.75rem] max-lg:items-center max-sm:flex-1"
                         type="reset"
                         onClick={() => setLogo(null)}
                       >
                         Annuler
                       </button>
                       <button
-                        className="flex justify-center rounded bg-primary py-2 px-6 font-medium text-gray hover:bg-opacity-70"
+                        className="flex justify-center rounded bg-primary py-2 px-6 font-medium text-gray hover:bg-opacity-70 max-lg:min-h-[2.75rem] max-lg:items-center max-sm:flex-1"
                         type="submit"
                       >
                         Enregistrer

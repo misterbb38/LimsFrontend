@@ -370,14 +370,25 @@ function EditTestButton({ testId, onTestUpdated }) {
 
   return (
     <>
-      <button className="btn btn-secondary" onClick={() => setShowModal(true)}>
+      <button
+        className="btn btn-secondary"
+        aria-label="Modifier"
+        onClick={() => setShowModal(true)}
+      >
         <FontAwesomeIcon icon={faEdit} />
       </button>
       {showModal && (
-        <div className="modal modal-open" style={{ zIndex: 9999 }}>
+        // La fenetre est rendue dans une cellule de la liste en cartes : elle
+        // ne doit pas heriter de sa cesure (overflow-wrap: anywhere).
+        <div
+          className="modal modal-open [overflow-wrap:normal]"
+          style={{ zIndex: 9999 }}
+        >
           <div className="modal-box modal-lg max-h-[90vh] overflow-y-auto">
             <form onSubmit={handleSubmit}>
-              <div className="form-control">
+              {/* Champs : une colonne sur telephone, deux sur tablette. */}
+              <div className="grid grid-cols-1 md:grid-cols-2 md:gap-x-4 lg:block">
+              <div className="form-control md:col-span-2">
                 <label className="label">Nom</label>
                 <input
                   className="input input-bordered"
@@ -519,7 +530,7 @@ function EditTestButton({ testId, onTestUpdated }) {
                   )}
               </div>
 
-              <div className="form-control">
+              <div className="form-control md:col-span-2">
                 <label className="label">Catégorie</label>
                 <select
                   className="input input-bordered"
@@ -540,7 +551,7 @@ function EditTestButton({ testId, onTestUpdated }) {
               </div>
 
               {/* Gestion de l'interprétation A */}
-              <div className="form-control">
+              <div className="form-control md:col-span-2">
                 <label className="label">Type d'Interprétation A</label>
                 <select
                   className="input input-bordered"
@@ -556,25 +567,28 @@ function EditTestButton({ testId, onTestUpdated }) {
               </div>
               {(formData.interpretationA?.type === 'table' ||
                 formData.interpretationA?.type === 'mixed') && (
-                <div className="form-control">
+                <div className="form-control md:col-span-2">
                   <label className="label">Tableau de l'Interprétation A</label>
-                  <div>
+                  <div className="max-lg:flex max-lg:gap-2">
                     <button
                       type="button"
-                      className="btn btn-primary"
+                      className="btn btn-primary max-sm:flex-1 max-sm:px-2"
                       onClick={() => handleAddColumn('interpretationA')}
                     >
                       Ajouter une colonne
                     </button>
                     <button
                       type="button"
-                      className="btn btn-primary ml-2"
+                      className="btn btn-primary max-sm:flex-1 max-sm:px-2 lg:ml-2"
                       onClick={() => handleAddRow('interpretationA')}
                     >
                       Ajouter une ligne
                     </button>
                   </div>
-                  <table className="table table-bordered mt-2">
+                  {/* Tableau libre (colonnes definies par l'utilisateur) :
+                      defilement horizontal assume sur petit ecran. */}
+                  <div className="zone-tableau">
+                  <table className="table table-bordered mt-2 max-lg:[&_td]:px-1 max-lg:[&_th]:px-1">
                     <thead>
                       <tr>
                         {formData.interpretationA?.content.columns.map(
@@ -582,7 +596,7 @@ function EditTestButton({ testId, onTestUpdated }) {
                             <th key={colIndex}>
                               <input
                                 type="text"
-                                className="input input-bordered"
+                                className="input input-bordered max-lg:block max-lg:w-full max-lg:min-w-[9rem]"
                                 value={col}
                                 onChange={(e) =>
                                   handleColumnTitleChange(
@@ -646,11 +660,12 @@ function EditTestButton({ testId, onTestUpdated }) {
                       )}
                     </tbody>
                   </table>
+                  </div>
                 </div>
               )}
               {(formData.interpretationA?.type === 'text' ||
                 formData.interpretationA?.type === 'mixed') && (
-                <div className="form-control">
+                <div className="form-control md:col-span-2">
                   <label className="label">
                     {formData.interpretationA?.type === 'mixed'
                       ? "Texte de l'Interprétation A"
@@ -682,7 +697,7 @@ function EditTestButton({ testId, onTestUpdated }) {
               )}
 
               {/* Gestion de l'interprétation B */}
-              <div className="form-control">
+              <div className="form-control md:col-span-2">
                 <label className="label">Type d'Interprétation B</label>
                 <select
                   className="input input-bordered"
@@ -698,25 +713,28 @@ function EditTestButton({ testId, onTestUpdated }) {
               </div>
               {(formData.interpretationB?.type === 'table' ||
                 formData.interpretationB?.type === 'mixed') && (
-                <div className="form-control">
+                <div className="form-control md:col-span-2">
                   <label className="label">Tableau de l'Interprétation B</label>
-                  <div>
+                  <div className="max-lg:flex max-lg:gap-2">
                     <button
                       type="button"
-                      className="btn btn-primary"
+                      className="btn btn-primary max-sm:flex-1 max-sm:px-2"
                       onClick={() => handleAddColumn('interpretationB')}
                     >
                       Ajouter une colonne
                     </button>
                     <button
                       type="button"
-                      className="btn btn-primary ml-2"
+                      className="btn btn-primary max-sm:flex-1 max-sm:px-2 lg:ml-2"
                       onClick={() => handleAddRow('interpretationB')}
                     >
                       Ajouter une ligne
                     </button>
                   </div>
-                  <table className="table table-bordered mt-2">
+                  {/* Tableau libre (colonnes definies par l'utilisateur) :
+                      defilement horizontal assume sur petit ecran. */}
+                  <div className="zone-tableau">
+                  <table className="table table-bordered mt-2 max-lg:[&_td]:px-1 max-lg:[&_th]:px-1">
                     <thead>
                       <tr>
                         {formData.interpretationB?.content.columns.map(
@@ -724,7 +742,7 @@ function EditTestButton({ testId, onTestUpdated }) {
                             <th key={colIndex}>
                               <input
                                 type="text"
-                                className="input input-bordered"
+                                className="input input-bordered max-lg:block max-lg:w-full max-lg:min-w-[9rem]"
                                 value={col}
                                 onChange={(e) =>
                                   handleColumnTitleChange(
@@ -788,11 +806,12 @@ function EditTestButton({ testId, onTestUpdated }) {
                       )}
                     </tbody>
                   </table>
+                  </div>
                 </div>
               )}
               {(formData.interpretationB?.type === 'text' ||
                 formData.interpretationB?.type === 'mixed') && (
-                <div className="form-control">
+                <div className="form-control md:col-span-2">
                   <label className="label">
                     {formData.interpretationB?.type === 'mixed'
                       ? "Texte de l'Interprétation B"
@@ -824,19 +843,19 @@ function EditTestButton({ testId, onTestUpdated }) {
               )}
 
               {/* Gestion des conclusions */}
-              <div className="form-control">
+              <div className="form-control md:col-span-2">
                 <label className="label">Conclusions</label>
-                <div>
+                <div className="max-sm:flex max-sm:flex-col max-sm:gap-2">
                   <input
                     type="text"
                     value={newConclusion}
                     onChange={(e) => setNewConclusion(e.target.value)}
-                    className="input input-bordered input-primary w-full max-w-xs"
+                    className="input input-bordered input-primary w-full sm:max-w-xs"
                   />
                   <button
                     type="button"
                     onClick={handleAddConclusion}
-                    className="btn btn-primary ml-2"
+                    className="btn btn-primary sm:ml-2"
                   >
                     Ajouter Conclusion
                   </button>
@@ -844,9 +863,9 @@ function EditTestButton({ testId, onTestUpdated }) {
                 {formData.conclusions.map((conclusion, index) => (
                   <div
                     key={index}
-                    className="flex justify-between items-center mt-2"
+                    className="flex justify-between items-center gap-2 mt-2"
                   >
-                    <span>{conclusion}</span>
+                    <span className="min-w-0 break-words">{conclusion}</span>
                     <button
                       type="button"
                       onClick={() => handleRemoveConclusion(index)}
@@ -858,14 +877,24 @@ function EditTestButton({ testId, onTestUpdated }) {
                 ))}
               </div>
 
-              {/* Autres champs et actions du formulaire */}
-              <div className="modal-action">
-                <button className="btn btn-primary" type="submit">
+              </div>
+
+              {/* Autres champs et actions du formulaire.
+                  Ecran tactile : la barre reste visible en bas de la fenetre
+                  (le formulaire est long) ; sur telephone les deux boutons
+                  se partagent la largeur, « Enregistrer » a droite.
+                  Le collage se mesure depuis l'interieur de la marge de la
+                  fenetre : bottom negatif pour toucher le bord. */}
+              <div className="modal-action max-lg:sticky max-lg:-bottom-[var(--marge-fenetre)] max-lg:z-10 max-lg:-mx-[var(--marge-fenetre)] max-lg:-mb-[var(--marge-fenetre)] max-lg:border-t max-lg:border-base-300 max-lg:bg-base-100 max-lg:px-[var(--marge-fenetre)] max-lg:py-3 max-sm:!flex-row-reverse">
+                <button
+                  className="btn btn-primary max-sm:!w-auto max-sm:flex-1"
+                  type="submit"
+                >
                   Enregistrer
                 </button>
                 <button
                   type="button"
-                  className="btn btn-ghost"
+                  className="btn btn-ghost max-sm:!w-auto max-sm:flex-1"
                   onClick={() => setShowModal(false)}
                 >
                   Annuler

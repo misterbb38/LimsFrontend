@@ -142,15 +142,20 @@ function EditCliniqueButton({ userId, partenaireId, onPartenaireUpdated }) {
       )}
 
       {showModal && (
-        <dialog open className="modal">
+        // Ecran tactile : fond assombri, sinon la feuille blanche se confond
+        // avec la page ; croix dans .modal-fermer pour rester visible.
+        <dialog open className="modal bg-black/40 lg:bg-transparent">
           <div className="modal-box">
+            <div className="modal-fermer">
             <button
               type="button"
               className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
+              aria-label="Fermer"
               onClick={() => setShowModal(false)}
             >
               ✕
             </button>
+            </div>
             <h3 className="font-bold text-lg">Modifier le compte clinique</h3>
             <form onSubmit={handleSubmit} className="mt-4 space-y-3">
               <div>

@@ -99,7 +99,9 @@ function EditDateEtiquetteButton({ etiquette, onUpdated, size = 'xs' }) {
 
       {showModal && (
         <div className="modal modal-open">
-          <div className="modal-box max-w-md">
+          {/* text-left : dans une liste en cartes, la cellule est alignee a
+              droite et la fenetre en heriterait. */}
+          <div className="modal-box max-w-md text-left">
             <h3 className="font-bold text-lg">Date de facturation</h3>
             <p className="py-2 text-sm opacity-70">
               {identifiant ? `Dossier ${identifiant}. ` : ''}
@@ -134,9 +136,11 @@ function EditDateEtiquetteButton({ etiquette, onUpdated, size = 'xs' }) {
                 >
                   Annuler
                 </button>
+                {/* Telephone : sans la marge de DaisyUI, qui pousse ce bouton
+                    empile hors de la fenetre. */}
                 <button
                   type="submit"
-                  className="btn btn-primary"
+                  className="btn btn-primary max-sm:!ml-0"
                   disabled={isLoading}
                 >
                   {isLoading ? 'Enregistrement...' : 'Enregistrer'}

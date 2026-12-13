@@ -234,13 +234,18 @@ function GenerateFactureGroupePartenaire({ group, mois, annee }) {
     }
   }
 
+  // Bouton : zone tactile de 44px sous 1024px ; sur ordinateur, l'icone
+  // seule comme avant.
   return (
-    <FontAwesomeIcon
-      icon={faFilePdf}
+    <button
+      type="button"
       onClick={generatePDF}
       title="Facture globale du groupe"
-      style={{ cursor: 'pointer' }}
-    />
+      aria-label="Facture globale du groupe"
+      className="max-lg:inline-flex max-lg:h-11 max-lg:w-11 max-lg:items-center max-lg:justify-center max-lg:rounded-lg max-lg:border max-lg:border-base-300 max-lg:text-lg"
+    >
+      <FontAwesomeIcon icon={faFilePdf} />
+    </button>
   )
 }
 

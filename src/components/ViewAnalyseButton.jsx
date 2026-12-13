@@ -294,8 +294,23 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
         <FontAwesomeIcon icon={faEye} />
       </button>
       <dialog id={`my_modal_4_${analyseId}`} className="modal">
-        <div className="modal-box modal-xl max-h-[90vh] overflow-y-auto">
-          <div className="flex flex-wrap items-center gap-2">
+        {/* Sans transformation (a toutes les largeurs) : les fenetres ouvertes
+            depuis la fiche (modifier une etape, un fichier, email du docteur)
+            couvrent l'ecran au lieu de s'ouvrir tout en haut du contenu deja
+            defile, donc hors de vue sur un long dossier. */}
+        <div className="modal-box modal-xl max-h-[90vh] overflow-y-auto relative !transform-none">
+          {/* Sous 1024px : croix qui reste visible pendant le defilement
+              (meme effet que « Fermer », tout en bas) */}
+          <form method="dialog" className="lg:hidden">
+            <button
+              onClick={handleClose}
+              className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
+              aria-label="Fermer"
+            >
+              ✕
+            </button>
+          </form>
+          <div className="flex flex-wrap items-center gap-2 max-lg:pr-10">
             <button
               className="btn btn-primary btn-sm"
               onClick={sendSMS}
@@ -333,15 +348,18 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
 
           <div className="divider"></div>
           {/* Open the modal using document.getElementById('ID').showModal() method */}
+          {/* Actions de la fiche : deux colonnes sur telephone, a la suite
+              sur tablette ; a partir de 1024px, disposition d'origine. */}
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap lg:block">
           <button
-            className="btn mr-2"
+            className="btn max-sm:px-2 max-sm:leading-tight lg:mr-2"
             onClick={() => openDialogAtTop(`my_modal_5_${analyseId}`)}
           >
             Ajouter une mise à jour
           </button>
 
           <button
-            className="btn"
+            className="btn max-sm:px-2 max-sm:leading-tight"
             onClick={() => openDialogAtTop(`my_modal_6_${analyseId}`)}
           >
             Ajouter un résultat
@@ -352,6 +370,14 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
             className="modal modal-bottom sm:modal-middle"
           >
             <div className="modal-box">
+              <form method="dialog" className="lg:hidden">
+                <button
+                  className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
+                  aria-label="Fermer"
+                >
+                  ✕
+                </button>
+              </form>
               <AddHistoriqueForm
                 analyseId={analyseId}
                 onHistoriqueChange={() => fetchAnalyseData(analyseId)}
@@ -391,7 +417,7 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
           {trouverPaires(analyseData.tests).length > 0 && (
             <>
               <button
-                className="btn btn-outline btn-primary ml-2"
+                className="btn btn-outline btn-primary max-sm:px-2 max-sm:leading-tight lg:ml-2"
                 onClick={() => openDialogAtTop(`my_modal_igm_${analyseId}`)}
               >
                 Saisir IgG + IgM
@@ -419,7 +445,7 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
           )}
 
           <button
-            className="btn ml-2"
+            className="btn max-sm:px-2 max-sm:leading-tight lg:ml-2"
             onClick={() => openDialogAtTop(`my_modal_7_${analyseId}`)}
           >
             Ajouter un résultat externe
@@ -427,6 +453,14 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
 
           <dialog id={`my_modal_7_${analyseId}`} className="modal modal-middle">
             <div className="modal-box modal-lg max-h-[90vh] overflow-y-auto">
+              <form method="dialog" className="lg:hidden">
+                <button
+                  className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
+                  aria-label="Fermer"
+                >
+                  ✕
+                </button>
+              </form>
               <AddExterneResultat
                 analyseId={analyseId}
                 patientId={analyseData.userId?._id}
@@ -439,6 +473,7 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
               </div>
             </div>
           </dialog>
+          </div>
 
           <div className="divider"></div>
 
@@ -451,37 +486,39 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
           <div>
             {/* Informations du analyse et patient */}
             <div className="overflow-x-auto">
-              <table className="table w-full ">
+              {/* Sous 1024px, plus de tableau : grille « libelle | valeur »,
+                  une paire par ligne sur telephone, deux sur tablette. */}
+              <table className="table w-full max-lg:block">
                 {/* En-tête du tableau */}
 
-                <tbody>
+                <tbody className="max-lg:grid max-lg:gap-y-px max-lg:bg-base-200 max-md:grid-cols-[9rem_minmax(0,1fr)] md:max-lg:grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)]">
                   {/* Première ligne */}
-                  <tr>
-                    <td className="font-bold bg-primary  text-white">
+                  <tr className="max-lg:contents">
+                    <td className="font-bold bg-primary  text-white max-lg:flex max-lg:items-center">
                       Code d'Analyse
                     </td>
-                    <td>{analyseData.identifiant || 'N/A'}</td>
-                    <td className="font-bold bg-primary  text-white">
+                    <td className="max-lg:break-words max-lg:bg-base-100">{analyseData.identifiant || 'N/A'}</td>
+                    <td className="font-bold bg-primary  text-white max-lg:flex max-lg:items-center">
                       Nom & Prénom
                     </td>
-                    <td>{`${analyseData.userId?.prenom || 'N/A'} ${analyseData.userId?.nom || 'N/A'}`}</td>
+                    <td className="max-lg:break-words max-lg:bg-base-100">{`${analyseData.userId?.prenom || 'N/A'} ${analyseData.userId?.nom || 'N/A'}`}</td>
 
-                    <td className="font-bold bg-primary  text-white">Status</td>
-                    <td>
+                    <td className="font-bold bg-primary  text-white max-lg:flex max-lg:items-center">Status</td>
+                    <td className="max-lg:break-words max-lg:bg-base-100">
                       {analyseData.historiques[
                         analyseData.historiques.length - 1
                       ]?.status || 'N/A'}
                     </td>
                   </tr>
                   {/* Deuxième ligne */}
-                  <tr>
-                    <td className="font-bold bg-primary  text-white">Date</td>
-                    <td>{formatDate(analyseData.createdAt)}</td>
+                  <tr className="max-lg:contents">
+                    <td className="font-bold bg-primary  text-white max-lg:flex max-lg:items-center">Date</td>
+                    <td className="max-lg:break-words max-lg:bg-base-100">{formatDate(analyseData.createdAt)}</td>
 
-                    <td className="font-bold bg-primary  text-white">
+                    <td className="font-bold bg-primary  text-white max-lg:flex max-lg:items-center">
                       Ordonnance
                     </td>
-                    <td>
+                    <td className="max-lg:break-words max-lg:bg-base-100">
                       {analyseData.ordonnancePdf ? (
                         <a
                           href={analyseData.ordonnancePdf}
@@ -497,11 +534,11 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
                     </td>
                   </tr>
                   {/* Troisième ligne */}
-                  <tr>
-                    <td className="font-bold bg-primary  text-white">
+                  <tr className="max-lg:contents">
+                    <td className="font-bold bg-primary  text-white max-lg:flex max-lg:items-center">
                       Age/ Date de naissance
                     </td>
-                    <td>
+                    <td className="max-lg:break-words max-lg:bg-base-100">
                       {formatAge(
                         analyseData.userId?.dateNaissance,
                         analyseData.userId?.age
@@ -513,34 +550,37 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
                         : ''}
                     </td>
 
-                    <td className="font-bold bg-primary  text-white">Email</td>
-                    <td>{analyseData.userId?.email || 'N/A'}</td>
-                    <td className="font-bold bg-primary  text-white">
+                    <td className="font-bold bg-primary  text-white max-lg:flex max-lg:items-center">Email</td>
+                    <td className="max-lg:break-words max-lg:bg-base-100">{analyseData.userId?.email || 'N/A'}</td>
+                    <td className="font-bold bg-primary  text-white max-lg:flex max-lg:items-center">
                       Téléphone
                     </td>
-                    <td>{analyseData.userId?.telephone || 'N/A'}</td>
+                    <td className="max-lg:break-words max-lg:bg-base-100">{analyseData.userId?.telephone || 'N/A'}</td>
                   </tr>
                   {/* Quatrième ligne */}
-                  <tr>
-                    <td className="font-bold bg-primary  text-white">Sexe</td>
-                    <td>{analyseData.userId?.sexe || 'N/A'}</td>
-                    <td className="font-bold bg-primary  text-white">
+                  <tr className="max-lg:contents">
+                    <td className="font-bold bg-primary  text-white max-lg:flex max-lg:items-center">Sexe</td>
+                    <td className="max-lg:break-words max-lg:bg-base-100">{analyseData.userId?.sexe || 'N/A'}</td>
+                    <td className="font-bold bg-primary  text-white max-lg:flex max-lg:items-center">
                       Adresse
                     </td>
-                    <td>{analyseData.userId?.adresse || 'N/A'}</td>
+                    <td className="max-lg:break-words max-lg:bg-base-100">{analyseData.userId?.adresse || 'N/A'}</td>
                   </tr>
                 </tbody>
               </table>
             </div>
             <div className="divider"></div>
 
-            <div className="divider"></div>
+            <div className="divider max-lg:hidden"></div>
 
             <div className="mb-4 overflow-x-auto">
               <h3 className="font-bold text-lg mb-2">Liste des paramettres</h3>
-              <table className="table w-full">
+              {/* Sous 1024px : les parametres en etiquettes a la suite (la
+                  colonne « code barre » est vide), pour qu'un dossier de
+                  cinquante parametres ne demande pas des ecrans de defilement. */}
+              <table className="table w-full max-lg:block">
                 {/* Entête du tableau */}
-                <thead className="bg-primary font-bold text-primary-content">
+                <thead className="bg-primary font-bold text-primary-content max-lg:hidden">
                   <tr>
                     <th className="font-bold">Nom</th>
 
@@ -548,7 +588,7 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
                   </tr>
                 </thead>
                 {/* Corps du tableau */}
-                <tbody>
+                <tbody className="max-lg:flex max-lg:flex-wrap max-lg:gap-2">
                   {analyseData.tests.map((test) => {
                     let prix
                     if (
@@ -569,10 +609,13 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
                     }
 
                     return (
-                      <tr key={test._id}>
-                        <td>{test.nom}</td>
+                      <tr
+                        key={test._id}
+                        className="max-lg:block max-lg:max-w-full max-lg:rounded-lg max-lg:border max-lg:border-base-300 max-lg:bg-base-200"
+                      >
+                        <td className="max-lg:block max-lg:break-words max-lg:px-3 max-lg:py-2">{test.nom}</td>
 
-                        <td>
+                        <td className="max-lg:hidden">
                           {/* a refaire <GenerateBarcodeButton
                             nip={analyseData?.userId?.nip}
                             nom={analyseData?.userId?.nom}
@@ -589,13 +632,15 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
             </div>
             <div className="divider"></div>
 
-            <div className="divider"></div>
+            <div className="divider max-lg:hidden"></div>
 
             <div className="mb-4 overflow-x-auto">
               <h3 className="font-bold text-lg mb-2">
                 Historique des Événements
               </h3>
-              <table className="table w-full">
+              {/* Telephone : une carte par etape, le statut en titre et les
+                  boutons a sa droite. */}
+              <table className="table w-full table-cartes">
                 {/* Entête du tableau */}
                 <thead className="bg-primary text-primary-content">
                   <tr>
@@ -609,17 +654,23 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
                 {/* Corps du tableau */}
                 <tbody>
                   {analyseData.historiques.map((historique) => (
-                    <tr key={historique._id}>
-                      <td>
+                    <tr
+                      key={historique._id}
+                      className="max-md:!grid max-md:grid-cols-[minmax(0,1fr)_auto] max-md:items-center max-md:gap-x-3"
+                    >
+                      <td data-label="Date" className="max-md:col-span-2">
                         {historique.createdAt
                           ? formatDate(historique.createdAt)
                           : 'N/A'}
                       </td>
-                      <td>{historique?.description}</td>
-                      <td>{historique?.status}</td>
-                      <td>{historique?.updatedBy?.nom}</td>
-                      <td>
-                        <div className="flex justify-around space-x-1">
+                      <td data-label="Description" data-plein className="max-md:col-span-2">{historique?.description}</td>
+                      <td data-titre className="max-md:order-first">{historique?.status}</td>
+                      <td data-label="Auteur" className="max-md:col-span-2">{historique?.updatedBy?.nom}</td>
+                      {/* !text-left : la fenetre de modification, rendue dans
+                          cette cellule, n'herite pas de l'alignement a droite
+                          des cartes */}
+                      <td className="max-md:order-first max-md:!text-left">
+                        <div className="flex justify-around max-lg:gap-2 lg:space-x-1">
                           <EditHistoriqueButton
                             historiqueId={historique._id}
                             onHistoriqueUpdated={() =>
@@ -651,7 +702,10 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
 
             <div className="mb-4 overflow-x-auto">
               <h3 className="font-bold text-lg mb-2">Resultats</h3>
-              <table className="table w-full">
+              {/* Sous 1024px (huit colonnes) : une carte par resultat, le
+                  parametre en titre et les boutons a sa droite ; deux
+                  colonnes de cartes sur tablette. */}
+              <table className="table w-full table-cartes-lg">
                 {/* Entête du tableau */}
                 <thead className="bg-primary text-primary-content">
                   <tr>
@@ -666,24 +720,29 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
                   </tr>
                 </thead>
                 {/* Corps du tableau */}
-                <tbody>
+                <tbody className="md:max-lg:!grid md:max-lg:grid-cols-2 md:max-lg:gap-x-3">
                   {analyseData.resultat.map((resul) => (
-                    <tr key={resul._id}>
-                      <td>
+                    <tr
+                      key={resul._id}
+                      className="max-lg:!grid max-lg:grid-cols-[minmax(0,1fr)_auto] max-lg:content-start max-lg:items-center max-lg:gap-x-3"
+                    >
+                      {/* !min-h-0 : lignes serrees, un dossier peut compter des
+                          dizaines de resultats */}
+                      <td data-label="Date" className="max-lg:col-span-2 max-lg:!min-h-0">
                         {resul.createdAt ? formatDate(resul.createdAt) : 'N/A'}
                       </td>
-                      <td>{resul?.testId?.nom}</td>
-                      <td>{resul?.valeur}</td>
-                      <td>{resul?.typePrelevement}</td>
-                      <td>
+                      <td data-titre className="max-lg:order-first">{resul?.testId?.nom}</td>
+                      <td data-label="Valeur" className="max-lg:col-span-2 max-lg:!min-h-0">{resul?.valeur}</td>
+                      <td data-label="Type de prelevement" className="max-lg:col-span-2 max-lg:!min-h-0">{resul?.typePrelevement}</td>
+                      <td data-label="Valeur d'interpreation" className="max-lg:col-span-2 max-lg:!min-h-0">
                         {resul?.statutMachine
                           ? resul?.testId?.valeurMachineA
                           : resul?.testId?.valeurMachineB}
                       </td>
-                      <td>{resul.statutInterpretation ? 'Oui' : 'Non'}</td>
-                      <td>{resul?.updatedBy?.nom}</td>
-                      <td>
-                        <div className="flex justify-around space-x-1">
+                      <td data-label="Commentaire" className="max-lg:col-span-2 max-lg:!min-h-0">{resul.statutInterpretation ? 'Oui' : 'Non'}</td>
+                      <td data-label="Auteur" className="max-lg:col-span-2 max-lg:!min-h-0">{resul?.updatedBy?.nom}</td>
+                      <td className="max-lg:order-first max-lg:!text-left">
+                        <div className="flex justify-around max-lg:gap-2 lg:space-x-1">
                           <EditResultatButton
                             resultatId={resul._id}
                             analyseId={analyseId}
@@ -715,7 +774,7 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
 
             <div className="mb-4 overflow-x-auto">
               <h3 className="font-bold text-lg mb-2">Fichiers de Résultats</h3>
-              <table className="table w-full">
+              <table className="table w-full table-cartes">
                 {/* Entête du tableau */}
                 <thead className="bg-primary text-primary-content">
                   <tr>
@@ -729,24 +788,24 @@ function ViewAnalyseButton({ analyseId, onAnalyseRefresh, sourceFacture }) {
                 <tbody>
                   {analyseData.fileResultat.map((file) => (
                     <tr key={file._id}>
-                      <td>
+                      <td data-label="Date">
                         {file.createdAt ? formatDate(file.createdAt) : 'N/A'}
                       </td>
-                      <td>
+                      <td data-label="Fichier">
                         <a
                           href={file.path}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="link link-primary"
+                          className="link link-primary max-lg:inline-flex max-lg:[&>button]:min-h-[2.75rem] max-lg:[&>button]:px-3"
                         >
                           <button>Ouvrir</button>
                         </a>
                       </td>
-                      <td>
+                      <td data-label="Auteur">
                         {file?.updatedBy?.nom} {file?.updatedBy?.prenom}
                       </td>
-                      <td>
-                        <div className="flex justify-around space-x-1">
+                      <td data-label="Action" className="max-md:!text-left">
+                        <div className="flex justify-around max-lg:gap-2 lg:space-x-1">
                           <EditFileResultatButton
                             fileResultatId={file._id}
                             analyseId={analyseId}

@@ -9,9 +9,14 @@ import FiltreAnalyse from '../components/AnalyseFilter'
 import DeleteAnalyseButton from '../components/DeleteAnalyseButton'
 import NavigationBreadcrumb from '../components/NavigationBreadcrumb'
 import Chatbot from '../components/Chatbot'
-import { Card, SectionHeader, StatusBadge } from '../components/ui'
+import { Card, SectionHeader, StatusBadge, Pagination } from '../components/ui'
 import { faDownload, faFileArrowDown } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+
+// Ecran tactile (sous 1024px) : les icones cliquables du ticket et de la
+// facture, minuscules, recoivent une zone de 44px (icone 18px + marge + filet).
+const iconeTactile =
+  'max-lg:[&>svg]:h-[18px] max-lg:[&>svg]:w-[18px] max-lg:[&>svg]:shrink-0 max-lg:[&>svg]:rounded-btn max-lg:[&>svg]:border max-lg:[&>svg]:border-base-300 max-lg:[&>svg]:p-3'
 
 function Facture() {
   const [allFactures, setAllFactures] = useState([])
@@ -203,21 +208,6 @@ function Facture() {
 
   const paginate = (pageNumber) => setCurrentPage(pageNumber)
 
-  // Pagination fenetree : au plus 10 numeros de page affiches a la fois,
-  // centres autour de la page courante (evite le debordement quand il y a
-  // beaucoup de pages). Boutons precedent/suivant en plus.
-  const PAGE_WINDOW = 10
-  const windowStart = Math.max(
-    1,
-    Math.min(
-      currentPage - Math.floor(PAGE_WINDOW / 2),
-      totalPageCount - PAGE_WINDOW + 1
-    )
-  )
-  const windowEnd = Math.min(totalPageCount, windowStart + PAGE_WINDOW - 1)
-  const pageNumbers = []
-  for (let p = windowStart; p <= windowEnd; p++) pageNumbers.push(p)
-
   // Récupérer les informations de l'utilisateur stockées localement
   const userInfo = JSON.parse(localStorage.getItem('userInfo'))
 
@@ -263,7 +253,7 @@ function Facture() {
   }
 
   return (
-    <div className="max-w-screen-2xl mx-auto px-6 py-6">
+    <div className="page">
       <Chatbot />
       <NavigationBreadcrumb pageName="Analyse" />
 
@@ -272,7 +262,7 @@ function Facture() {
         subtitle="Suivi des analyses, factures et résultats"
         action={
           <button
-            className="btn btn-primary"
+            className="btn btn-primary w-full sm:w-auto"
             onClick={() => document.getElementById('my_modal_3').showModal()}
           >
             + Ajouter une analyse
@@ -283,7 +273,10 @@ function Facture() {
       <dialog id="my_modal_3" className="modal">
         <div className="modal-box modal-lg max-h-[90vh] overflow-y-auto">
           <form method="dialog">
-            <button className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">
+            <button
+              className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
+              aria-label="Fermer"
+            >
               ✕
             </button>
           </form>
@@ -309,7 +302,9 @@ function Facture() {
       ) : (
         <Card padding="sm">
           <div className="overflow-x-auto">
-            <table className="table w-full">
+            {/* Sous 1024px : une carte par dossier (le tableau est trop
+                large pour une tablette). */}
+            <table className="table w-full table-cartes-lg">
               <thead>
                 <tr>
                   <th className="text-xs uppercase tracking-wide text-base-content/60">Date</th>
@@ -339,9 +334,10 @@ function Facture() {
                   </th>
                 </tr>
               </thead>
-              <tbody>
+              {/* Tablette : les cartes sur deux colonnes. */}
+              <tbody className="md:max-lg:!grid md:max-lg:grid-cols-2 md:max-lg:gap-x-3">
                 {currentFactures.length === 0 && (
-                  <tr>
+                  <tr className="md:max-lg:col-span-2">
                     <td colSpan={10} className="text-center py-8 opacity-70">
                       {erreur ||
                         (allFactures.length === 0
@@ -351,24 +347,39 @@ function Facture() {
                   </tr>
                 )}
                 {currentFactures.map((facture) => (
-                  <tr key={facture._id}>
-                    <td>{formatDate(facture.createdAt)}</td>
-                    <td>
+                  // En carte : dossier + date en tete, patient + NIP dessous,
+                  // puis parametres, statuts et actions sur toute la largeur.
+                  <tr
+                    key={facture._id}
+                    className="max-lg:!grid max-lg:grid-cols-[minmax(0,1fr)_auto] max-lg:content-start max-lg:gap-x-3"
+                  >
+                    <td className="max-lg:!justify-end max-lg:text-xs max-lg:text-base-content/60">
+                      {formatDate(facture.createdAt)}
+                    </td>
+                    {/* L'icone du ticket recoit une zone tactile de 44px. */}
+                    <td
+                      data-titre
+                      className={`max-lg:order-first max-lg:[&>svg]:ml-2 ${iconeTactile}`}
+                    >
                       {facture.identifiant}
                       <GenerateTicketButton invoice={facture} />
                     </td>
 
-                    <td>
+                    <td className="max-lg:!text-left max-lg:font-medium">
                       {facture.userId
                         ? `${facture.userId.prenom} ${facture.userId.nom}`
                         : 'Non attribué'}
                     </td>
-                    <td>
+                    <td data-label="NIP">
                       {facture.userId ? facture.userId.nip : 'Non disponible'}
                     </td>
-                    <td>{facture.tests.map((test) => test.nom).join(', ')}</td>
-                    <td>
-                      <div className="flex items-center gap-2">
+                    <td data-plein className="max-lg:col-span-2">
+                      <span className="max-lg:line-clamp-3">
+                        {facture.tests.map((test) => test.nom).join(', ')}
+                      </span>
+                    </td>
+                    <td data-label="Facture" className="max-lg:col-span-2">
+                      <div className={`flex items-center gap-2 ${iconeTactile}`}>
                         <GeneratePDFButton invoice={facture} />
                         <StatusBadge
                           value={facture.statusPayement}
@@ -377,14 +388,14 @@ function Facture() {
                       </div>
                     </td>
 
-                    <td>
+                    <td data-label="Status" className="max-lg:col-span-2">
                       <StatusBadge
                         value={dernierStatut(facture) || 'Non défini'}
                         compact
                       />
                     </td>
 
-                    <td>
+                    <td data-label="Prélèvement" className="max-lg:col-span-2">
                       {/* Statut de prelevement DERIVE des parametres. Le
                           title liste le detail par parametre (a controler /
                           a reprelever) pour le voir sans quitter la page. */}
@@ -403,14 +414,16 @@ function Facture() {
                       </span>
                     </td>
 
-                    <td>
+                    <td data-plein className="max-lg:col-span-2">
                       {/* Chaque emplacement optionnel (resultat genere
                           PDF+Word, et resultat externe) est TOUJOURS rendu :
                           soit le vrai bouton, soit un placeholder invisible
                           de meme taille. Ainsi Vue / Edit / Delete restent
                           parfaitement alignes verticalement entre toutes
-                          les lignes, quel que soit le contenu. */}
-                      <div className="flex flex-row items-center gap-1">
+                          les lignes, quel que soit le contenu.
+                          En carte (sous 1024px) les placeholders sont
+                          retires : ils n'y servent a rien. */}
+                      <div className="flex flex-row items-center gap-1 max-lg:mt-1 max-lg:flex-wrap max-lg:justify-end max-lg:gap-2 max-lg:border-t max-lg:border-base-200 max-lg:pt-2 max-lg:[&>div]:gap-2">
                         {/* Resultat externe (fichier importe) : RARE, donc
                             place en premier -> quand il manque, le trou
                             (placeholder invisible) est a gauche et passe
@@ -424,12 +437,13 @@ function Facture() {
                             rel="noopener noreferrer"
                             className="btn btn-accent btn-sm"
                             title="Résultat externe"
+                            aria-label="Résultat externe"
                           >
                             <FontAwesomeIcon icon={faFileArrowDown} />
                           </a>
                         ) : (
                           <span
-                            className="btn btn-sm invisible pointer-events-none"
+                            className="btn btn-sm invisible pointer-events-none max-lg:hidden"
                             aria-hidden="true"
                           >
                             <FontAwesomeIcon icon={faDownload} />
@@ -441,7 +455,7 @@ function Facture() {
                           <GenerateResultatButton invoice={facture} />
                         ) : (
                           <div
-                            className="flex flex-row items-center gap-1"
+                            className="flex flex-row items-center gap-1 max-lg:hidden"
                             aria-hidden="true"
                           >
                             <span className="btn btn-sm invisible pointer-events-none">
@@ -473,42 +487,11 @@ function Facture() {
               </tbody>
             </table>
           </div>
-          {totalPageCount > 1 && (
-            <nav className="flex flex-wrap justify-center items-center gap-2 mt-4">
-              <div className="join">
-                <button
-                  onClick={() => paginate(Math.max(1, currentPage - 1))}
-                  disabled={currentPage === 1}
-                  className="join-item btn btn-sm btn-ghost"
-                  aria-label="Page précédente"
-                >
-                  «
-                </button>
-                {pageNumbers.map((p) => (
-                  <button
-                    key={p}
-                    onClick={() => paginate(p)}
-                    className={`join-item btn btn-sm ${currentPage === p ? 'btn-primary' : 'btn-ghost'}`}
-                  >
-                    {p}
-                  </button>
-                ))}
-                <button
-                  onClick={() =>
-                    paginate(Math.min(totalPageCount, currentPage + 1))
-                  }
-                  disabled={currentPage === totalPageCount}
-                  className="join-item btn btn-sm btn-ghost"
-                  aria-label="Page suivante"
-                >
-                  »
-                </button>
-              </div>
-              <span className="text-sm opacity-70">
-                Page {currentPage} / {totalPageCount}
-              </span>
-            </nav>
-          )}
+          <Pagination
+            page={currentPage}
+            total={totalPageCount}
+            onChange={paginate}
+          />
         </Card>
       )}
     </div>

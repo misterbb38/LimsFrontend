@@ -195,7 +195,10 @@ function ShareResultatButton({ invoice, className = '' }) {
         </div>
       )}
 
-      <div className={`dropdown dropdown-end ${className}`}>
+      {/* Telephone : le menu (256px, aligne a droite du bouton) sortait de
+          l'ecran par la gauche ; il occupe la largeur de la fenetre, sous le
+          bouton. Sous 1024px, lignes de 44px. */}
+      <div className={`dropdown dropdown-end max-sm:static ${className}`}>
         <button tabIndex={0} className="btn btn-primary btn-sm gap-2" disabled={busy}>
           {busy ? (
             <span className="loading loading-spinner loading-xs"></span>
@@ -206,7 +209,7 @@ function ShareResultatButton({ invoice, className = '' }) {
         </button>
         <ul
           tabIndex={0}
-          className="dropdown-content menu bg-base-100 rounded-box shadow-lg w-64 p-2 border border-base-300 z-50"
+          className="dropdown-content menu bg-base-100 rounded-box shadow-lg w-64 p-2 border border-base-300 z-50 max-sm:left-4 max-sm:!right-4 max-sm:w-auto max-lg:[&>li>button]:min-h-[2.75rem] max-lg:[&>li>button]:content-center"
         >
           <li>
             <button onClick={shareWhatsApp} disabled={busy}>

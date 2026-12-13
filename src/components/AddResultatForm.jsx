@@ -1439,6 +1439,10 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
 
   return (
     <>
+      {/* Sous 1024px : croix qui reste visible pendant le défilement (même effet que « Fermer », tout en bas) */}
+      <form method="dialog" className="modal-fermer lg:hidden">
+        <button className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Fermer">✕</button>
+      </form>
       {showToast && (
         <div className="toast toast-center toast-middle">
           <div
@@ -1449,10 +1453,11 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
         </div>
       )}
       <form onSubmit={handleSubmit}>
-        <div>
+        <div className="max-lg:pt-2">
           <label className="label">Paramettre</label>
+          {/* Sous 1024px, un nom de paramètre long passe à la ligne au lieu d'être coupé */}
           <select
-            className="select select-bordered w-full max-w-xs"
+            className="select select-bordered w-full sm:max-w-[calc(50%-0.5rem)] lg:max-w-xs max-lg:h-auto max-lg:whitespace-normal max-lg:py-2 max-lg:leading-5"
             value={testId}
             onChange={(e) => {
               setTestId(e.target.value)
@@ -1473,11 +1478,11 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
           <p>La machine B est : {machineB}</p>
         </div>
         {/* general */}
-        <div className="flex flex-nowrap gap-4 items-center w-full">
+        <div className="flex flex-col gap-4 mt-3 sm:mt-0 sm:grid sm:grid-cols-2 lg:flex lg:flex-row lg:flex-nowrap lg:items-center w-full">
           <div>
             <label className="label">Type de Prélèvement</label>
             <select
-              className="select select-bordered"
+              className="select select-bordered w-full lg:w-auto"
               value={typePrelevement}
               onChange={(e) => setTypePrelevement(e.target.value)}
             >
@@ -1531,7 +1536,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
           <div>
             <label className="label">Lieu de Prélèvement</label>
             <select
-              className="select select-bordered"
+              className="select select-bordered w-full lg:w-auto"
               value={lieuPrelevement}
               onChange={(e) => setLieuPrelevement(e.target.value)}
             >
@@ -1551,14 +1556,14 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
               type="datetime-local"
               value={datePrelevement}
               onChange={(e) => setDatePrelevement(e.target.value)}
-              className="input input-bordered"
+              className="input input-bordered w-full lg:w-auto"
             />
           </div>
 
           <div>
             <label className="label">Résultat qualitatif</label>
             <select
-              className="select select-bordered"
+              className="select select-bordered w-full lg:w-auto"
               value={qualitatif}
               onChange={(e) => setQualitatif(e.target.value)}
             >
@@ -1573,7 +1578,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
           </div>
         </div>
 
-        <div className="flex flex-col items-center mb-4">
+        <div className="flex flex-col items-center mt-3 mb-4 sm:mt-0">
           <div className="form-control">
             <label className="label">Choisissez le genre de resultat</label>
             <label className="cursor-pointer label">
@@ -1665,7 +1670,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
             {/* --------------------------------
         1ère rangée : Valeur, Interprétation, Machine, Méthode
         -------------------------------- */}
-            <div className="flex flex-wrap gap-4 items-center w-full">
+            <div className="flex flex-col gap-4 sm:grid sm:grid-cols-2 lg:flex lg:flex-row lg:flex-wrap lg:items-center w-full">
               {/* Valeur */}
               <div>
                 <label className="label">Valeur</label>
@@ -1673,7 +1678,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                   type="text"
                   value={valeur}
                   onChange={(e) => setValeur(e.target.value)}
-                  className="input input-bordered"
+                  className="input input-bordered w-full lg:w-auto"
                 />
               </div>
 
@@ -1681,7 +1686,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
               <div>
                 <label className="label">Statut de l'Interprétation</label>
                 <select
-                  className="select select-bordered"
+                  className="select select-bordered w-full lg:w-auto"
                   value={statutInterpretation}
                   onChange={(e) =>
                     setStatutInterpretation(e.target.value === 'true')
@@ -1696,7 +1701,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
               <div>
                 <label className="label">Machine utilisée</label>
                 <select
-                  className="select select-bordered"
+                  className="select select-bordered w-full lg:w-auto"
                   value={statutMachine}
                   onChange={(e) => setStatutMachine(e.target.value === 'true')}
                 >
@@ -1711,7 +1716,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                 <select
                   value={methode}
                   onChange={(e) => setMethode(e.target.value)}
-                  className="select select-bordered"
+                  className="select select-bordered w-full lg:w-auto"
                 >
                   <option value="">Sélectionner une méthode</option>
                   <option value="PCR">PCR</option>
@@ -1733,11 +1738,11 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
             {selectedTestCategory === 'qbc' && (
               <div className="flex flex-col w-full gap-4">
                 {/* Ligne 1: Positivité / Nombre de croix / Densité parasitaire */}
-                <div className="flex flex-wrap items-center gap-4">
+                <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
                   <div className="flex flex-col">
                     <label className="label">Positivité</label>
                     <select
-                      className="select select-bordered w-[120px]"
+                      className="select select-bordered w-full sm:w-[120px]"
                       value={excepValues.qbc.positivite}
                       onChange={(e) =>
                         setExcepValues((prev) => ({
@@ -1759,7 +1764,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                     <label className="label">Nombre de croix (0 à 4)</label>
                     <input
                       type="number"
-                      className="input input-bordered w-[90px]"
+                      className="input input-bordered w-full sm:w-[90px]"
                       min={0}
                       max={4}
                       value={excepValues.qbc.nombreCroix}
@@ -1780,7 +1785,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                     <label className="label">Densité parasitaire</label>
                     <input
                       type="text"
-                      className="input input-bordered w-[100px]"
+                      className="input input-bordered w-full sm:w-[100px]"
                       value={excepValues.qbc.densiteParasitaire}
                       onChange={(e) =>
                         setExcepValues((prev) => ({
@@ -1798,7 +1803,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                 {/* Ligne 2: Cases à cocher (4 espèces) */}
                 <div className="flex flex-col">
                   <label className="label">Espèces</label>
-                  <div className="flex gap-4">
+                  <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:gap-4 lg:flex-nowrap">
                     {[
                       'Plasmodium falciparum',
                       'Plasmodium ovale',
@@ -1807,7 +1812,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                     ].map((sp) => (
                       <label
                         key={sp}
-                        className="cursor-pointer flex items-center gap-1"
+                        className="cursor-pointer flex items-center gap-2 min-h-[2.75rem] lg:min-h-0 lg:gap-1"
                       >
                         <input
                           type="checkbox"
@@ -1826,11 +1831,11 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
             )}
             {/* 3ème partie : SI le test est groupe sanguin */}
             {selectedTestCategory === 'groupeSanguin' && (
-              <div className="flex flex-nowrap gap-4 items-center w-full mt-2">
+              <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center lg:flex-nowrap w-full mt-2">
                 <div>
                   <label className="label">Groupe ABO</label>
                   <select
-                    className="select select-bordered"
+                    className="select select-bordered w-full sm:w-auto"
                     value={excepValues.groupeSanguin.abo}
                     onChange={(e) =>
                       setExcepValues((prev) => ({
@@ -1853,7 +1858,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                 <div>
                   <label className="label">Rhésus</label>
                   <select
-                    className="select select-bordered"
+                    className="select select-bordered w-full sm:w-auto"
                     value={excepValues.groupeSanguin.rhesus}
                     onChange={(e) =>
                       setExcepValues((prev) => ({
@@ -1874,12 +1879,12 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
             )}
             {/* // 4 eme partie pour hgpo */}
             {selectedTestCategory === 'hgpo' && (
-              <div className="flex flex-nowrap gap-4 items-center w-full mt-2">
+              <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center lg:flex-nowrap w-full mt-2">
                 <div>
                   <label className="label">Glycémie T0</label>
                   <input
                     type="text"
-                    className="input input-bordered"
+                    className="input input-bordered w-full sm:w-auto"
                     value={excepValues.hgpo.t0}
                     onChange={(e) =>
                       setExcepValues((prev) => ({
@@ -1893,7 +1898,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                   <label className="label">Glycémie T60</label>
                   <input
                     type="text"
-                    className="input input-bordered"
+                    className="input input-bordered w-full sm:w-auto"
                     value={excepValues.hgpo.t60}
                     onChange={(e) =>
                       setExcepValues((prev) => ({
@@ -1907,7 +1912,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                   <label className="label">Glycémie T120</label>
                   <input
                     type="text"
-                    className="input input-bordered"
+                    className="input input-bordered w-full sm:w-auto"
                     value={excepValues.hgpo.t120}
                     onChange={(e) =>
                       setExcepValues((prev) => ({
@@ -1921,12 +1926,12 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
             )}
             {/* //5 eme ionigramme */}
             {selectedTestCategory === 'ionogramme' && (
-              <div className="flex flex-wrap gap-4 items-center w-full mt-2">
+              <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center w-full mt-2">
                 <div>
                   <label className="label">Na+</label>
                   <input
                     type="text"
-                    className="input input-bordered"
+                    className="input input-bordered w-full sm:w-auto"
                     value={excepValues.ionogramme.na}
                     onChange={(e) =>
                       setExcepValues((prev) => ({
@@ -1940,7 +1945,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                   <label className="label">K+</label>
                   <input
                     type="text"
-                    className="input input-bordered"
+                    className="input input-bordered w-full sm:w-auto"
                     value={excepValues.ionogramme.k}
                     onChange={(e) =>
                       setExcepValues((prev) => ({
@@ -1954,7 +1959,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                   <label className="label">Cl-</label>
                   <input
                     type="text"
-                    className="input input-bordered"
+                    className="input input-bordered w-full sm:w-auto"
                     value={excepValues.ionogramme.cl}
                     onChange={(e) =>
                       setExcepValues((prev) => ({
@@ -2001,7 +2006,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                 <label className="label">Résultat en log (log UI/mL)</label>
                 <input
                   type="text"
-                  className="input input-bordered"
+                  className="input input-bordered w-full sm:w-auto"
                   placeholder="ex: 1,00"
                   value={excepValues.chargeVirale?.log || ''}
                   onChange={(e) =>
@@ -2017,12 +2022,12 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
             {selectedTestCategory === 'hpv' && (
               <div className="mt-4 w-full">
                 <h3 className="font-bold mb-2">HPV (Papillomavirus)</h3>
-                <div className="flex flex-wrap gap-4 items-center mb-2">
-                  <span className="w-36">Indication</span>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 items-center mb-3 sm:gap-4 sm:mb-2">
+                  <span className="w-full sm:w-36">Indication</span>
                   <input
                     type="text"
                     list="hpv-indications"
-                    className="input input-bordered input-sm"
+                    className="input input-bordered input-sm min-w-0 flex-1 sm:flex-none"
                     placeholder="Dépistage"
                     value={excepValues.hpv?.indication || ''}
                     onChange={(e) =>
@@ -2045,11 +2050,11 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                 ].map((h) => (
                   <div
                     key={h.key}
-                    className="flex flex-wrap gap-4 items-center mb-2"
+                    className="flex flex-wrap gap-x-4 gap-y-1 items-center mb-3 sm:gap-4 sm:mb-2"
                   >
-                    <span className="w-36">{h.label}</span>
+                    <span className="w-full sm:w-36">{h.label}</span>
                     <select
-                      className="select select-bordered select-sm"
+                      className="select select-bordered select-sm min-w-0 flex-1 sm:flex-none"
                       value={excepValues.hpv?.[h.key] || ''}
                       onChange={(e) =>
                         setExcepValues((prev) => ({
@@ -2082,13 +2087,13 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                 ].map((ag) => (
                   <div
                     key={ag.key}
-                    className="flex flex-wrap gap-4 items-center mb-2"
+                    className="flex flex-wrap gap-x-4 gap-y-1 items-center mb-3 sm:gap-4 sm:mb-2"
                   >
-                    <span className="w-36">
+                    <span className="w-full sm:w-36">
                       <i>{ag.genre}</i> ({ag.code})
                     </span>
                     <select
-                      className="select select-bordered select-sm"
+                      className="select select-bordered select-sm min-w-0 flex-1 sm:flex-none"
                       value={excepValues.widal?.[ag.key]?.statut || ''}
                       onChange={(e) =>
                         setExcepValues((prev) => ({
@@ -2112,7 +2117,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                       <option value="Positive">Positive</option>
                     </select>
                     <select
-                      className="select select-bordered select-sm"
+                      className="select select-bordered select-sm min-w-0 flex-1 sm:flex-none"
                       value={excepValues.widal?.[ag.key]?.titre || ''}
                       disabled={
                         excepValues.widal?.[ag.key]?.statut !== 'Positive'
@@ -2156,10 +2161,10 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                 {/* ---------------------------------------------------------------------- */}
                 {/* Bloc HÉMATIES et Constantes                                            */}
                 {/* ---------------------------------------------------------------------- */}
-                <div className="border p-4 mt-4">
+                <div className="border p-3 mt-4 sm:p-4">
                   <h3 className="font-bold mb-2">Hématies (GR, HGB, HCT)</h3>
 
-                  <div className="flex flex-wrap gap-4">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap">
                     {/* GR */}
                     <div className="flex flex-col mb-2">
                       <label className="label font-semibold">
@@ -2168,7 +2173,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                       <input
                         type="text"
                         inputMode="decimal"
-                        className="input input-bordered w-[150px]"
+                        className="input input-bordered w-full sm:w-[150px]"
                         placeholder="ex: 4.5"
                         value={
                           excepValues.nfs?.hematiesEtConstantes?.gr?.valeur ||
@@ -2190,7 +2195,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                           }))
                         }
                       />
-                      <small>
+                      <small className="max-lg:text-xs">
                         Unité :{' '}
                         {excepValues.nfs?.hematiesEtConstantes?.gr?.unite ||
                           'N/A'}
@@ -2208,7 +2213,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                       <input
                         type="text"
                         inputMode="decimal"
-                        className="input input-bordered w-[150px]"
+                        className="input input-bordered w-full sm:w-[150px]"
                         placeholder="ex: 13.2"
                         value={
                           excepValues.nfs?.hematiesEtConstantes?.hgb?.valeur ||
@@ -2230,7 +2235,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                           }))
                         }
                       />
-                      <small>
+                      <small className="max-lg:text-xs">
                         Unité :{' '}
                         {excepValues.nfs?.hematiesEtConstantes?.hgb?.unite ||
                           'N/A'}
@@ -2248,7 +2253,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                       <input
                         type="text"
                         inputMode="decimal"
-                        className="input input-bordered w-[150px]"
+                        className="input input-bordered w-full sm:w-[150px]"
                         placeholder="ex: 40"
                         value={
                           excepValues.nfs?.hematiesEtConstantes?.hct?.valeur ||
@@ -2270,7 +2275,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                           }))
                         }
                       />
-                      <small>
+                      <small className="max-lg:text-xs">
                         Unité :{' '}
                         {excepValues.nfs?.hematiesEtConstantes?.hct?.unite ||
                           'N/A'}
@@ -2281,7 +2286,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-4 mt-4">
+                  <div className="flex flex-col gap-4 mt-4 sm:flex-row sm:flex-wrap">
                     {/* ecartType (pour IDR-CV) */}
                     <div className="flex flex-col mb-2">
                       <label className="label font-semibold">
@@ -2290,7 +2295,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                       <input
                         type="text"
                         inputMode="decimal"
-                        className="input input-bordered w-[150px]"
+                        className="input input-bordered w-full sm:w-[150px]"
                         placeholder="ex: 12"
                         value={
                           excepValues.nfs?.hematiesEtConstantes?.idr_cv
@@ -2312,7 +2317,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                           }))
                         }
                       />
-                      <small>(Utilisé pour calculer IDR-CV)</small>
+                      <small className="max-lg:text-xs">(Utilisé pour calculer IDR-CV)</small>
                     </div>
 
                     {/* IDR-CV */}
@@ -2321,7 +2326,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                       <input
                         type="text"
                         inputMode="decimal"
-                        className="input input-bordered w-[150px]"
+                        className="input input-bordered w-full sm:w-[150px]"
                         placeholder="ex: 13.0"
                         value={
                           excepValues.nfs?.hematiesEtConstantes?.idr_cv
@@ -2343,7 +2348,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                           }))
                         }
                       />
-                      <small>
+                      <small className="max-lg:text-xs">
                         Référence :{' '}
                         {excepValues.nfs?.hematiesEtConstantes?.idr_cv
                           ?.reference || 'N/A'}
@@ -2355,19 +2360,19 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                 {/* ---------------------------------------------------------------------- */}
                 {/* Bloc LEUCOCYTES et Formule (affichage 3 colonnes par ligne)            */}
                 {/* ---------------------------------------------------------------------- */}
-                <div className="border p-4 mt-4">
+                <div className="border p-3 mt-4 sm:p-4">
                   <h3 className="font-bold mb-2">Leucocytes (GB) et Formule</h3>
 
-                  <div className="flex flex-wrap gap-4">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap">
                     {/* GB : Valeur totale leucocytes */}
-                    <div className="flex flex-col mb-2 w-[200px]">
+                    <div className="flex flex-col mb-2 w-full sm:w-[200px]">
                       <label className="label font-semibold">
                         GB (Leucocytes Totaux)
                       </label>
                       <input
                         type="text"
                         inputMode="decimal"
-                        className="input input-bordered"
+                        className="input input-bordered w-full sm:w-auto"
                         placeholder="ex: 7.2"
                         value={
                           excepValues.nfs?.leucocytesEtFormules?.gb?.valeur ||
@@ -2389,7 +2394,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                           }))
                         }
                       />
-                      <small>
+                      <small className="max-lg:text-xs">
                         Unité :{' '}
                         {excepValues.nfs?.leucocytesEtFormules?.gb?.unite ||
                           'N/A'}
@@ -2400,14 +2405,14 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                     </div>
 
                     {/* Neut (%) */}
-                    <div className="flex flex-col mb-2 w-[200px]">
+                    <div className="flex flex-col mb-2 w-full sm:w-[200px]">
                       <label className="label font-semibold">
                         Neutrophiles (%)
                       </label>
                       <input
                         type="text"
                         inputMode="decimal"
-                        className="input input-bordered"
+                        className="input input-bordered w-full sm:w-auto"
                         placeholder="ex: 55"
                         value={
                           excepValues.nfs?.leucocytesEtFormules?.neut
@@ -2429,7 +2434,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                           }))
                         }
                       />
-                      <small>
+                      <small className="max-lg:text-xs">
                         Réf. % :{' '}
                         {excepValues.nfs?.leucocytesEtFormules?.neut
                           ?.referencePourcentage || 'N/A'}
@@ -2437,14 +2442,14 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                     </div>
 
                     {/* Lymph (%) */}
-                    <div className="flex flex-col mb-2 w-[200px]">
+                    <div className="flex flex-col mb-2 w-full sm:w-[200px]">
                       <label className="label font-semibold">
                         Lymphocytes (%)
                       </label>
                       <input
                         type="text"
                         inputMode="decimal"
-                        className="input input-bordered"
+                        className="input input-bordered w-full sm:w-auto"
                         placeholder="ex: 35"
                         value={
                           excepValues.nfs?.leucocytesEtFormules?.lymph
@@ -2466,7 +2471,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                           }))
                         }
                       />
-                      <small>
+                      <small className="max-lg:text-xs">
                         Réf. % :{' '}
                         {excepValues.nfs?.leucocytesEtFormules?.lymph
                           ?.referencePourcentage || 'N/A'}
@@ -2474,16 +2479,16 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-4 mt-2">
+                  <div className="flex flex-col gap-4 mt-4 sm:mt-2 sm:flex-row sm:flex-wrap">
                     {/* Mono (%) */}
-                    <div className="flex flex-col mb-2 w-[200px]">
+                    <div className="flex flex-col mb-2 w-full sm:w-[200px]">
                       <label className="label font-semibold">
                         Monocytes (%)
                       </label>
                       <input
                         type="text"
                         inputMode="decimal"
-                        className="input input-bordered"
+                        className="input input-bordered w-full sm:w-auto"
                         placeholder="ex: 6"
                         value={
                           excepValues.nfs?.leucocytesEtFormules?.mono
@@ -2505,7 +2510,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                           }))
                         }
                       />
-                      <small>
+                      <small className="max-lg:text-xs">
                         Réf. % :{' '}
                         {excepValues.nfs?.leucocytesEtFormules?.mono
                           ?.referencePourcentage || 'N/A'}
@@ -2513,14 +2518,14 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                     </div>
 
                     {/* Eo (%) */}
-                    <div className="flex flex-col mb-2 w-[200px]">
+                    <div className="flex flex-col mb-2 w-full sm:w-[200px]">
                       <label className="label font-semibold">
                         Éosinophiles (%)
                       </label>
                       <input
                         type="text"
                         inputMode="decimal"
-                        className="input input-bordered"
+                        className="input input-bordered w-full sm:w-auto"
                         placeholder="ex: 2"
                         value={
                           excepValues.nfs?.leucocytesEtFormules?.eo
@@ -2542,7 +2547,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                           }))
                         }
                       />
-                      <small>
+                      <small className="max-lg:text-xs">
                         Réf. % :{' '}
                         {excepValues.nfs?.leucocytesEtFormules?.eo
                           ?.referencePourcentage || 'N/A'}
@@ -2550,14 +2555,14 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                     </div>
 
                     {/* Baso (%) */}
-                    <div className="flex flex-col mb-2 w-[200px]">
+                    <div className="flex flex-col mb-2 w-full sm:w-[200px]">
                       <label className="label font-semibold">
                         Basophiles (%)
                       </label>
                       <input
                         type="text"
                         inputMode="decimal"
-                        className="input input-bordered"
+                        className="input input-bordered w-full sm:w-auto"
                         placeholder="ex: 1"
                         value={
                           excepValues.nfs?.leucocytesEtFormules?.baso
@@ -2579,7 +2584,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                           }))
                         }
                       />
-                      <small>
+                      <small className="max-lg:text-xs">
                         Réf. % :{' '}
                         {excepValues.nfs?.leucocytesEtFormules?.baso
                           ?.referencePourcentage || 'N/A'}
@@ -2587,16 +2592,16 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-4 mt-2">
+                  <div className="flex flex-col gap-4 mt-4 sm:mt-2 sm:flex-row sm:flex-wrap">
                     {/* PLT */}
-                    <div className="flex flex-col mb-2 w-[200px]">
+                    <div className="flex flex-col mb-2 w-full sm:w-[200px]">
                       <label className="label font-semibold">
                         Plaquettes (PLT)
                       </label>
                       <input
                         type="text"
                         inputMode="decimal"
-                        className="input input-bordered"
+                        className="input input-bordered w-full sm:w-auto"
                         placeholder="ex: 250"
                         value={
                           excepValues.nfs?.leucocytesEtFormules?.plt?.valeur ||
@@ -2618,7 +2623,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                           }))
                         }
                       />
-                      <small>
+                      <small className="max-lg:text-xs">
                         Unité :{' '}
                         {excepValues.nfs?.leucocytesEtFormules?.plt?.unite ||
                           'N/A'}
@@ -2636,16 +2641,16 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                     Cellules immatures / Blastes
                   </h4>
 
-                  <div className="flex flex-wrap gap-4 mt-2">
+                  <div className="flex flex-col gap-4 mt-4 sm:mt-2 sm:flex-row sm:flex-wrap">
                     {/* Proérythroblastes (%) */}
-                    <div className="flex flex-col mb-2 w-[200px]">
+                    <div className="flex flex-col mb-2 w-full sm:w-[200px]">
                       <label className="label font-semibold">
                         Proérythroblastes (%)
                       </label>
                       <input
                         type="text"
                         inputMode="decimal"
-                        className="input input-bordered"
+                        className="input input-bordered w-full sm:w-auto"
                         placeholder="ex: 0.1"
                         value={
                           excepValues.nfs?.leucocytesEtFormules
@@ -2668,7 +2673,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                           }))
                         }
                       />
-                      <small>
+                      <small className="max-lg:text-xs">
                         Réf. % :{' '}
                         {excepValues.nfs?.leucocytesEtFormules
                           ?.proerythroblastes?.referencePourcentage || 'N/A'}
@@ -2676,14 +2681,14 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                     </div>
 
                     {/* Erythroblastes (%) */}
-                    <div className="flex flex-col mb-2 w-[200px]">
+                    <div className="flex flex-col mb-2 w-full sm:w-[200px]">
                       <label className="label font-semibold">
                         Erythroblastes (%)
                       </label>
                       <input
                         type="text"
                         inputMode="decimal"
-                        className="input input-bordered"
+                        className="input input-bordered w-full sm:w-auto"
                         placeholder="ex: 0.05"
                         value={
                           excepValues.nfs?.leucocytesEtFormules?.erythroblastes
@@ -2706,7 +2711,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                           }))
                         }
                       />
-                      <small>
+                      <small className="max-lg:text-xs">
                         Réf. % :{' '}
                         {excepValues.nfs?.leucocytesEtFormules?.erythroblastes
                           ?.referencePourcentage || 'N/A'}
@@ -2714,14 +2719,14 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                     </div>
 
                     {/* Myéloblastes (%) */}
-                    <div className="flex flex-col mb-2 w-[200px]">
+                    <div className="flex flex-col mb-2 w-full sm:w-[200px]">
                       <label className="label font-semibold">
                         Myéloblastes (%)
                       </label>
                       <input
                         type="text"
                         inputMode="decimal"
-                        className="input input-bordered"
+                        className="input input-bordered w-full sm:w-auto"
                         placeholder="ex: 0.2"
                         value={
                           excepValues.nfs?.leucocytesEtFormules?.myeloblastes
@@ -2743,7 +2748,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                           }))
                         }
                       />
-                      <small>
+                      <small className="max-lg:text-xs">
                         Réf. % :{' '}
                         {excepValues.nfs?.leucocytesEtFormules?.myeloblastes
                           ?.referencePourcentage || 'N/A'}
@@ -2751,16 +2756,16 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-4 mt-2">
+                  <div className="flex flex-col gap-4 mt-4 sm:mt-2 sm:flex-row sm:flex-wrap">
                     {/* Promyélocytes (%) */}
-                    <div className="flex flex-col mb-2 w-[200px]">
+                    <div className="flex flex-col mb-2 w-full sm:w-[200px]">
                       <label className="label font-semibold">
                         Promyélocytes (%)
                       </label>
                       <input
                         type="text"
                         inputMode="decimal"
-                        className="input input-bordered"
+                        className="input input-bordered w-full sm:w-auto"
                         placeholder="ex: 0.2"
                         value={
                           excepValues.nfs?.leucocytesEtFormules?.promyelocytes
@@ -2783,7 +2788,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                           }))
                         }
                       />
-                      <small>
+                      <small className="max-lg:text-xs">
                         Réf. % :{' '}
                         {excepValues.nfs?.leucocytesEtFormules?.promyelocytes
                           ?.referencePourcentage || 'N/A'}
@@ -2791,14 +2796,14 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                     </div>
 
                     {/* Myélocytes (%) */}
-                    <div className="flex flex-col mb-2 w-[200px]">
+                    <div className="flex flex-col mb-2 w-full sm:w-[200px]">
                       <label className="label font-semibold">
                         Myélocytes (%)
                       </label>
                       <input
                         type="text"
                         inputMode="decimal"
-                        className="input input-bordered"
+                        className="input input-bordered w-full sm:w-auto"
                         placeholder="ex: 0.5"
                         value={
                           excepValues.nfs?.leucocytesEtFormules?.myelocytes
@@ -2820,7 +2825,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                           }))
                         }
                       />
-                      <small>
+                      <small className="max-lg:text-xs">
                         Réf. % :{' '}
                         {excepValues.nfs?.leucocytesEtFormules?.myelocytes
                           ?.referencePourcentage || 'N/A'}
@@ -2828,14 +2833,14 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                     </div>
 
                     {/* Métamyélocytes (%) */}
-                    <div className="flex flex-col mb-2 w-[200px]">
+                    <div className="flex flex-col mb-2 w-full sm:w-[200px]">
                       <label className="label font-semibold">
                         Métamyélocytes (%)
                       </label>
                       <input
                         type="text"
                         inputMode="decimal"
-                        className="input input-bordered"
+                        className="input input-bordered w-full sm:w-auto"
                         placeholder="ex: 0.2"
                         value={
                           excepValues.nfs?.leucocytesEtFormules?.metamyelocytes
@@ -2858,7 +2863,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                           }))
                         }
                       />
-                      <small>
+                      <small className="max-lg:text-xs">
                         Réf. % :{' '}
                         {excepValues.nfs?.leucocytesEtFormules?.metamyelocytes
                           ?.referencePourcentage || 'N/A'}
@@ -2866,16 +2871,16 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-4 mt-2">
+                  <div className="flex flex-col gap-4 mt-4 sm:mt-2 sm:flex-row sm:flex-wrap">
                     {/* Monoblastes (%) */}
-                    <div className="flex flex-col mb-2 w-[200px]">
+                    <div className="flex flex-col mb-2 w-full sm:w-[200px]">
                       <label className="label font-semibold">
                         Monoblastes (%)
                       </label>
                       <input
                         type="text"
                         inputMode="decimal"
-                        className="input input-bordered"
+                        className="input input-bordered w-full sm:w-auto"
                         placeholder="ex: 0.1"
                         value={
                           excepValues.nfs?.leucocytesEtFormules?.monoblastes
@@ -2897,7 +2902,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                           }))
                         }
                       />
-                      <small>
+                      <small className="max-lg:text-xs">
                         Réf. % :{' '}
                         {excepValues.nfs?.leucocytesEtFormules?.monoblastes
                           ?.referencePourcentage || 'N/A'}
@@ -2905,14 +2910,14 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                     </div>
 
                     {/* Lymphoblastes (%) */}
-                    <div className="flex flex-col mb-2 w-[200px]">
+                    <div className="flex flex-col mb-2 w-full sm:w-[200px]">
                       <label className="label font-semibold">
                         Lymphoblastes (%)
                       </label>
                       <input
                         type="text"
                         inputMode="decimal"
-                        className="input input-bordered"
+                        className="input input-bordered w-full sm:w-auto"
                         placeholder="ex: 0.1"
                         value={
                           excepValues.nfs?.leucocytesEtFormules?.lymphoblastes
@@ -2935,7 +2940,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                           }))
                         }
                       />
-                      <small>
+                      <small className="max-lg:text-xs">
                         Réf. % :{' '}
                         {excepValues.nfs?.leucocytesEtFormules?.lymphoblastes
                           ?.referencePourcentage || 'N/A'}
@@ -2954,15 +2959,15 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
 
             {/* 1. PSA Rapport */}
             {selectedTestCategory === 'psaRapport' && (
-              <div className="border p-4 mt-4">
+              <div className="border p-3 mt-4 sm:p-4">
                 <h3 className="font-bold mb-2">Rapport PSA libre/PSA total</h3>
-                <div className="flex flex-wrap gap-4 items-center">
+                <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
                   <div>
                     <label className="label">PSA libre (ng/mL)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[150px]"
+                      className="input input-bordered w-full sm:w-[150px]"
                       placeholder="ex: 2.5"
                       value={excepValues.psaRapport?.psaLibre?.valeur || ''}
                       onChange={(e) =>
@@ -2978,14 +2983,14 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Unité : ng/mL</small>
+                    <small className="max-lg:text-xs">Unité : ng/mL</small>
                   </div>
                   <div>
                     <label className="label">PSA total (ng/mL)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[150px]"
+                      className="input input-bordered w-full sm:w-[150px]"
                       placeholder="ex: 10.0"
                       value={excepValues.psaRapport?.psaTotal?.valeur || ''}
                       onChange={(e) =>
@@ -3001,7 +3006,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Unité : ng/mL</small>
+                    <small className="max-lg:text-xs">Unité : ng/mL</small>
                   </div>
                   <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
                     <label className="label font-semibold text-blue-700">
@@ -3012,7 +3017,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         'Auto-calculé'}{' '}
                       %
                     </div>
-                    <small className="text-blue-600">
+                    <small className="text-blue-600 max-lg:text-xs">
                       Formule: (PSA libre / PSA total) × 100
                     </small>
                   </div>
@@ -3022,15 +3027,15 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
 
             {/* 2. Réticulocytes */}
             {selectedTestCategory === 'reticulocytes' && (
-              <div className="border p-4 mt-4">
+              <div className="border p-3 mt-4 sm:p-4">
                 <h3 className="font-bold mb-2">Taux de réticulocytes</h3>
-                <div className="flex flex-wrap gap-4 items-center">
+                <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
                   <div>
                     <label className="label">Pourcentage (%)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[150px]"
+                      className="input input-bordered w-full sm:w-[150px]"
                       placeholder="ex: 1.5"
                       value={
                         excepValues.reticulocytes?.pourcentage?.valeur || ''
@@ -3048,14 +3053,14 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Unité : %</small>
+                    <small className="max-lg:text-xs">Unité : %</small>
                   </div>
                   <div>
                     <label className="label">Globules rouges (/µL)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[150px]"
+                      className="input input-bordered w-full sm:w-[150px]"
                       placeholder="ex: 4500000"
                       value={excepValues.reticulocytes?.gbRouges?.valeur || ''}
                       onChange={(e) =>
@@ -3071,7 +3076,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Unité : /µL</small>
+                    <small className="max-lg:text-xs">Unité : /µL</small>
                   </div>
                   <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
                     <div className="mb-2">
@@ -3094,7 +3099,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         %
                       </div>
                     </div>
-                    <small className="text-blue-600">
+                    <small className="text-blue-600 max-lg:text-xs">
                       Formule: (% × GR) / 100
                     </small>
                   </div>
@@ -3104,17 +3109,17 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
 
             {/* 3. Clairance créatinine */}
             {selectedTestCategory === 'clairanceCreatinine' && (
-              <div className="border p-4 mt-4">
+              <div className="border p-3 mt-4 sm:p-4">
                 <h3 className="font-bold mb-2">
                   Clairance créatinine (Cockcroft-Gault)
                 </h3>
-                <div className="flex flex-wrap gap-4 items-center">
+                <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
                   <div>
                     <label className="label">Âge (années)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[120px]"
+                      className="input input-bordered w-full sm:w-[120px]"
                       placeholder="ex: 65"
                       value={excepValues.clairanceCreatinine?.age?.valeur || ''}
                       onChange={(e) =>
@@ -3130,14 +3135,14 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Unité : années</small>
+                    <small className="max-lg:text-xs">Unité : années</small>
                   </div>
                   <div>
                     <label className="label">Poids (kg)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[120px]"
+                      className="input input-bordered w-full sm:w-[120px]"
                       placeholder="ex: 70"
                       value={
                         excepValues.clairanceCreatinine?.poids?.valeur || ''
@@ -3155,12 +3160,12 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Unité : kg</small>
+                    <small className="max-lg:text-xs">Unité : kg</small>
                   </div>
                   <div>
                     <label className="label">Sexe</label>
                     <select
-                      className="select select-bordered w-[120px]"
+                      className="select select-bordered w-full sm:w-[120px]"
                       value={excepValues.clairanceCreatinine?.sexe || ''}
                       onChange={(e) =>
                         setExcepValues((prev) => ({
@@ -3176,14 +3181,14 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                       <option value="M">Masculin</option>
                       <option value="F">Féminin</option>
                     </select>
-                    <small>K = 1.23 (M), 1.04 (F)</small>
+                    <small className="max-lg:text-xs">K = 1.23 (M), 1.04 (F)</small>
                   </div>
                   <div>
                     <label className="label">Créatinine (mg/L)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[150px]"
+                      className="input input-bordered w-full sm:w-[150px]"
                       placeholder="ex: 10"
                       value={
                         excepValues.clairanceCreatinine?.creatinineMgL
@@ -3202,7 +3207,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Unité : mg/L</small>
+                    <small className="max-lg:text-xs">Unité : mg/L</small>
                   </div>
                   <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
                     <label className="label font-semibold text-blue-700">
@@ -3213,7 +3218,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         'Auto-calculé'}{' '}
                       mL/min
                     </div>
-                    <small className="text-blue-600">
+                    <small className="text-blue-600 max-lg:text-xs">
                       Formule: ((140-âge) × poids × K) / (créat × 8.84)
                     </small>
                   </div>
@@ -3223,15 +3228,15 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
 
             {/* 4. DFG */}
             {selectedTestCategory === 'dfg' && (
-              <div className="border p-4 mt-4">
+              <div className="border p-3 mt-4 sm:p-4">
                 <h3 className="font-bold mb-2">DFG (CKD-EPI)</h3>
-                <div className="flex flex-wrap gap-4 items-center">
+                <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
                   <div>
                     <label className="label">Créatinine sérique (mg/L)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[150px]"
+                      className="input input-bordered w-full sm:w-[150px]"
                       placeholder="ex: 10"
                       value={excepValues.dfg?.creatinineMgL?.valeur || ''}
                       onChange={(e) =>
@@ -3247,14 +3252,14 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Unité : mg/L</small>
+                    <small className="max-lg:text-xs">Unité : mg/L</small>
                   </div>
                   <div>
                     <label className="label">Âge (années)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[120px]"
+                      className="input input-bordered w-full sm:w-[120px]"
                       placeholder="ex: 65"
                       value={excepValues.dfg?.age?.valeur || ''}
                       onChange={(e) =>
@@ -3267,12 +3272,12 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Unité : années</small>
+                    <small className="max-lg:text-xs">Unité : années</small>
                   </div>
                   <div>
                     <label className="label">Sexe</label>
                     <select
-                      className="select select-bordered w-[120px]"
+                      className="select select-bordered w-full sm:w-[120px]"
                       value={excepValues.dfg?.sexe || ''}
                       onChange={(e) =>
                         setExcepValues((prev) => ({
@@ -3288,7 +3293,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                       <option value="M">Masculin</option>
                       <option value="F">Féminin</option>
                     </select>
-                    <small>κ = 1.159 (M), 1.018 (F)</small>
+                    <small className="max-lg:text-xs">κ = 1.159 (M), 1.018 (F)</small>
                   </div>
                   <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
                     <label className="label font-semibold text-blue-700">
@@ -3298,7 +3303,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                       {excepValues.dfg?.dfgValue?.valeur || 'Auto-calculé'}{' '}
                       mL/min/1.73m²
                     </div>
-                    <small className="text-blue-600">
+                    <small className="text-blue-600 max-lg:text-xs">
                       Formule CKD-EPI avec constantes corrigées
                     </small>
                   </div>
@@ -3308,17 +3313,17 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
 
             {/* 5. Saturation transferrine */}
             {selectedTestCategory === 'saturationTransferrine' && (
-              <div className="border p-4 mt-4">
+              <div className="border p-3 mt-4 sm:p-4">
                 <h3 className="font-bold mb-2">
                   Coefficient de saturation de la transferrine
                 </h3>
-                <div className="flex flex-wrap gap-4 items-center">
+                <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
                   <div>
                     <label className="label">Fer sérique (µg/dL)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[150px]"
+                      className="input input-bordered w-full sm:w-[150px]"
                       placeholder="ex: 100"
                       value={
                         excepValues.saturationTransferrine?.ferSerique
@@ -3337,14 +3342,14 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Unité : µg/dL</small>
+                    <small className="max-lg:text-xs">Unité : µg/dL</small>
                   </div>
                   <div>
                     <label className="label">Transferrine (g/L)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[150px]"
+                      className="input input-bordered w-full sm:w-[150px]"
                       placeholder="ex: 2.5"
                       value={
                         excepValues.saturationTransferrine?.transferrine
@@ -3363,7 +3368,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Unité : g/L</small>
+                    <small className="max-lg:text-xs">Unité : g/L</small>
                   </div>
                   <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
                     <div className="mb-2">
@@ -3375,7 +3380,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                           'Auto-calculé'}{' '}
                         µmol/L
                       </div>
-                      <small className="text-blue-600">
+                      <small className="text-blue-600 max-lg:text-xs">
                         Transferrine × 1.395
                       </small>
                     </div>
@@ -3388,7 +3393,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                           ?.valeur || 'Auto-calculé'}{' '}
                         %
                       </div>
-                      <small className="text-blue-600">
+                      <small className="text-blue-600 max-lg:text-xs">
                         Formule: (Fer / CTFF) × 100
                       </small>
                     </div>
@@ -3399,15 +3404,15 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
 
             {/* 6. Compte d'Addis */}
             {selectedTestCategory === 'compteAddis' && (
-              <div className="border p-4 mt-4">
+              <div className="border p-3 mt-4 sm:p-4">
                 <h3 className="font-bold mb-2">Compte d'Addis</h3>
-                <div className="flex flex-wrap gap-4 items-center">
+                <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
                   <div>
                     <label className="label">Leucocytes totaux</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[150px]"
+                      className="input input-bordered w-full sm:w-[150px]"
                       placeholder="ex: 120000"
                       value={
                         excepValues.compteAddis?.leucocytesTotaux?.valeur || ''
@@ -3425,14 +3430,14 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Nombre total d'éléments</small>
+                    <small className="max-lg:text-xs">Nombre total d'éléments</small>
                   </div>
                   <div>
                     <label className="label">Hématies totales</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[150px]"
+                      className="input input-bordered w-full sm:w-[150px]"
                       placeholder="ex: 80000"
                       value={
                         excepValues.compteAddis?.hematiesTotales?.valeur || ''
@@ -3450,14 +3455,14 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Nombre total d'éléments</small>
+                    <small className="max-lg:text-xs">Nombre total d'éléments</small>
                   </div>
                   <div>
                     <label className="label">Durée recueil (minutes)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[150px]"
+                      className="input input-bordered w-full sm:w-[150px]"
                       placeholder="ex: 1440"
                       value={
                         excepValues.compteAddis?.dureeRecueil?.valeur || ''
@@ -3475,7 +3480,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Ex: 1440 min = 24h</small>
+                    <small className="max-lg:text-xs">Ex: 1440 min = 24h</small>
                   </div>
                   <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
                     <div className="mb-2">
@@ -3498,7 +3503,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         éléments/min
                       </div>
                     </div>
-                    <small className="text-blue-600">
+                    <small className="text-blue-600 max-lg:text-xs">
                       Formule: Total / Durée (min)
                     </small>
                   </div>
@@ -3552,15 +3557,15 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
 
             {/* 7. Calcium corrigé */}
             {selectedTestCategory === 'calciumCorrige' && (
-              <div className="border p-4 mt-4">
+              <div className="border p-3 mt-4 sm:p-4">
                 <h3 className="font-bold mb-2">Calcium corrigé</h3>
-                <div className="flex flex-wrap gap-4 items-center">
+                <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
                   <div>
                     <label className="label">Calcium mesuré (mg/L)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[150px]"
+                      className="input input-bordered w-full sm:w-[150px]"
                       placeholder="ex: 95"
                       value={
                         excepValues.calciumCorrige?.calciumMesure?.valeur || ''
@@ -3578,14 +3583,14 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Unité : mg/L</small>
+                    <small className="max-lg:text-xs">Unité : mg/L</small>
                   </div>
                   <div>
                     <label className="label">Albumine (g/L)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[150px]"
+                      className="input input-bordered w-full sm:w-[150px]"
                       placeholder="ex: 35"
                       value={excepValues.calciumCorrige?.albumine?.valeur || ''}
                       onChange={(e) =>
@@ -3601,7 +3606,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Unité : g/L</small>
+                    <small className="max-lg:text-xs">Unité : g/L</small>
                   </div>
                   <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
                     <label className="label font-semibold text-blue-700">
@@ -3612,7 +3617,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         'Auto-calculé'}{' '}
                       mmol/L
                     </div>
-                    <small className="text-blue-600">
+                    <small className="text-blue-600 max-lg:text-xs">
                       Formule: (Ca × 0.025) + 0.025 × (40 - Albumine)
                     </small>
                   </div>
@@ -3622,17 +3627,17 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
 
             {/* 8. Rapport albuminurie/créatininurie */}
             {selectedTestCategory === 'rapportAlbuminurie' && (
-              <div className="border p-4 mt-4">
+              <div className="border p-3 mt-4 sm:p-4">
                 <h3 className="font-bold mb-2">
                   Rapport albuminurie/créatininurie
                 </h3>
-                <div className="flex flex-wrap gap-4 items-center">
+                <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
                   <div>
                     <label className="label">Albumine urinaire (mg/L)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[150px]"
+                      className="input input-bordered w-full sm:w-[150px]"
                       placeholder="ex: 30"
                       value={
                         excepValues.rapportAlbuminurie?.albumineUrinaire
@@ -3651,14 +3656,14 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Unité : mg/L</small>
+                    <small className="max-lg:text-xs">Unité : mg/L</small>
                   </div>
                   <div>
                     <label className="label">Créatinine urinaire (g/L)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[150px]"
+                      className="input input-bordered w-full sm:w-[150px]"
                       placeholder="ex: 1.0"
                       value={
                         excepValues.rapportAlbuminurie?.creatinineUrinaire
@@ -3677,7 +3682,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Unité : g/L</small>
+                    <small className="max-lg:text-xs">Unité : g/L</small>
                   </div>
                   <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
                     <label className="label font-semibold text-blue-700">
@@ -3688,7 +3693,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         'Auto-calculé'}{' '}
                       mg/g
                     </div>
-                    <small className="text-blue-600">
+                    <small className="text-blue-600 max-lg:text-xs">
                       Formule: Albumine (mg/L) / Créatinine (g/L)
                     </small>
                   </div>
@@ -3698,17 +3703,17 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
 
             {/* 9. Rapport protéinurie/créatininurie */}
             {selectedTestCategory === 'rapportProteines' && (
-              <div className="border p-4 mt-4">
+              <div className="border p-3 mt-4 sm:p-4">
                 <h3 className="font-bold mb-2">
                   Rapport protéinurie/créatininurie
                 </h3>
-                <div className="flex flex-wrap gap-4 items-center">
+                <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
                   <div>
                     <label className="label">Protéines urinaires (mg/L)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[150px]"
+                      className="input input-bordered w-full sm:w-[150px]"
                       placeholder="ex: 15"
                       value={
                         excepValues.rapportProteines?.proteinesUrinaires
@@ -3727,14 +3732,14 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Unité : mg/L</small>
+                    <small className="max-lg:text-xs">Unité : mg/L</small>
                   </div>
                   <div>
                     <label className="label">Créatinine urinaire (g/L)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[150px]"
+                      className="input input-bordered w-full sm:w-[150px]"
                       placeholder="ex: 100"
                       value={
                         excepValues.rapportProteines?.creatinineUrinaire
@@ -3753,7 +3758,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Unité : g/L</small>
+                    <small className="max-lg:text-xs">Unité : g/L</small>
                   </div>
                   <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
                     <label className="label font-semibold text-blue-700">
@@ -3764,7 +3769,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         'Auto-calculé'}{' '}
                       mg/mg
                     </div>
-                    <small className="text-blue-600">
+                    <small className="text-blue-600 max-lg:text-xs">
                       Formule: Protéines / Créatinine
                     </small>
                   </div>
@@ -3774,15 +3779,15 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
 
             {/* 10. Cholestérol LDL */}
             {selectedTestCategory === 'cholesterolLdl' && (
-              <div className="border p-4 mt-4">
+              <div className="border p-3 mt-4 sm:p-4">
                 <h3 className="font-bold mb-2">Cholestérol LDL (Friedewald)</h3>
-                <div className="flex flex-wrap gap-4 items-center">
+                <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
                   <div>
                     <label className="label">Cholestérol total (g/L)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[150px]"
+                      className="input input-bordered w-full sm:w-[150px]"
                       placeholder="ex: 2.0"
                       value={
                         excepValues.cholesterolLdl?.cholesterolTotal?.valeur ||
@@ -3801,14 +3806,14 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Unité : g/L</small>
+                    <small className="max-lg:text-xs">Unité : g/L</small>
                   </div>
                   <div>
                     <label className="label">HDL (g/L)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[150px]"
+                      className="input input-bordered w-full sm:w-[150px]"
                       placeholder="ex: 0.6"
                       value={excepValues.cholesterolLdl?.hdl?.valeur || ''}
                       onChange={(e) =>
@@ -3824,14 +3829,14 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Unité : g/L</small>
+                    <small className="max-lg:text-xs">Unité : g/L</small>
                   </div>
                   <div>
                     <label className="label">Triglycérides (g/L)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[150px]"
+                      className="input input-bordered w-full sm:w-[150px]"
                       placeholder="ex: 1.5"
                       value={
                         excepValues.cholesterolLdl?.triglycerides?.valeur || ''
@@ -3849,7 +3854,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Unité : g/L</small>
+                    <small className="max-lg:text-xs">Unité : g/L</small>
                   </div>
                   <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
                     <label className="label font-semibold text-blue-700">
@@ -3860,7 +3865,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         'Auto-calculé'}{' '}
                       g/L
                     </div>
-                    <small className="text-blue-600">
+                    <small className="text-blue-600 max-lg:text-xs">
                       Formule: CT - HDL - (TG/5)
                     </small>
                     <div className="text-xs text-red-600 mt-1">
@@ -3873,15 +3878,15 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
 
             {/* 11. Lipides totaux */}
             {selectedTestCategory === 'lipidesTotaux' && (
-              <div className="border p-4 mt-4">
+              <div className="border p-3 mt-4 sm:p-4">
                 <h3 className="font-bold mb-2">Lipides totaux</h3>
-                <div className="flex flex-wrap gap-4 items-center">
+                <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
                   <div>
                     <label className="label">Cholestérol total (g/L)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[150px]"
+                      className="input input-bordered w-full sm:w-[150px]"
                       placeholder="ex: 2.0"
                       value={
                         excepValues.lipidesTotaux?.cholesterolTotal?.valeur ||
@@ -3900,14 +3905,14 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Unité : g/L</small>
+                    <small className="max-lg:text-xs">Unité : g/L</small>
                   </div>
                   <div>
                     <label className="label">Triglycérides (g/L)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[150px]"
+                      className="input input-bordered w-full sm:w-[150px]"
                       placeholder="ex: 1.5"
                       value={
                         excepValues.lipidesTotaux?.triglycerides?.valeur || ''
@@ -3925,7 +3930,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Unité : g/L</small>
+                    <small className="max-lg:text-xs">Unité : g/L</small>
                   </div>
                   <div>
                     <label className="label">
@@ -3934,7 +3939,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[150px]"
+                      className="input input-bordered w-full sm:w-[150px]"
                       placeholder="ex: 1.8"
                       value={
                         excepValues.lipidesTotaux?.phospholipides?.valeur || ''
@@ -3952,7 +3957,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Unité : g/L</small>
+                    <small className="max-lg:text-xs">Unité : g/L</small>
                   </div>
                   <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
                     <label className="label font-semibold text-blue-700">
@@ -3963,7 +3968,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         'Auto-calculé'}{' '}
                       g/L
                     </div>
-                    <small className="text-blue-600">
+                    <small className="text-blue-600 max-lg:text-xs">
                       Formule: (Cholestérol × 2.5) + Triglycérides [+
                       Phospholipides]
                     </small>
@@ -3974,15 +3979,15 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
 
             {/* 12. Microalbuminurie 24h */}
             {selectedTestCategory === 'microalbuminurie24h' && (
-              <div className="border p-4 mt-4">
+              <div className="border p-3 mt-4 sm:p-4">
                 <h3 className="font-bold mb-2">Microalbuminurie 24h</h3>
-                <div className="flex flex-wrap gap-4 items-center">
+                <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
                   <div>
                     <label className="label">Albumine urinaire (mg/L)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[150px]"
+                      className="input input-bordered w-full sm:w-[150px]"
                       placeholder="ex: 30"
                       value={
                         excepValues.microalbuminurie24h?.albumineUrinaire
@@ -4001,14 +4006,14 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Unité : mg/L</small>
+                    <small className="max-lg:text-xs">Unité : mg/L</small>
                   </div>
                   <div>
                     <label className="label">Volume urinaire 24h (L)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[150px]"
+                      className="input input-bordered w-full sm:w-[150px]"
                       placeholder="ex: 1.5"
                       min="0"
                       max="10"
@@ -4032,7 +4037,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }
                       }}
                     />
-                    <small>Unité : L</small>
+                    <small className="max-lg:text-xs">Unité : L</small>
                   </div>
                   <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
                     <label className="label font-semibold text-blue-700">
@@ -4043,7 +4048,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         ?.valeur || 'Auto-calculé'}{' '}
                       mg/24h
                     </div>
-                    <small className="text-blue-600">
+                    <small className="text-blue-600 max-lg:text-xs">
                       Formule: Albumine × Volume urinaire
                     </small>
                   </div>
@@ -4053,15 +4058,15 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
 
             {/* 13. Protéinurie 24h */}
             {selectedTestCategory === 'proteinurie24h' && (
-              <div className="border p-4 mt-4">
+              <div className="border p-3 mt-4 sm:p-4">
                 <h3 className="font-bold mb-2">Protéinurie 24h</h3>
-                <div className="flex flex-wrap gap-4 items-center">
+                <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
                   <div>
                     <label className="label">Protéines urinaires (mg/L)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[150px]"
+                      className="input input-bordered w-full sm:w-[150px]"
                       placeholder="ex: 150"
                       value={
                         excepValues.proteinurie24h?.proteinesUrinaires
@@ -4080,14 +4085,14 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Unité : mg/L</small>
+                    <small className="max-lg:text-xs">Unité : mg/L</small>
                   </div>
                   <div>
                     <label className="label">Volume urinaire 24h (L)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[150px]"
+                      className="input input-bordered w-full sm:w-[150px]"
                       placeholder="ex: 1.5"
                       min="0"
                       max="10"
@@ -4111,7 +4116,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }
                       }}
                     />
-                    <small>Unité : L</small>
+                    <small className="max-lg:text-xs">Unité : L</small>
                   </div>
                   <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
                     <label className="label font-semibold text-blue-700">
@@ -4122,7 +4127,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         'Auto-calculé'}{' '}
                       mg/24h
                     </div>
-                    <small className="text-blue-600">
+                    <small className="text-blue-600 max-lg:text-xs">
                       Formule: Protéines × Volume urinaire
                     </small>
                   </div>
@@ -4132,15 +4137,15 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
 
             {/* 14. Bilirubine indirecte */}
             {selectedTestCategory === 'bilirubineIndirecte' && (
-              <div className="border p-4 mt-4">
+              <div className="border p-3 mt-4 sm:p-4">
                 <h3 className="font-bold mb-2">Bilirubine indirecte</h3>
-                <div className="flex flex-wrap gap-4 items-center">
+                <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
                   <div>
                     <label className="label">Bilirubine totale (mg/L)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[150px]"
+                      className="input input-bordered w-full sm:w-[150px]"
                       placeholder="ex: 15"
                       value={
                         excepValues.bilirubineIndirecte?.bilirubineTotale
@@ -4159,14 +4164,14 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Unité : mg/L</small>
+                    <small className="max-lg:text-xs">Unité : mg/L</small>
                   </div>
                   <div>
                     <label className="label">Bilirubine directe (mg/L)</label>
                     <input
                       type="text"
                       inputMode="decimal"
-                      className="input input-bordered w-[150px]"
+                      className="input input-bordered w-full sm:w-[150px]"
                       placeholder="ex: 5"
                       value={
                         excepValues.bilirubineIndirecte?.bilirubineDirecte
@@ -4185,7 +4190,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         }))
                       }
                     />
-                    <small>Unité : mg/L</small>
+                    <small className="max-lg:text-xs">Unité : mg/L</small>
                   </div>
                   <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
                     <label className="label font-semibold text-blue-700">
@@ -4196,7 +4201,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                         ?.valeur || 'Auto-calculé'}{' '}
                       mg/L
                     </div>
-                    <small className="text-blue-600">
+                    <small className="text-blue-600 max-lg:text-xs">
                       Formule: Totale - Directe
                     </small>
                   </div>
@@ -4206,7 +4211,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
 
             {/* 15. Gaz du sang */}
             {selectedTestCategory === 'gazDuSang' && (
-              <div className="border p-4 mt-4">
+              <div className="border p-3 mt-4 sm:p-4">
                 <h3 className="font-bold mb-2">
                   Gaz du sang (Biochimie sanguine)
                 </h3>
@@ -4215,7 +4220,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                   automatiquement si pH et pCO2 sont renseignés mais qu&apos;ils
                   ne sont pas saisis.
                 </p>
-                <div className="flex flex-wrap gap-4 items-start">
+                <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start">
                   {[
                     { key: 'ph',          label: 'pH',                    placeholder: 'ex: 7,44' },
                     { key: 'pco2',        label: 'pCO2',                  placeholder: 'ex: 37,0' },
@@ -4230,7 +4235,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                       <input
                         type="text"
                         inputMode="decimal"
-                        className="input input-bordered w-[150px]"
+                        className="input input-bordered w-full sm:w-[150px]"
                         placeholder={f.placeholder}
                         value={excepValues.gazDuSang?.[f.key]?.valeur || ''}
                         onChange={(e) =>
@@ -4246,7 +4251,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                           }))
                         }
                       />
-                      <small className="text-gray-500">
+                      <small className="text-gray-500 max-lg:text-xs">
                         {excepValues.gazDuSang?.[f.key]?.unite
                           ? `${excepValues.gazDuSang[f.key].unite} | `
                           : ''}
@@ -4260,13 +4265,13 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
 
             {/* 16. Taux de Prothrombine (TP + INR) */}
             {selectedTestCategory === 'tauxProthrombine' && (
-              <div className="border p-4 mt-4">
+              <div className="border p-3 mt-4 sm:p-4">
                 <h3 className="font-bold mb-2">Taux de Prothrombine</h3>
                 <p className="text-sm text-gray-600 mb-3">
                   TP et INR sont mesurés sur le même tube. Unités et références
                   figées.
                 </p>
-                <div className="flex flex-wrap gap-4 items-start">
+                <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start">
                   {[
                     { key: 'tp',  label: 'Taux de Prothrombine (TP)', placeholder: 'ex: 85' },
                     { key: 'inr', label: 'INR',                       placeholder: 'ex: 1,10' },
@@ -4276,7 +4281,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                       <input
                         type="text"
                         inputMode="decimal"
-                        className="input input-bordered w-[180px]"
+                        className="input input-bordered w-full sm:w-[180px]"
                         placeholder={f.placeholder}
                         value={excepValues.tauxProthrombine?.[f.key]?.valeur || ''}
                         onChange={(e) =>
@@ -4292,7 +4297,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                           }))
                         }
                       />
-                      <small className="text-gray-500">
+                      <small className="text-gray-500 max-lg:text-xs">
                         {excepValues.tauxProthrombine?.[f.key]?.reference || ''}
                       </small>
                     </div>
@@ -4322,7 +4327,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
             <div>
               <label className="label">Observations Macroscopiques:</label>
               <select
-                className="select select-bordered w-full max-w-xs"
+                className="select select-bordered w-full sm:max-w-xs"
                 onChange={(e) => handleMacroscopiqueAddition(e.target.value)}
                 defaultValue=""
               >
@@ -4360,12 +4365,12 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                   macroscopique.map((item, index) => (
                     <div
                       key={index}
-                      className="badge badge-primary badge-outline"
+                      className="badge badge-primary badge-outline max-lg:h-auto max-lg:min-h-[2.25rem]"
                     >
                       {item}
                       <FontAwesomeIcon
                         icon={faTimes}
-                        className="ml-2 cursor-pointer"
+                        className="ml-2 cursor-pointer max-lg:ml-0 max-lg:px-[17px] max-lg:py-[15px]"
                         onClick={() => handleMacroscopiqueRemoval(index)}
                       />
                     </div>
@@ -4374,10 +4379,10 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
             </div>
 
             <div className="divider"></div>
-            <h2 className="bold">Microscopie</h2>
+            <h2 className="bold max-lg:font-semibold">Microscopie</h2>
             {/* microscopie */}
-            <div className="flex flex-wrap gap-4 items-center">
-              <div className="flex flex-nowrap gap-4 items-center w-full">
+            <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
+              <div className="flex flex-col gap-4 sm:grid sm:grid-cols-2 lg:flex lg:flex-row lg:flex-nowrap lg:items-center w-full">
                 <div>
                   <label className="label">Leucocytes</label>
                   <input
@@ -4386,7 +4391,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                     onChange={(e) =>
                       handleMicroscopiqueChange('leucocytes', e.target.value)
                     }
-                    className="input input-bordered"
+                    className="input input-bordered w-full lg:w-auto"
                   />
                 </div>
 
@@ -4398,13 +4403,13 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                     onChange={(e) =>
                       handleMicroscopiqueChange('hematies', e.target.value)
                     }
-                    className="input input-bordered"
+                    className="input input-bordered w-full lg:w-auto"
                   />
                 </div>
                 <div>
                   <label className="label">Unité de mesure</label>
                   <select
-                    className="select select-bordered"
+                    className="select select-bordered w-full lg:w-auto"
                     value={microscopique.unite}
                     onChange={(e) =>
                       handleMicroscopiqueChange('unite', e.target.value)
@@ -4422,7 +4427,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                   <label className="label">pH</label>
                   <input
                     type="text"
-                    className="input input-bordered"
+                    className="input input-bordered w-full lg:w-auto"
                     value={microscopique.ph}
                     onChange={(e) =>
                       handleMicroscopiqueChange('ph', e.target.value)
@@ -4431,11 +4436,11 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                   />
                 </div>
               </div>
-              <div className="flex flex-wrap gap-4 items-center">
+              <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
                 <div>
                   <label className="label">Cristaux</label>
                   <select
-                    className="select select-bordered"
+                    className="select select-bordered w-full sm:w-auto"
                     value={microscopique.cristaux}
                     onChange={(e) => {
                       handleMicroscopiqueChange('cristaux', e.target.value)
@@ -4454,7 +4459,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                 <div>
                   <label className="label">Liste des cristaux:</label>
                   <select
-                    className="select select-bordered w-[150px]"
+                    className="select select-bordered w-full sm:w-auto max-lg:max-w-full lg:w-[150px]"
                     onChange={(e) =>
                       handleDetailAddition('cristauxDetails', e.target.value)
                     }
@@ -4478,12 +4483,12 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                       microscopique.cristauxDetails.map((detail, index) => (
                         <div
                           key={index}
-                          className="badge badge-primary badge-outline w-full"
+                          className="badge badge-primary badge-outline w-full max-lg:h-auto max-lg:min-h-[2.25rem]"
                         >
                           {detail}
                           <FontAwesomeIcon
                             icon={faTimes}
-                            className="ml-2 cursor-pointer"
+                            className="ml-2 cursor-pointer max-lg:ml-0 max-lg:px-[17px] max-lg:py-[15px]"
                             onClick={() =>
                               handleDetailRemoval('cristauxDetails', index)
                             }
@@ -4496,7 +4501,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                 <div>
                   <label className="label">Parasites</label>
                   <select
-                    className="select select-bordered"
+                    className="select select-bordered w-full sm:w-auto"
                     value={microscopique.parasites}
                     onChange={(e) => {
                       handleMicroscopiqueChange('parasites', e.target.value)
@@ -4515,7 +4520,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                 <div>
                   <label className="label">Liste des parasites:</label>
                   <select
-                    className="select select-bordered w-[150px]"
+                    className="select select-bordered w-full sm:w-auto max-lg:max-w-full lg:w-[150px]"
                     onChange={(e) =>
                       handleDetailAddition('parasitesDetails', e.target.value)
                     }
@@ -4539,12 +4544,12 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                       microscopique.parasitesDetails.map((detail, index) => (
                         <div
                           key={index}
-                          className="badge badge-primary badge-outline w-full"
+                          className="badge badge-primary badge-outline w-full max-lg:h-auto max-lg:min-h-[2.25rem]"
                         >
                           {detail}
                           <FontAwesomeIcon
                             icon={faTimes}
-                            className="ml-2 cursor-pointer"
+                            className="ml-2 cursor-pointer max-lg:ml-0 max-lg:px-[17px] max-lg:py-[15px]"
                             onClick={() =>
                               handleDetailRemoval('parasitesDetails', index)
                             }
@@ -4558,7 +4563,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
               <div>
                 <label className="label">Cellules épithéliales</label>
                 <select
-                  className="select select-bordered"
+                  className="select select-bordered w-full sm:w-auto"
                   value={microscopique.cellulesEpitheliales}
                   onChange={(e) =>
                     handleMicroscopiqueChange(
@@ -4575,7 +4580,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
               <div>
                 <label className="label">Eléments levuriformes</label>
                 <select
-                  className="select select-bordered"
+                  className="select select-bordered w-full sm:w-auto"
                   value={microscopique.elementsLevuriforme}
                   onChange={(e) =>
                     handleMicroscopiqueChange(
@@ -4592,7 +4597,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
               <div>
                 <label className="label">filaments mycéliens</label>
                 <select
-                  className="select select-bordered"
+                  className="select select-bordered w-full sm:w-auto"
                   value={microscopique.filamentsMyceliens}
                   onChange={(e) =>
                     handleMicroscopiqueChange(
@@ -4609,7 +4614,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
               <div>
                 <label className="label">Trichomonas vaginalis</label>
                 <select
-                  className="select select-bordered"
+                  className="select select-bordered w-full sm:w-auto"
                   value={microscopique.trichomonasVaginalis}
                   onChange={(e) =>
                     handleMicroscopiqueChange(
@@ -4626,7 +4631,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
               <div>
                 <label className="label">cylindres</label>
                 <select
-                  className="select select-bordered"
+                  className="select select-bordered w-full sm:w-auto"
                   value={microscopique.cylindres}
                   onChange={(e) =>
                     handleMicroscopiqueChange('cylindres', e.target.value)
@@ -4641,7 +4646,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
               <div>
                 <label className="label">Oeufs de Bilharzies</label>
                 <select
-                  className="select select-bordered"
+                  className="select select-bordered w-full sm:w-auto"
                   value={microscopique.oeufsDeBilharzies}
                   onChange={(e) =>
                     handleMicroscopiqueChange(
@@ -4658,7 +4663,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
               <div>
                 <label className="label">Clue Cells</label>
                 <select
-                  className="select select-bordered"
+                  className="select select-bordered w-full sm:w-auto"
                   value={microscopique.clueCells}
                   onChange={(e) =>
                     handleMicroscopiqueChange('clueCells', e.target.value)
@@ -4672,7 +4677,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
               <div>
                 <label className="label">Gardnerella Vaginalis</label>
                 <select
-                  className="select select-bordered"
+                  className="select select-bordered w-full sm:w-auto"
                   value={microscopique.gardnerellaVaginalis}
                   onChange={(e) =>
                     handleMicroscopiqueChange(
@@ -4689,7 +4694,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
               <div>
                 <label className="label">Bacilles de Doderlein</label>
                 <select
-                  className="select select-bordered"
+                  className="select select-bordered w-full sm:w-auto"
                   value={microscopique.bacillesDeDoderlein}
                   onChange={(e) =>
                     handleMicroscopiqueChange(
@@ -4706,7 +4711,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
               <div>
                 <label className="label">Type de Flore</label>
                 <select
-                  className="select select-bordered"
+                  className="select select-bordered w-full sm:w-auto"
                   value={microscopique.typeDeFlore}
                   onChange={(e) =>
                     handleMicroscopiqueChange('typeDeFlore', e.target.value)
@@ -4724,7 +4729,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
               <div>
                 <label className="label">Recherche de Streptocoque B</label>
                 <select
-                  className="select select-bordered"
+                  className="select select-bordered w-full sm:w-auto"
                   value={microscopique.rechercheDeStreptocoqueB}
                   onChange={(e) =>
                     handleMicroscopiqueChange(
@@ -4743,7 +4748,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                 <label className="label">Monocytes</label>
                 <input
                   type="text"
-                  className="input input-bordered"
+                  className="input input-bordered w-full sm:w-auto"
                   value={microscopique.monocytes}
                   onChange={(e) =>
                     handleMicroscopiqueChange('monocytes', e.target.value)
@@ -4757,7 +4762,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                 </label>
                 <input
                   type="text"
-                  className="input input-bordered"
+                  className="input input-bordered w-full sm:w-auto"
                   value={microscopique.polynucleairesNeutrophilesAlterees}
                   onChange={(e) =>
                     handleMicroscopiqueChange(
@@ -4774,7 +4779,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                 </label>
                 <input
                   type="text"
-                  className="input input-bordered"
+                  className="input input-bordered w-full sm:w-auto"
                   value={microscopique.polynucleairesNeutrophilesNonAlterees}
                   onChange={(e) =>
                     handleMicroscopiqueChange(
@@ -4789,7 +4794,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                 <label className="label">Éosinophiles</label>
                 <input
                   type="text"
-                  className="input input-bordered"
+                  className="input input-bordered w-full sm:w-auto"
                   value={microscopique.eosinophiles}
                   onChange={(e) =>
                     handleMicroscopiqueChange('eosinophiles', e.target.value)
@@ -4801,7 +4806,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                 <label className="label">Basophiles</label>
                 <input
                   type="text"
-                  className="input input-bordered"
+                  className="input input-bordered w-full sm:w-auto"
                   value={microscopique.basophiles}
                   onChange={(e) =>
                     handleMicroscopiqueChange('basophiles', e.target.value)
@@ -4812,10 +4817,10 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
               {/* Continuez pour les autres champs microscopiques */}
             </div>
             <div className="divider"></div>
-            <h2 className="bold">Chimie</h2>
+            <h2 className="bold max-lg:font-semibold">Chimie</h2>
             {/* Chimie */}
             <div className="">
-              <div className="flex flex-wrap gap-2 items-center">
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                 <div>
                   <label className="label">proteinesTotales</label>
                   <input
@@ -4824,7 +4829,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                     onChange={(e) =>
                       handleChimieChange('proteinesTotales', e.target.value)
                     }
-                    className="input input-bordered"
+                    className="input input-bordered w-full sm:w-auto"
                   />
                 </div>
 
@@ -4836,7 +4841,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                     onChange={(e) =>
                       handleChimieChange('proteinesArochies', e.target.value)
                     }
-                    className="input input-bordered"
+                    className="input input-bordered w-full sm:w-auto"
                   />
                 </div>
 
@@ -4844,7 +4849,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                   <label className="label">glycorachie</label>
                   <input
                     type="text"
-                    className="input input-bordered"
+                    className="input input-bordered w-full sm:w-auto"
                     value={chimie.glycorachie}
                     onChange={(e) =>
                       handleChimieChange('glycorachie', e.target.value)
@@ -4857,7 +4862,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                   <label className="label">acideUrique</label>
                   <input
                     type="text"
-                    className="input input-bordered"
+                    className="input input-bordered w-full sm:w-auto"
                     value={chimie.acideUrique}
                     onChange={(e) =>
                       handleChimieChange('acideUrique', e.target.value)
@@ -4870,7 +4875,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                   <label className="label">LDH</label>
                   <input
                     type="text"
-                    className="input input-bordered"
+                    className="input input-bordered w-full sm:w-auto"
                     value={chimie.LDH}
                     onChange={(e) => handleChimieChange('LDH', e.target.value)}
                     placeholder=""
@@ -4879,9 +4884,9 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
               </div>
             </div>
             <div className="divider"></div>
-            <h2 className="bold">culture</h2>
+            <h2 className="bold max-lg:font-semibold">culture</h2>
             {/* culture */}
-            <div className="mt-2 mb-2">
+            <div className="mt-2 mb-2 max-lg:space-y-3">
               <div>
                 <label className="label">Culture: concentration</label>
                 <select
@@ -4889,7 +4894,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                   onChange={(e) =>
                     handleCultureChange('description', e.target.value)
                   }
-                  className="select select-bordered"
+                  className="select select-bordered w-full sm:w-auto"
                 >
                   <option value="">Sélectionner une concentration</option>
                   <option value="DGU < 1000/ml">DGU &lt; 1000/ml</option>
@@ -4915,7 +4920,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                   onChange={(e) =>
                     handleCultureChange('culture', e.target.value)
                   }
-                  className="select select-bordered"
+                  className="select select-bordered w-full sm:w-auto"
                 >
                   <option value="">Sélectionner un état</option>
                   <option value="Negatives">Négatives</option>
@@ -4929,7 +4934,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                   Culture: Germe Identifié - Sélection
                 </label>
                 <select
-                  className="select select-bordered"
+                  className="select select-bordered w-full sm:w-auto max-lg:max-w-full max-lg:h-auto max-lg:whitespace-normal max-lg:py-2 max-lg:leading-5"
                   onChange={(e) => handleGermeAddition(e.target.value)}
                   defaultValue=""
                 >
@@ -4947,12 +4952,12 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                   culture.germeIdentifie.map((germe) => (
                     <div
                       key={germe.nom}
-                      className="badge badge-primary badge-outline"
+                      className="badge badge-primary badge-outline max-lg:h-auto max-lg:min-h-[2.25rem] max-lg:py-1"
                     >
                       {germe.nom} {/* Affiche le nom du germe */}
                       <FontAwesomeIcon
                         icon={faTimes}
-                        className="ml-2 cursor-pointer"
+                        className="ml-2 cursor-pointer max-lg:ml-0 max-lg:px-[17px] max-lg:py-[15px]"
                         onClick={() => handleGermeRemoval(germe.nom)}
                       />
                       <button
@@ -4969,15 +4974,15 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
               {Array.isArray(culture.germeIdentifie) &&
                 culture.germeIdentifie.map((germe) => (
                   <div key={germe.nom}>
-                    <h4>{germe.nom} - Antibio</h4>
+                    <h4 className="max-lg:mt-3 max-lg:mb-1">{germe.nom} - Antibio</h4>
                     {antibiogrammes[germe.nom] && // Assurez-vous que antibiogrammes utilise la clé `nom` du germe
                       antibiogrammes[germe.nom].map((antibio, index) => (
                         <div
                           key={index}
-                          className="flex items-center gap-2 mb-2"
+                          className="flex flex-wrap items-center gap-2 mb-2 rounded-lg border border-base-300 p-2 sm:border-0 sm:p-0 lg:flex-nowrap"
                         >
                           <select
-                            className="select select-bordered"
+                            className="select select-bordered w-full sm:w-auto max-lg:max-w-full max-lg:h-auto max-lg:whitespace-normal max-lg:py-2 max-lg:leading-5"
                             value={antibio.antibiotique}
                             onChange={(e) =>
                               handleUpdateAntibiogramme(
@@ -4998,7 +5003,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                             ))}
                           </select>
                           <select
-                            className="select select-bordered"
+                            className="select select-bordered min-w-0 flex-1 sm:flex-none"
                             value={antibio.sensibilite}
                             onChange={(e) =>
                               handleUpdateAntibiogramme(
@@ -5037,7 +5042,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
             <div>
               <label className="label">Gram</label>
               <select
-                className="select select-bordered"
+                className="select select-bordered w-full sm:w-auto"
                 value={gram}
                 onChange={(e) => setGram(e.target.value)}
               >
@@ -5056,13 +5061,13 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
             </div>
             <div className="divider"></div>
             {/* Chlamydiae */}
-            <div>
+            <div className="max-lg:space-y-3">
               <div>
                 <label className="label">
                   Nature du prélèvement pour Chlamydia
                 </label>
                 <select
-                  className="select select-bordered"
+                  className="select select-bordered w-full sm:w-auto"
                   value={rechercheChlamydia.naturePrelevement}
                   onChange={(e) =>
                     handleRechercheChlamydiaChange(
@@ -5083,7 +5088,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                   Recherche d'antigène de Chlamydia trachomatis
                 </label>
                 <select
-                  className="select select-bordered"
+                  className="select select-bordered w-full sm:w-auto"
                   value={
                     rechercheChlamydia.rechercheAntigeneChlamydiaTrochomatis
                   }
@@ -5106,7 +5111,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                   Nature du prélèvement pour Mycoplasmes
                 </label>
                 <select
-                  className="select select-bordered"
+                  className="select select-bordered w-full sm:w-auto"
                   value={rechercheMycoplasmes.naturePrelevement}
                   onChange={(e) =>
                     handleRechercheMycoplasmesChange(
@@ -5127,7 +5132,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
                   Recherche d'Ureaplasma urealyticum
                 </label>
                 <select
-                  className="select select-bordered"
+                  className="select select-bordered w-full sm:w-auto"
                   value={rechercheMycoplasmes.rechercheUreaplasmaUrealyticum}
                   onChange={(e) =>
                     handleRechercheMycoplasmesChange(
@@ -5144,7 +5149,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
               <div>
                 <label className="label">Recherche de Mycoplasma hominis</label>
                 <select
-                  className="select select-bordered"
+                  className="select select-bordered w-full sm:w-auto"
                   value={rechercheMycoplasmes.rechercheMycoplasmaHominis}
                   onChange={(e) =>
                     handleRechercheMycoplasmesChange(
@@ -5165,9 +5170,9 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
             <div className="divider"></div>
             {/* conclusion */}
             <div>
-              <label>Conclusion / Commentaire</label>
+              <label className="block mb-1 px-1 lg:inline lg:mb-0 lg:px-0">Conclusion / Commentaire</label>
               <select
-                className="select select-bordered w-[250px] "
+                className="select select-bordered w-full lg:w-[250px] max-lg:h-auto max-lg:whitespace-normal max-lg:py-2 max-lg:leading-5"
                 value={selectedConclusion}
                 onChange={(e) => setSelectedConclusion(e.target.value)}
                 disabled={!testId} // Désactivez le select si aucun test n'est sélectionné
@@ -5188,9 +5193,9 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
         )}
 
         <div className="mt-4">
-          <label>Conclusion / Commentaire</label>
+          <label className="block mb-1 px-1 lg:inline lg:mb-0 lg:px-0">Conclusion / Commentaire</label>
           <select
-            className="select select-bordered w-[250px] "
+            className="select select-bordered w-full lg:w-[250px] max-lg:h-auto max-lg:whitespace-normal max-lg:py-2 max-lg:leading-5"
             value={selectedConclusion}
             onChange={(e) => setSelectedConclusion(e.target.value)}
             disabled={!testId} // Désactivez le select si aucun test n'est sélectionné
@@ -5212,7 +5217,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
           <textarea
             value={remarque}
             onChange={(e) => setRemarque(e.target.value)}
-            className="textarea textarea-bordered"
+            className="textarea textarea-bordered w-full lg:w-auto"
           ></textarea>
         </div>
         {isLoading ? (
@@ -5220,7 +5225,7 @@ function AddResultatForm({ analyseId, patientId, onResultatChange }) {
             <span className="loading loading-spinner text-primary"></span>
           </div>
         ) : (
-          <button type="submit" className="btn btn-primary mt-4">
+          <button type="submit" className="btn btn-primary mt-4 w-full sm:w-auto">
             Ajouter le résultat
           </button>
         )}

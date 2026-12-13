@@ -4,7 +4,7 @@ import EditTestButton from '../components/EditTestButton'
 import ViewTestButton from '../components/ViewTestButton'
 import NavigationBreadcrumb from '../components/NavigationBreadcrumb'
 import AddTestForm from '../components/AddTestForm'
-import { Card, SectionHeader } from '../components/ui'
+import { Card, SectionHeader, Pagination } from '../components/ui'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faTrash } from '@fortawesome/free-solid-svg-icons'
 
@@ -100,7 +100,7 @@ function TestList() {
   }
 
   return (
-    <div className="max-w-screen-2xl mx-auto px-6 py-6">
+    <div className="page">
       <NavigationBreadcrumb pageName="Paramettre" />
 
       <SectionHeader
@@ -108,7 +108,7 @@ function TestList() {
         subtitle="Catalogue des tests proposés et leurs tarifs"
         action={
           <button
-            className="btn btn-primary"
+            className="btn btn-primary w-full sm:w-auto"
             onClick={() => document.getElementById('my_modal_3').showModal()}
           >
             + Nouveau paramètre
@@ -140,6 +140,18 @@ function TestList() {
 
       <dialog id="my_modal_3" className="modal">
         <div className="modal-box modal-lg max-h-[90vh] overflow-y-auto">
+          {/* Ecran tactile : croix toujours visible, le bouton « Fermer »
+              etant tout en bas d'un long formulaire. */}
+          <form method="dialog">
+            <button
+              className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2 lg:hidden"
+              aria-label="Fermer"
+            >
+              ✕
+            </button>
+          </form>
+          {/* Place de la croix : le premier champ commence en dessous. */}
+          <div className="h-6 lg:hidden" aria-hidden="true"></div>
           <AddTestForm onTestChange={fetchTests} />
           <div className="modal-action">
             <form method="dialog">
@@ -157,7 +169,7 @@ function TestList() {
       ) : (
         <Card padding="sm">
           <div className="overflow-x-auto">
-            <table className="table w-full">
+            <table className="table w-full table-cartes-lg">
               <thead>
                 <tr>
                   <th className="text-xs uppercase tracking-wide text-base-content/60">Nom</th>
@@ -171,25 +183,28 @@ function TestList() {
                   <th className="text-xs uppercase tracking-wide text-base-content/60">Actions</th>
                 </tr>
               </thead>
-              <tbody>
+              {/* Tablette : les cartes sur deux colonnes. */}
+              <tbody className="md:max-lg:!grid md:max-lg:grid-cols-2 md:max-lg:gap-x-3">
                 {tests.map((test) => (
                   <tr key={test._id}>
-                    <td>{test.nom}</td>
-                    <td>{test.coeficiantB}</td>
-                    <td>{test.prixPaf}</td>
-                    <td>{test.prixAssurance}</td>
-                    <td>{test.prixIpm}</td>
-                    <td>{test.prixSococim}</td>
-                    <td>{test.prixClinique}</td>
-                    <td>
+                    <td data-titre>{test.nom}</td>
+                    <td data-label="Coef. B">{test.coeficiantB}</td>
+                    <td data-label="Prix PAF">{test.prixPaf}</td>
+                    <td data-label="Prix Assurance">{test.prixAssurance}</td>
+                    <td data-label="Prix IPM">{test.prixIpm}</td>
+                    <td data-label="Prix Sococim">{test.prixSococim}</td>
+                    <td data-label="Prix Clinique">{test.prixClinique}</td>
+                    <td data-label="Status">
                       <span
                         className={`badge ${test.status ? 'badge-success' : 'badge-error'}`}
                       >
                         {test.status ? 'Actif' : 'Inactif'}
                       </span>
                     </td>
-                    <td>
-                      <div className="flex space-x-1">
+                    <td data-plein>
+                      {/* gap et non space-x : la marge de space-x decalait
+                          de 4px les fenetres (fixes) rendues dans ce bloc. */}
+                      <div className="flex justify-end gap-1 lg:justify-start">
                         <EditTestButton
                           testId={test._id}
                           onTestUpdated={() => fetchTests()}
@@ -197,6 +212,7 @@ function TestList() {
                         <ViewTestButton testId={test._id} />
                         <button
                           className="btn btn-error"
+                          aria-label="Supprimer"
                           onClick={() => deleteTest(test._id)}
                         >
                           <FontAwesomeIcon icon={faTrash} />
@@ -208,21 +224,7 @@ function TestList() {
               </tbody>
             </table>
           </div>
-          {totalPages > 1 && (
-            <nav className="flex justify-center mt-4">
-              <div className="join">
-                {Array.from({ length: totalPages }).map((_, i) => (
-                  <button
-                    key={i}
-                    onClick={() => paginate(i + 1)}
-                    className={`join-item btn btn-sm ${currentPage === i + 1 ? 'btn-primary' : 'btn-ghost'}`}
-                  >
-                    {i + 1}
-                  </button>
-                ))}
-              </div>
-            </nav>
-          )}
+          <Pagination page={currentPage} total={totalPages} onChange={paginate} />
         </Card>
       )}
     </div>

@@ -118,7 +118,9 @@ function AddCliniqueForm({ onPartenaireChange }) {
           </div>
         </div>
       )}
-      <form onSubmit={handleSubmit} className="space-y-3">
+      {/* pt-4 : sur ecran tactile la croix de fermeture (44px) ne recouvre
+          pas le premier champ. */}
+      <form onSubmit={handleSubmit} className="space-y-3 pt-4 lg:pt-0">
         <div>
           <label className="text-sm font-medium base-content">
             Nom de la clinique *

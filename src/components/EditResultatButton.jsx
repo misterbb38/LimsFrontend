@@ -1814,7 +1814,7 @@ if (data.data.exceptions) {
       </button>
       {showModal && (
         <div
-          className="modal modal-open"
+          className="modal modal-open max-lg:!ml-0 max-lg:whitespace-normal max-lg:break-words max-lg:text-left"
           style={{ zIndex: 9999 }}
           onMouseDown={(e) => {
             // Fermer uniquement si on clique sur l'overlay lui-même,
@@ -1843,7 +1843,7 @@ if (data.data.exceptions) {
                 <div>
                   <label className="label">Paramettre</label>
                   <select
-                    className="select select-bordered w-full max-w-xs"
+                    className="select select-bordered w-full sm:max-w-xs max-lg:h-auto max-lg:whitespace-normal max-lg:py-2 max-lg:leading-5"
                     value={formData.testId}
                     onChange={(e) =>
                       setFormData({ ...formData, testId: e.target.value })
@@ -1863,11 +1863,11 @@ if (data.data.exceptions) {
                 </div>
 
                 {/* general */}
-                <div className="flex flex-nowrap gap-4 items-center w-full">
+                <div className="flex flex-col gap-4 mt-3 sm:grid sm:grid-cols-2 lg:mt-0 lg:flex lg:flex-row lg:flex-nowrap lg:items-center w-full">
                   <div>
                     <label className="label">Type de Prélèvement</label>
                     <select
-                      className="select select-bordered"
+                      className="select select-bordered w-full lg:w-auto"
                       value={formData.typePrelevement}
                       onChange={handleChange}
                       name="typePrelevement" // Ajoutez l'attribut name
@@ -1932,7 +1932,7 @@ if (data.data.exceptions) {
                   <div>
                     <label className="label">Lieu de Prélèvement</label>
                     <select
-                      className="select select-bordered"
+                      className="select select-bordered w-full lg:w-auto"
                       value={formData.lieuPrelevement}
                       onChange={handleChange}
                     >
@@ -1953,13 +1953,13 @@ if (data.data.exceptions) {
                       name="datePrelevement"
                       value={formData.datePrelevement}
                       onChange={handleChange}
-                      className="input input-bordered"
+                      className="input input-bordered w-full lg:w-auto"
                     />
                   </div>
                   <div>
                     <label className="label">Résultat qualitatif</label>
                     <select
-                      className="select select-bordered"
+                      className="select select-bordered w-full lg:w-auto"
                       value={formData.qualitatif}
                       onChange={handleChange}
                       name="qualitatif" // Ajoutez l'attribut name
@@ -1975,7 +1975,7 @@ if (data.data.exceptions) {
                   </div>
                 </div>
 
-                <label className="label">Choisissez le genre de resultat</label>
+                <label className="label max-lg:mt-2">Choisissez le genre de resultat</label>
                 <label className="cursor-pointer label">
                   <span className="label-text mr-2">Valeur simple</span>
                   <input
@@ -1995,12 +1995,12 @@ if (data.data.exceptions) {
               {currentView === 'simple' ? (
                 <>
                   {/* Ligne principale : Valeur, Interprétation, Machine, Méthode */}
-                  <div className="flex flex-wrap gap-4 items-center w-full">
+                  <div className="flex flex-col gap-4 sm:grid sm:grid-cols-2 lg:flex lg:flex-row lg:flex-wrap lg:items-center w-full">
                     {/* Valeur simple */}
                     <div className="form-control">
                       <label className="label">Valeur</label>
                       <input
-                        className="input input-bordered"
+                        className="input input-bordered w-full sm:w-auto"
                         type="text"
                         name="valeur"
                         value={formData.valeur}
@@ -2014,7 +2014,7 @@ if (data.data.exceptions) {
                         Statut de l'Interprétation
                       </label>
                       <select
-                        className="select select-bordered"
+                        className="select select-bordered w-full sm:w-auto"
                         name="statutInterpretation"
                         value={formData.statutInterpretation}
                         onChange={handleChange}
@@ -2028,7 +2028,7 @@ if (data.data.exceptions) {
                     <div className="form-control">
                       <label className="label">Machine utiliser</label>
                       <select
-                        className="select select-bordered"
+                        className="select select-bordered w-full sm:w-auto"
                         name="statutMachine"
                         value={formData.statutMachine}
                         onChange={handleChange}
@@ -2042,7 +2042,7 @@ if (data.data.exceptions) {
                     <div className="form-control">
                       <label className="label">Méthode</label>
                       <select
-                        className="select select-bordered"
+                        className="select select-bordered w-full sm:w-auto"
                         name="methode"
                         value={formData.methode}
                         onChange={handleChange}
@@ -2067,12 +2067,12 @@ if (data.data.exceptions) {
                     <div className="my-2 p-2 border w-full">
                       <h4 className="font-bold mb-2">Paramètre QBC</h4>
 
-                      <div className="flex flex-wrap gap-4 w-full">
+                      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap w-full">
                         {/* Positivité */}
                         <div className="flex flex-col">
                           <label className="label">Positivité</label>
                           <select
-                            className="select select-bordered"
+                            className="select select-bordered w-full sm:w-auto"
                             value={formData.exceptions.qbc.positivite}
                             onChange={(e) =>
                               setFormData((prev) => ({
@@ -2102,7 +2102,7 @@ if (data.data.exceptions) {
                             type="number"
                             min={0}
                             max={4}
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={formData.exceptions.qbc.nombreCroix}
                             onChange={(e) => {
                               const val = parseInt(e.target.value, 10)
@@ -2125,7 +2125,7 @@ if (data.data.exceptions) {
                           <label className="label">Densité parasitaire</label>
                           <input
                             type="text"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={formData.exceptions.qbc.densiteParasitaire}
                             onChange={(e) =>
                               setFormData((prev) => ({
@@ -2152,7 +2152,7 @@ if (data.data.exceptions) {
                           'Plasmodium vivax',
                           'Plasmodium malariae',
                         ].map((sp) => (
-                          <label key={sp} className="mr-4 cursor-pointer">
+                          <label key={sp} className="mr-4 cursor-pointer max-lg:inline-flex max-lg:items-center max-lg:min-h-[2.75rem] max-sm:flex">
                             <input
                               type="checkbox"
                               className="checkbox checkbox-primary mr-1"
@@ -2203,11 +2203,11 @@ if (data.data.exceptions) {
                     <div className="my-2 p-2 border w-full">
                       <h4 className="font-bold mb-2">Groupe Sanguin</h4>
                       {/* ABO */}
-                      <div className="flex flex-wrap gap-4">
+                      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap">
                         <div className="flex flex-col">
                           <label className="label">Groupe ABO</label>
                           <select
-                            className="select select-bordered"
+                            className="select select-bordered w-full sm:w-auto"
                             value={formData.exceptions.groupeSanguin.abo}
                             onChange={(e) =>
                               setFormData((prev) => ({
@@ -2234,7 +2234,7 @@ if (data.data.exceptions) {
                         <div className="flex flex-col">
                           <label className="label">Rhésus</label>
                           <select
-                            className="select select-bordered"
+                            className="select select-bordered w-full sm:w-auto"
                             value={formData.exceptions.groupeSanguin.rhesus}
                             onChange={(e) =>
                               setFormData((prev) => ({
@@ -2262,13 +2262,13 @@ if (data.data.exceptions) {
                   {selectedTestCategory === 'hgpo' && (
                     <div className="my-2 p-2 border w-full">
                       <h4 className="font-bold mb-2">HGPO</h4>
-                      <div className="flex flex-wrap gap-4">
+                      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap">
                         {/* T0 */}
                         <div className="flex flex-col">
                           <label className="label">Glycémie T0</label>
                           <input
                             type="text"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={formData.exceptions.hgpo.t0}
                             onChange={(e) =>
                               setFormData((prev) => ({
@@ -2290,7 +2290,7 @@ if (data.data.exceptions) {
                           <label className="label">Glycémie T60</label>
                           <input
                             type="text"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={formData.exceptions.hgpo.t60}
                             onChange={(e) =>
                               setFormData((prev) => ({
@@ -2312,7 +2312,7 @@ if (data.data.exceptions) {
                           <label className="label">Glycémie T120</label>
                           <input
                             type="text"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={formData.exceptions.hgpo.t120}
                             onChange={(e) =>
                               setFormData((prev) => ({
@@ -2336,13 +2336,13 @@ if (data.data.exceptions) {
                   {selectedTestCategory === 'ionogramme' && (
                     <div className="my-2 p-2 border w-full">
                       <h4 className="font-bold mb-2">Ionogramme</h4>
-                      <div className="flex flex-wrap gap-4">
+                      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap">
                         {/* Na */}
                         <div className="flex flex-col">
                           <label className="label">Na+</label>
                           <input
                             type="text"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={formData.exceptions.ionogramme.na}
                             onChange={(e) =>
                               setFormData((prev) => ({
@@ -2363,7 +2363,7 @@ if (data.data.exceptions) {
                           <label className="label">K+</label>
                           <input
                             type="text"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={formData.exceptions.ionogramme.k}
                             onChange={(e) =>
                               setFormData((prev) => ({
@@ -2385,7 +2385,7 @@ if (data.data.exceptions) {
                           <label className="label">Cl-</label>
                           <input
                             type="text"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={formData.exceptions.ionogramme.cl}
                             onChange={(e) =>
                               setFormData((prev) => ({
@@ -2407,7 +2407,7 @@ if (data.data.exceptions) {
                           <label className="label">Ca2+</label>
                           <input
                             type="text"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={formData.exceptions.ionogramme.ca}
                             onChange={(e) =>
                               setFormData((prev) => ({
@@ -2429,7 +2429,7 @@ if (data.data.exceptions) {
                           <label className="label">Mg2+</label>
                           <input
                             type="text"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={formData.exceptions.ionogramme.mg}
                             onChange={(e) =>
                               setFormData((prev) => ({
@@ -2457,7 +2457,7 @@ if (data.data.exceptions) {
                       </label>
                       <input
                         type="text"
-                        className="input input-bordered"
+                        className="input input-bordered w-full sm:w-auto"
                         placeholder="ex: 1,00"
                         value={formData.exceptions.chargeVirale?.log || ''}
                         onChange={(e) =>
@@ -2474,14 +2474,14 @@ if (data.data.exceptions) {
                   )}
                   {/* HPV : 3 resultats Positive/Négative */}
                   {selectedTestCategory === 'hpv' && (
-                    <div className="border p-4 mt-4">
+                    <div className="border p-3 mt-4 sm:p-4">
                       <h3 className="font-bold mb-2">HPV (Papillomavirus)</h3>
-                      <div className="flex flex-wrap gap-4 items-center mb-2">
-                        <span className="w-36">Indication</span>
+                      <div className="flex flex-wrap gap-x-4 gap-y-1 items-center mb-3 sm:gap-4 sm:mb-2">
+                        <span className="w-full sm:w-36">Indication</span>
                         <input
                           type="text"
                           list="hpv-indications-edit"
-                          className="input input-bordered input-sm"
+                          className="input input-bordered input-sm min-w-0 flex-1 sm:flex-none"
                           placeholder="Dépistage"
                           value={formData.exceptions.hpv?.indication || ''}
                           onChange={(e) =>
@@ -2510,11 +2510,11 @@ if (data.data.exceptions) {
                       ].map((h) => (
                         <div
                           key={h.key}
-                          className="flex flex-wrap gap-4 items-center mb-2"
+                          className="flex flex-wrap gap-x-4 gap-y-1 items-center mb-3 sm:gap-4 sm:mb-2"
                         >
-                          <span className="w-36">{h.label}</span>
+                          <span className="w-full sm:w-36">{h.label}</span>
                           <select
-                            className="select select-bordered select-sm"
+                            className="select select-bordered select-sm min-w-0 flex-1 sm:flex-none"
                             value={formData.exceptions.hpv?.[h.key] || ''}
                             onChange={(e) =>
                               setFormData((prev) => ({
@@ -2539,7 +2539,7 @@ if (data.data.exceptions) {
                   )}
                   {/* Sérologie de Widal et Félix */}
                   {selectedTestCategory === 'widal' && (
-                    <div className="border p-4 mt-4">
+                    <div className="border p-3 mt-4 sm:p-4">
                       <h3 className="font-bold mb-2">
                         Sérologie de Widal et Félix
                       </h3>
@@ -2555,13 +2555,13 @@ if (data.data.exceptions) {
                       ].map((ag) => (
                         <div
                           key={ag.key}
-                          className="flex flex-wrap gap-4 items-center mb-2"
+                          className="flex flex-wrap gap-x-4 gap-y-1 items-center mb-3 sm:gap-4 sm:mb-2"
                         >
-                          <span className="w-36">
+                          <span className="w-full sm:w-36">
                             <i>{ag.genre}</i> ({ag.code})
                           </span>
                           <select
-                            className="select select-bordered select-sm"
+                            className="select select-bordered select-sm min-w-0 flex-1 sm:flex-none"
                             value={
                               formData.exceptions.widal?.[ag.key]?.statut || ''
                             }
@@ -2591,7 +2591,7 @@ if (data.data.exceptions) {
                             <option value="Positive">Positive</option>
                           </select>
                           <select
-                            className="select select-bordered select-sm"
+                            className="select select-bordered select-sm min-w-0 flex-1 sm:flex-none"
                             value={
                               formData.exceptions.widal?.[ag.key]?.titre || ''
                             }
@@ -2637,22 +2637,22 @@ if (data.data.exceptions) {
                   )}
 
                   {selectedTestCategory === 'nfs' && (
-                    <div className="border p-4 mt-4">
+                    <div className="border p-3 mt-4 sm:p-4">
                       <h3 className="font-bold mb-2">
                         NFS – Hématies et Constantes
                       </h3>
 
                       {/* ------------------- Ligne 1 : GR / HGB / HCT ------------------- */}
-                      <div className="flex flex-wrap gap-4 mb-4">
+                      <div className="flex flex-col gap-4 mb-4 sm:flex-row sm:flex-wrap">
                         {/* GR */}
-                        <div className="w-[30%] flex flex-col">
+                        <div className="w-full sm:w-[30%] flex flex-col">
                           <label className="label font-semibold">
                             GR (Glob. rouges)
                           </label>
                           <input
                             type="text"
                             inputMode="decimal"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={
                               formData.exceptions.nfs.hematiesEtConstantes.gr
                                 .valeur
@@ -2666,7 +2666,7 @@ if (data.data.exceptions) {
                               )
                             }
                           />
-                          <small>
+                          <small className="max-lg:text-xs">
                             Unité :{' '}
                             {
                               formData.exceptions.nfs.hematiesEtConstantes.gr
@@ -2681,14 +2681,14 @@ if (data.data.exceptions) {
                         </div>
 
                         {/* HGB */}
-                        <div className="w-[30%] flex flex-col">
+                        <div className="w-full sm:w-[30%] flex flex-col">
                           <label className="label font-semibold">
                             HGB (Hémoglobine)
                           </label>
                           <input
                             type="text"
                             inputMode="decimal"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={
                               formData.exceptions.nfs.hematiesEtConstantes.hgb
                                 .valeur
@@ -2702,7 +2702,7 @@ if (data.data.exceptions) {
                               )
                             }
                           />
-                          <small>
+                          <small className="max-lg:text-xs">
                             Unité :{' '}
                             {
                               formData.exceptions.nfs.hematiesEtConstantes.hgb
@@ -2717,14 +2717,14 @@ if (data.data.exceptions) {
                         </div>
 
                         {/* HCT */}
-                        <div className="w-[30%] flex flex-col">
+                        <div className="w-full sm:w-[30%] flex flex-col">
                           <label className="label font-semibold">
                             HCT (Hématocrite)
                           </label>
                           <input
                             type="text"
                             inputMode="decimal"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={
                               formData.exceptions.nfs.hematiesEtConstantes.hct
                                 .valeur
@@ -2738,7 +2738,7 @@ if (data.data.exceptions) {
                               )
                             }
                           />
-                          <small>
+                          <small className="max-lg:text-xs">
                             Unité :{' '}
                             {
                               formData.exceptions.nfs.hematiesEtConstantes.hct
@@ -2756,14 +2756,14 @@ if (data.data.exceptions) {
                       {/* ------------------- Ligne 2 : VGM / TCMH / CCMH ------------------- */}
 
                       {/* ------------------- Ligne 3 : IDR-CV / EcartType ------------------- */}
-                      <div className="flex flex-wrap gap-4 mb-4">
+                      <div className="flex flex-col gap-4 mb-4 sm:flex-row sm:flex-wrap">
                         {/* IDR-CV (valeur) */}
-                        <div className="w-[30%] flex flex-col">
+                        <div className="w-full sm:w-[30%] flex flex-col">
                           <label className="label font-semibold">IDR-CV</label>
                           <input
                             type="text"
                             inputMode="decimal"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={
                               formData.exceptions.nfs.hematiesEtConstantes
                                 .idr_cv.valeur
@@ -2777,7 +2777,7 @@ if (data.data.exceptions) {
                               )
                             }
                           />
-                          <small>
+                          <small className="max-lg:text-xs">
                             Unité :{' '}
                             {
                               formData.exceptions.nfs.hematiesEtConstantes
@@ -2792,14 +2792,14 @@ if (data.data.exceptions) {
                         </div>
 
                         {/* Écart Type pour IDR-CV */}
-                        <div className="w-[30%] flex flex-col">
+                        <div className="w-full sm:w-[30%] flex flex-col">
                           <label className="label font-semibold">
                             Écart Type
                           </label>
                           <input
                             type="text"
                             inputMode="decimal"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={
                               formData.exceptions.nfs.hematiesEtConstantes
                                 .idr_cv.ecartType || ''
@@ -2813,7 +2813,7 @@ if (data.data.exceptions) {
                               )
                             }
                           />
-                          <small>Pour calculer automatiquement l'IDR-CV</small>
+                          <small className="max-lg:text-xs">Pour calculer automatiquement l'IDR-CV</small>
                         </div>
                         {/* Laisser la 3e case libre, ou ajouter un champ si besoin */}
                       </div>
@@ -2824,16 +2824,16 @@ if (data.data.exceptions) {
                       </h3>
 
                       {/* ------------------- Ligne 4 : GB / NEUT% / LYMPH% ------------------- */}
-                      <div className="flex flex-wrap gap-4 mb-4">
+                      <div className="flex flex-col gap-4 mb-4 sm:flex-row sm:flex-wrap">
                         {/* GB */}
-                        <div className="w-[30%] flex flex-col">
+                        <div className="w-full sm:w-[30%] flex flex-col">
                           <label className="label font-semibold">
                             GB (Leucocytes Totaux)
                           </label>
                           <input
                             type="text"
                             inputMode="decimal"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={
                               formData.exceptions.nfs.leucocytesEtFormules.gb
                                 .valeur
@@ -2847,7 +2847,7 @@ if (data.data.exceptions) {
                               )
                             }
                           />
-                          <small>
+                          <small className="max-lg:text-xs">
                             Unité :{' '}
                             {
                               formData.exceptions.nfs.leucocytesEtFormules.gb
@@ -2862,14 +2862,14 @@ if (data.data.exceptions) {
                         </div>
 
                         {/* NEUT */}
-                        <div className="w-[30%] flex flex-col">
+                        <div className="w-full sm:w-[30%] flex flex-col">
                           <label className="label font-semibold">
                             Neutrophiles (%)
                           </label>
                           <input
                             type="text"
                             inputMode="decimal"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={
                               formData.exceptions.nfs.leucocytesEtFormules.neut
                                 .pourcentage
@@ -2883,7 +2883,7 @@ if (data.data.exceptions) {
                               )
                             }
                           />
-                          <small>
+                          <small className="max-lg:text-xs">
                             Réf. % :{' '}
                             {
                               formData.exceptions.nfs.leucocytesEtFormules.neut
@@ -2893,14 +2893,14 @@ if (data.data.exceptions) {
                         </div>
 
                         {/* LYMPH */}
-                        <div className="w-[30%] flex flex-col">
+                        <div className="w-full sm:w-[30%] flex flex-col">
                           <label className="label font-semibold">
                             Lymphocytes (%)
                           </label>
                           <input
                             type="text"
                             inputMode="decimal"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={
                               formData.exceptions.nfs.leucocytesEtFormules.lymph
                                 .pourcentage
@@ -2914,7 +2914,7 @@ if (data.data.exceptions) {
                               )
                             }
                           />
-                          <small>
+                          <small className="max-lg:text-xs">
                             Réf. % :{' '}
                             {
                               formData.exceptions.nfs.leucocytesEtFormules.lymph
@@ -2925,16 +2925,16 @@ if (data.data.exceptions) {
                       </div>
 
                       {/* ------------------- Ligne 5 : MONO / EO / BASO ------------------- */}
-                      <div className="flex flex-wrap gap-4 mb-4">
+                      <div className="flex flex-col gap-4 mb-4 sm:flex-row sm:flex-wrap">
                         {/* MONO */}
-                        <div className="w-[30%] flex flex-col">
+                        <div className="w-full sm:w-[30%] flex flex-col">
                           <label className="label font-semibold">
                             Monocytes (%)
                           </label>
                           <input
                             type="text"
                             inputMode="decimal"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={
                               formData.exceptions.nfs.leucocytesEtFormules.mono
                                 .pourcentage
@@ -2948,7 +2948,7 @@ if (data.data.exceptions) {
                               )
                             }
                           />
-                          <small>
+                          <small className="max-lg:text-xs">
                             Réf. % :{' '}
                             {
                               formData.exceptions.nfs.leucocytesEtFormules.mono
@@ -2958,14 +2958,14 @@ if (data.data.exceptions) {
                         </div>
 
                         {/* EO */}
-                        <div className="w-[30%] flex flex-col">
+                        <div className="w-full sm:w-[30%] flex flex-col">
                           <label className="label font-semibold">
                             Éosinophiles (%)
                           </label>
                           <input
                             type="text"
                             inputMode="decimal"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={
                               formData.exceptions.nfs.leucocytesEtFormules.eo
                                 .pourcentage
@@ -2979,7 +2979,7 @@ if (data.data.exceptions) {
                               )
                             }
                           />
-                          <small>
+                          <small className="max-lg:text-xs">
                             Réf. % :{' '}
                             {
                               formData.exceptions.nfs.leucocytesEtFormules.eo
@@ -2989,14 +2989,14 @@ if (data.data.exceptions) {
                         </div>
 
                         {/* BASO */}
-                        <div className="w-[30%] flex flex-col">
+                        <div className="w-full sm:w-[30%] flex flex-col">
                           <label className="label font-semibold">
                             Basophiles (%)
                           </label>
                           <input
                             type="text"
                             inputMode="decimal"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={
                               formData.exceptions.nfs.leucocytesEtFormules.baso
                                 .pourcentage
@@ -3010,7 +3010,7 @@ if (data.data.exceptions) {
                               )
                             }
                           />
-                          <small>
+                          <small className="max-lg:text-xs">
                             Réf. % :{' '}
                             {
                               formData.exceptions.nfs.leucocytesEtFormules.baso
@@ -3021,16 +3021,16 @@ if (data.data.exceptions) {
                       </div>
 
                       {/* ------------------- Ligne 6 : PLT + quelques blastes ------------------- */}
-                      <div className="flex flex-wrap gap-4 mb-4">
+                      <div className="flex flex-col gap-4 mb-4 sm:flex-row sm:flex-wrap">
                         {/* PLT */}
-                        <div className="w-[30%] flex flex-col">
+                        <div className="w-full sm:w-[30%] flex flex-col">
                           <label className="label font-semibold">
                             PLT (Plaquettes)
                           </label>
                           <input
                             type="text"
                             inputMode="decimal"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={
                               formData.exceptions.nfs.leucocytesEtFormules.plt
                                 .valeur
@@ -3044,7 +3044,7 @@ if (data.data.exceptions) {
                               )
                             }
                           />
-                          <small>
+                          <small className="max-lg:text-xs">
                             Unité :{' '}
                             {
                               formData.exceptions.nfs.leucocytesEtFormules.plt
@@ -3059,14 +3059,14 @@ if (data.data.exceptions) {
                         </div>
 
                         {/* proerythroblastes */}
-                        <div className="w-[30%] flex flex-col">
+                        <div className="w-full sm:w-[30%] flex flex-col">
                           <label className="label font-semibold">
                             Proérythroblastes (%)
                           </label>
                           <input
                             type="text"
                             inputMode="decimal"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={
                               formData.exceptions.nfs.leucocytesEtFormules
                                 .proerythroblastes.pourcentage
@@ -3080,7 +3080,7 @@ if (data.data.exceptions) {
                               )
                             }
                           />
-                          <small>
+                          <small className="max-lg:text-xs">
                             Réf. % :{' '}
                             {
                               formData.exceptions.nfs.leucocytesEtFormules
@@ -3090,14 +3090,14 @@ if (data.data.exceptions) {
                         </div>
 
                         {/* erythroblastes */}
-                        <div className="w-[30%] flex flex-col">
+                        <div className="w-full sm:w-[30%] flex flex-col">
                           <label className="label font-semibold">
                             Érythroblastes (%)
                           </label>
                           <input
                             type="text"
                             inputMode="decimal"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={
                               formData.exceptions.nfs.leucocytesEtFormules
                                 .erythroblastes.pourcentage
@@ -3111,7 +3111,7 @@ if (data.data.exceptions) {
                               )
                             }
                           />
-                          <small>
+                          <small className="max-lg:text-xs">
                             Réf. % :{' '}
                             {
                               formData.exceptions.nfs.leucocytesEtFormules
@@ -3122,16 +3122,16 @@ if (data.data.exceptions) {
                       </div>
 
                       {/* ------------------- Ligne 7 : myeloblastes / promyelocytes / myelocytes ------------------- */}
-                      <div className="flex flex-wrap gap-4 mb-4">
+                      <div className="flex flex-col gap-4 mb-4 sm:flex-row sm:flex-wrap">
                         {/* myeloblastes */}
-                        <div className="w-[30%] flex flex-col">
+                        <div className="w-full sm:w-[30%] flex flex-col">
                           <label className="label font-semibold">
                             Myéloblastes (%)
                           </label>
                           <input
                             type="text"
                             inputMode="decimal"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={
                               formData.exceptions.nfs.leucocytesEtFormules
                                 .myeloblastes.pourcentage
@@ -3145,7 +3145,7 @@ if (data.data.exceptions) {
                               )
                             }
                           />
-                          <small>
+                          <small className="max-lg:text-xs">
                             Réf. % :{' '}
                             {
                               formData.exceptions.nfs.leucocytesEtFormules
@@ -3155,14 +3155,14 @@ if (data.data.exceptions) {
                         </div>
 
                         {/* promyelocytes */}
-                        <div className="w-[30%] flex flex-col">
+                        <div className="w-full sm:w-[30%] flex flex-col">
                           <label className="label font-semibold">
                             Promyélocytes (%)
                           </label>
                           <input
                             type="text"
                             inputMode="decimal"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={
                               formData.exceptions.nfs.leucocytesEtFormules
                                 .promyelocytes.pourcentage
@@ -3176,7 +3176,7 @@ if (data.data.exceptions) {
                               )
                             }
                           />
-                          <small>
+                          <small className="max-lg:text-xs">
                             Réf. % :{' '}
                             {
                               formData.exceptions.nfs.leucocytesEtFormules
@@ -3186,14 +3186,14 @@ if (data.data.exceptions) {
                         </div>
 
                         {/* myelocytes */}
-                        <div className="w-[30%] flex flex-col">
+                        <div className="w-full sm:w-[30%] flex flex-col">
                           <label className="label font-semibold">
                             Myélocytes (%)
                           </label>
                           <input
                             type="text"
                             inputMode="decimal"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={
                               formData.exceptions.nfs.leucocytesEtFormules
                                 .myelocytes.pourcentage
@@ -3207,7 +3207,7 @@ if (data.data.exceptions) {
                               )
                             }
                           />
-                          <small>
+                          <small className="max-lg:text-xs">
                             Réf. % :{' '}
                             {
                               formData.exceptions.nfs.leucocytesEtFormules
@@ -3218,16 +3218,16 @@ if (data.data.exceptions) {
                       </div>
 
                       {/* ------------------- Ligne 8 : metamyelocytes / monoblastes / lymphoblastes ------------------- */}
-                      <div className="flex flex-wrap gap-4 mb-4">
+                      <div className="flex flex-col gap-4 mb-4 sm:flex-row sm:flex-wrap">
                         {/* metamyelocytes */}
-                        <div className="w-[30%] flex flex-col">
+                        <div className="w-full sm:w-[30%] flex flex-col">
                           <label className="label font-semibold">
                             Métamyélocytes (%)
                           </label>
                           <input
                             type="text"
                             inputMode="decimal"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={
                               formData.exceptions.nfs.leucocytesEtFormules
                                 .metamyelocytes.pourcentage
@@ -3241,7 +3241,7 @@ if (data.data.exceptions) {
                               )
                             }
                           />
-                          <small>
+                          <small className="max-lg:text-xs">
                             Réf. % :{' '}
                             {
                               formData.exceptions.nfs.leucocytesEtFormules
@@ -3251,14 +3251,14 @@ if (data.data.exceptions) {
                         </div>
 
                         {/* monoblastes */}
-                        <div className="w-[30%] flex flex-col">
+                        <div className="w-full sm:w-[30%] flex flex-col">
                           <label className="label font-semibold">
                             Monoblastes (%)
                           </label>
                           <input
                             type="text"
                             inputMode="decimal"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={
                               formData.exceptions.nfs.leucocytesEtFormules
                                 .monoblastes.pourcentage
@@ -3272,7 +3272,7 @@ if (data.data.exceptions) {
                               )
                             }
                           />
-                          <small>
+                          <small className="max-lg:text-xs">
                             Réf. % :{' '}
                             {
                               formData.exceptions.nfs.leucocytesEtFormules
@@ -3282,14 +3282,14 @@ if (data.data.exceptions) {
                         </div>
 
                         {/* lymphoblastes */}
-                        <div className="w-[30%] flex flex-col">
+                        <div className="w-full sm:w-[30%] flex flex-col">
                           <label className="label font-semibold">
                             Lymphoblastes (%)
                           </label>
                           <input
                             type="text"
                             inputMode="decimal"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={
                               formData.exceptions.nfs.leucocytesEtFormules
                                 .lymphoblastes.pourcentage
@@ -3303,7 +3303,7 @@ if (data.data.exceptions) {
                               )
                             }
                           />
-                          <small>
+                          <small className="max-lg:text-xs">
                             Réf. % :{' '}
                             {
                               formData.exceptions.nfs.leucocytesEtFormules
@@ -3321,15 +3321,15 @@ if (data.data.exceptions) {
 
 {/* 1. PSA Rapport */}
 {selectedTestCategory === 'psaRapport' && (
-  <div className="border p-4 mt-4">
+  <div className="border p-3 mt-4 sm:p-4">
     <h3 className="font-bold mb-2">Rapport PSA libre/PSA total</h3>
-    <div className="flex flex-wrap gap-4 items-center">
+    <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
       <div>
         <label className="label">PSA libre (ng/mL)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[150px]"
+          className="input input-bordered w-full sm:w-[150px]"
           placeholder="ex: 2.5"
           value={formData.exceptions.psaRapport?.psaLibre?.valeur || ''}
           onChange={(e) =>
@@ -3348,14 +3348,14 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Unité : ng/mL</small>
+        <small className="max-lg:text-xs">Unité : ng/mL</small>
       </div>
       <div>
         <label className="label">PSA total (ng/mL)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[150px]"
+          className="input input-bordered w-full sm:w-[150px]"
           placeholder="ex: 10.0"
           value={formData.exceptions.psaRapport?.psaTotal?.valeur || ''}
           onChange={(e) =>
@@ -3374,7 +3374,7 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Unité : ng/mL</small>
+        <small className="max-lg:text-xs">Unité : ng/mL</small>
       </div>
       <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
         <label className="label font-semibold text-blue-700">
@@ -3385,7 +3385,7 @@ if (data.data.exceptions) {
             'Auto-calculé'}{' '}
           %
         </div>
-        <small className="text-blue-600">
+        <small className="text-blue-600 max-lg:text-xs">
           Formule: (PSA libre / PSA total) × 100
         </small>
       </div>
@@ -3395,15 +3395,15 @@ if (data.data.exceptions) {
 
 {/* 2. Réticulocytes */}
 {selectedTestCategory === 'reticulocytes' && (
-  <div className="border p-4 mt-4">
+  <div className="border p-3 mt-4 sm:p-4">
     <h3 className="font-bold mb-2">Taux de réticulocytes</h3>
-    <div className="flex flex-wrap gap-4 items-center">
+    <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
       <div>
         <label className="label">Pourcentage (%)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[150px]"
+          className="input input-bordered w-full sm:w-[150px]"
           placeholder="ex: 1.5"
           value={
             formData.exceptions.reticulocytes?.pourcentage?.valeur || ''
@@ -3424,14 +3424,14 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Unité : %</small>
+        <small className="max-lg:text-xs">Unité : %</small>
       </div>
       <div>
         <label className="label">Globules rouges (/µL)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[150px]"
+          className="input input-bordered w-full sm:w-[150px]"
           placeholder="ex: 4500000"
           value={formData.exceptions.reticulocytes?.gbRouges?.valeur || ''}
           onChange={(e) =>
@@ -3450,7 +3450,7 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Unité : /µL</small>
+        <small className="max-lg:text-xs">Unité : /µL</small>
       </div>
       <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
         <div className="mb-2">
@@ -3473,7 +3473,7 @@ if (data.data.exceptions) {
             %
           </div>
         </div>
-        <small className="text-blue-600">
+        <small className="text-blue-600 max-lg:text-xs">
           Formule: (% × GR) / 100
         </small>
       </div>
@@ -3483,17 +3483,17 @@ if (data.data.exceptions) {
 
 {/* 3. Clairance créatinine */}
 {selectedTestCategory === 'clairanceCreatinine' && (
-  <div className="border p-4 mt-4">
+  <div className="border p-3 mt-4 sm:p-4">
     <h3 className="font-bold mb-2">
       Clairance créatinine (Cockcroft-Gault)
     </h3>
-    <div className="flex flex-wrap gap-4 items-center">
+    <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
       <div>
         <label className="label">Âge (années)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[120px]"
+          className="input input-bordered w-full sm:w-[120px]"
           placeholder="ex: 65"
           value={formData.exceptions.clairanceCreatinine?.age?.valeur || ''}
           onChange={(e) =>
@@ -3512,14 +3512,14 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Unité : années</small>
+        <small className="max-lg:text-xs">Unité : années</small>
       </div>
       <div>
         <label className="label">Poids (kg)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[120px]"
+          className="input input-bordered w-full sm:w-[120px]"
           placeholder="ex: 70"
           value={
             formData.exceptions.clairanceCreatinine?.poids?.valeur || ''
@@ -3540,12 +3540,12 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Unité : kg</small>
+        <small className="max-lg:text-xs">Unité : kg</small>
       </div>
       <div>
         <label className="label">Sexe</label>
         <select
-          className="select select-bordered w-[120px]"
+          className="select select-bordered w-full sm:w-[120px]"
           value={formData.exceptions.clairanceCreatinine?.sexe || ''}
           onChange={(e) =>
             setFormData((prev) => ({
@@ -3564,14 +3564,14 @@ if (data.data.exceptions) {
           <option value="M">Masculin</option>
           <option value="F">Féminin</option>
         </select>
-        <small>K = 1.23 (M), 1.04 (F)</small>
+        <small className="max-lg:text-xs">K = 1.23 (M), 1.04 (F)</small>
       </div>
       <div>
         <label className="label">Créatinine (mg/L)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[150px]"
+          className="input input-bordered w-full sm:w-[150px]"
           placeholder="ex: 10"
           value={
             formData.exceptions.clairanceCreatinine?.creatinineMgL
@@ -3593,7 +3593,7 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Unité : mg/L</small>
+        <small className="max-lg:text-xs">Unité : mg/L</small>
       </div>
       <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
         <label className="label font-semibold text-blue-700">
@@ -3604,7 +3604,7 @@ if (data.data.exceptions) {
             'Auto-calculé'}{' '}
           mL/min
         </div>
-        <small className="text-blue-600">
+        <small className="text-blue-600 max-lg:text-xs">
           Formule: ((140-âge) × poids × K) / (créat × 8.84)
         </small>
       </div>
@@ -3614,15 +3614,15 @@ if (data.data.exceptions) {
 
 {/* 4. DFG */}
 {selectedTestCategory === 'dfg' && (
-  <div className="border p-4 mt-4">
+  <div className="border p-3 mt-4 sm:p-4">
     <h3 className="font-bold mb-2">DFG (CKD-EPI)</h3>
-    <div className="flex flex-wrap gap-4 items-center">
+    <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
       <div>
         <label className="label">Créatinine sérique (mg/L)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[150px]"
+          className="input input-bordered w-full sm:w-[150px]"
           placeholder="ex: 10"
           value={formData.exceptions.dfg?.creatinineMgL?.valeur || ''}
           onChange={(e) =>
@@ -3641,14 +3641,14 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Unité : mg/L</small>
+        <small className="max-lg:text-xs">Unité : mg/L</small>
       </div>
       <div>
         <label className="label">Âge (années)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[120px]"
+          className="input input-bordered w-full sm:w-[120px]"
           placeholder="ex: 65"
           value={formData.exceptions.dfg?.age?.valeur || ''}
           onChange={(e) =>
@@ -3664,12 +3664,12 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Unité : années</small>
+        <small className="max-lg:text-xs">Unité : années</small>
       </div>
       <div>
         <label className="label">Sexe</label>
         <select
-          className="select select-bordered w-[120px]"
+          className="select select-bordered w-full sm:w-[120px]"
           value={formData.exceptions.dfg?.sexe || ''}
           onChange={(e) =>
             setFormData((prev) => ({
@@ -3688,7 +3688,7 @@ if (data.data.exceptions) {
           <option value="M">Masculin</option>
           <option value="F">Féminin</option>
         </select>
-        <small>κ = 1.159 (M), 1.018 (F)</small>
+        <small className="max-lg:text-xs">κ = 1.159 (M), 1.018 (F)</small>
       </div>
       <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
         <label className="label font-semibold text-blue-700">
@@ -3698,7 +3698,7 @@ if (data.data.exceptions) {
           {formData.exceptions.dfg?.dfgValue?.valeur || 'Auto-calculé'}{' '}
           mL/min/1.73m²
         </div>
-        <small className="text-blue-600">
+        <small className="text-blue-600 max-lg:text-xs">
           Formule CKD-EPI avec constantes corrigées
         </small>
       </div>
@@ -3708,17 +3708,17 @@ if (data.data.exceptions) {
 
 {/* 5. Saturation transferrine */}
 {selectedTestCategory === 'saturationTransferrine' && (
-  <div className="border p-4 mt-4">
+  <div className="border p-3 mt-4 sm:p-4">
     <h3 className="font-bold mb-2">
       Coefficient de saturation de la transferrine
     </h3>
-    <div className="flex flex-wrap gap-4 items-center">
+    <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
       <div>
         <label className="label">Fer sérique (µg/dL)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[150px]"
+          className="input input-bordered w-full sm:w-[150px]"
           placeholder="ex: 100"
           value={
             formData.exceptions.saturationTransferrine?.ferSerique
@@ -3740,14 +3740,14 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Unité : µg/dL</small>
+        <small className="max-lg:text-xs">Unité : µg/dL</small>
       </div>
       <div>
         <label className="label">Transferrine (g/L)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[150px]"
+          className="input input-bordered w-full sm:w-[150px]"
           placeholder="ex: 2.5"
           value={
             formData.exceptions.saturationTransferrine?.transferrine
@@ -3769,7 +3769,7 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Unité : g/L</small>
+        <small className="max-lg:text-xs">Unité : g/L</small>
       </div>
       <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
         <div className="mb-2">
@@ -3781,7 +3781,7 @@ if (data.data.exceptions) {
               'Auto-calculé'}{' '}
             µmol/L
           </div>
-          <small className="text-blue-600">
+          <small className="text-blue-600 max-lg:text-xs">
             Transferrine × 1.395
           </small>
         </div>
@@ -3794,7 +3794,7 @@ if (data.data.exceptions) {
               ?.valeur || 'Auto-calculé'}{' '}
             %
           </div>
-          <small className="text-blue-600">
+          <small className="text-blue-600 max-lg:text-xs">
             Formule: (Fer / CTFF) × 100
           </small>
         </div>
@@ -3805,15 +3805,15 @@ if (data.data.exceptions) {
 
 {/* 6. Compte d'Addis */}
 {selectedTestCategory === 'compteAddis' && (
-  <div className="border p-4 mt-4">
+  <div className="border p-3 mt-4 sm:p-4">
     <h3 className="font-bold mb-2">Compte d'Addis</h3>
-    <div className="flex flex-wrap gap-4 items-center">
+    <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
       <div>
         <label className="label">Leucocytes totaux</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[150px]"
+          className="input input-bordered w-full sm:w-[150px]"
           placeholder="ex: 120000"
           value={
             formData.exceptions.compteAddis?.leucocytesTotaux?.valeur || ''
@@ -3834,14 +3834,14 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Nombre total d'éléments</small>
+        <small className="max-lg:text-xs">Nombre total d'éléments</small>
       </div>
       <div>
         <label className="label">Hématies totales</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[150px]"
+          className="input input-bordered w-full sm:w-[150px]"
           placeholder="ex: 80000"
           value={
             formData.exceptions.compteAddis?.hematiesTotales?.valeur || ''
@@ -3862,14 +3862,14 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Nombre total d'éléments</small>
+        <small className="max-lg:text-xs">Nombre total d'éléments</small>
       </div>
       <div>
         <label className="label">Durée recueil (minutes)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[150px]"
+          className="input input-bordered w-full sm:w-[150px]"
           placeholder="ex: 1440"
           value={
             formData.exceptions.compteAddis?.dureeRecueil?.valeur || ''
@@ -3890,7 +3890,7 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Ex: 1440 min = 24h</small>
+        <small className="max-lg:text-xs">Ex: 1440 min = 24h</small>
       </div>
       <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
         <div className="mb-2">
@@ -3913,7 +3913,7 @@ if (data.data.exceptions) {
             éléments/min
           </div>
         </div>
-        <small className="text-blue-600">
+        <small className="text-blue-600 max-lg:text-xs">
           Formule: Total / Durée (min)
         </small>
       </div>
@@ -3971,15 +3971,15 @@ if (data.data.exceptions) {
 
 {/* 7. Calcium corrigé */}
 {selectedTestCategory === 'calciumCorrige' && (
-  <div className="border p-4 mt-4">
+  <div className="border p-3 mt-4 sm:p-4">
     <h3 className="font-bold mb-2">Calcium corrigé</h3>
-    <div className="flex flex-wrap gap-4 items-center">
+    <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
       <div>
         <label className="label">Calcium mesuré (mg/L)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[150px]"
+          className="input input-bordered w-full sm:w-[150px]"
           placeholder="ex: 95"
           value={
             formData.exceptions.calciumCorrige?.calciumMesure?.valeur || ''
@@ -4000,14 +4000,14 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Unité : mg/L</small>
+        <small className="max-lg:text-xs">Unité : mg/L</small>
       </div>
       <div>
         <label className="label">Albumine (g/L)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[150px]"
+          className="input input-bordered w-full sm:w-[150px]"
           placeholder="ex: 35"
           value={formData.exceptions.calciumCorrige?.albumine?.valeur || ''}
           onChange={(e) =>
@@ -4026,7 +4026,7 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Unité : g/L</small>
+        <small className="max-lg:text-xs">Unité : g/L</small>
       </div>
       <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
         <label className="label font-semibold text-blue-700">
@@ -4037,7 +4037,7 @@ if (data.data.exceptions) {
             'Auto-calculé'}{' '}
           mmol/L
         </div>
-        <small className="text-blue-600">
+        <small className="text-blue-600 max-lg:text-xs">
           Formule: (Ca × 0.025) + 0.025 × (40 - Albumine)
         </small>
       </div>
@@ -4047,17 +4047,17 @@ if (data.data.exceptions) {
 
 {/* 8. Rapport albuminurie/créatininurie */}
 {selectedTestCategory === 'rapportAlbuminurie' && (
-  <div className="border p-4 mt-4">
+  <div className="border p-3 mt-4 sm:p-4">
     <h3 className="font-bold mb-2">
       Rapport albuminurie/créatininurie
     </h3>
-    <div className="flex flex-wrap gap-4 items-center">
+    <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
       <div>
         <label className="label">Albumine urinaire (mg/L)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[150px]"
+          className="input input-bordered w-full sm:w-[150px]"
           placeholder="ex: 30"
           value={
             formData.exceptions.rapportAlbuminurie?.albumineUrinaire
@@ -4079,14 +4079,14 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Unité : mg/L</small>
+        <small className="max-lg:text-xs">Unité : mg/L</small>
       </div>
       <div>
         <label className="label">Créatinine urinaire (g/L)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[150px]"
+          className="input input-bordered w-full sm:w-[150px]"
           placeholder="ex: 1.0"
           value={
             formData.exceptions.rapportAlbuminurie?.creatinineUrinaire
@@ -4108,7 +4108,7 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Unité : g/L</small>
+        <small className="max-lg:text-xs">Unité : g/L</small>
       </div>
       <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
         <label className="label font-semibold text-blue-700">
@@ -4119,7 +4119,7 @@ if (data.data.exceptions) {
             'Auto-calculé'}{' '}
           mg/g
         </div>
-        <small className="text-blue-600">
+        <small className="text-blue-600 max-lg:text-xs">
           Formule: Albumine (mg/L) / Créatinine (g/L)
         </small>
       </div>
@@ -4129,17 +4129,17 @@ if (data.data.exceptions) {
 
 {/* 9. Rapport protéinurie/créatininurie */}
 {selectedTestCategory === 'rapportProteines' && (
-  <div className="border p-4 mt-4">
+  <div className="border p-3 mt-4 sm:p-4">
     <h3 className="font-bold mb-2">
       Rapport protéinurie/créatininurie
     </h3>
-    <div className="flex flex-wrap gap-4 items-center">
+    <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
       <div>
         <label className="label">Protéines urinaires (mg/L)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[150px]"
+          className="input input-bordered w-full sm:w-[150px]"
           placeholder="ex: 15"
           value={
             formData.exceptions.rapportProteines?.proteinesUrinaires
@@ -4161,14 +4161,14 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Unité : mg/L</small>
+        <small className="max-lg:text-xs">Unité : mg/L</small>
       </div>
       <div>
         <label className="label">Créatinine urinaire (g/L)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[150px]"
+          className="input input-bordered w-full sm:w-[150px]"
           placeholder="ex: 100"
           value={
             formData.exceptions.rapportProteines?.creatinineUrinaire
@@ -4190,7 +4190,7 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Unité : g/L</small>
+        <small className="max-lg:text-xs">Unité : g/L</small>
       </div>
       <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
         <label className="label font-semibold text-blue-700">
@@ -4201,7 +4201,7 @@ if (data.data.exceptions) {
             'Auto-calculé'}{' '}
           mg/mg
         </div>
-        <small className="text-blue-600">
+        <small className="text-blue-600 max-lg:text-xs">
           Formule: Protéines / Créatinine
         </small>
       </div>
@@ -4211,15 +4211,15 @@ if (data.data.exceptions) {
 
 {/* 10. Cholestérol LDL */}
 {selectedTestCategory === 'cholesterolLdl' && (
-  <div className="border p-4 mt-4">
+  <div className="border p-3 mt-4 sm:p-4">
     <h3 className="font-bold mb-2">Cholestérol LDL (Friedewald)</h3>
-    <div className="flex flex-wrap gap-4 items-center">
+    <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
       <div>
         <label className="label">Cholestérol total (g/L)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[150px]"
+          className="input input-bordered w-full sm:w-[150px]"
           placeholder="ex: 2.0"
           value={
             formData.exceptions.cholesterolLdl?.cholesterolTotal?.valeur ||
@@ -4241,14 +4241,14 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Unité : g/L</small>
+        <small className="max-lg:text-xs">Unité : g/L</small>
       </div>
       <div>
         <label className="label">HDL (g/L)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[150px]"
+          className="input input-bordered w-full sm:w-[150px]"
           placeholder="ex: 0.6"
           value={formData.exceptions.cholesterolLdl?.hdl?.valeur || ''}
           onChange={(e) =>
@@ -4267,14 +4267,14 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Unité : g/L</small>
+        <small className="max-lg:text-xs">Unité : g/L</small>
       </div>
       <div>
         <label className="label">Triglycérides (g/L)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[150px]"
+          className="input input-bordered w-full sm:w-[150px]"
           placeholder="ex: 1.5"
           value={
             formData.exceptions.cholesterolLdl?.triglycerides?.valeur || ''
@@ -4295,7 +4295,7 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Unité : g/L</small>
+        <small className="max-lg:text-xs">Unité : g/L</small>
       </div>
       <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
         <label className="label font-semibold text-blue-700">
@@ -4306,7 +4306,7 @@ if (data.data.exceptions) {
             'Auto-calculé'}{' '}
           g/L
         </div>
-        <small className="text-blue-600">
+        <small className="text-blue-600 max-lg:text-xs">
           Formule: CT - HDL - (TG/5)
         </small>
         <div className="text-xs text-red-600 mt-1">
@@ -4319,15 +4319,15 @@ if (data.data.exceptions) {
 
 {/* 11. Lipides totaux */}
 {selectedTestCategory === 'lipidesTotaux' && (
-  <div className="border p-4 mt-4">
+  <div className="border p-3 mt-4 sm:p-4">
     <h3 className="font-bold mb-2">Lipides totaux</h3>
-    <div className="flex flex-wrap gap-4 items-center">
+    <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
       <div>
         <label className="label">Cholestérol total (g/L)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[150px]"
+          className="input input-bordered w-full sm:w-[150px]"
           placeholder="ex: 2.0"
           value={
             formData.exceptions.lipidesTotaux?.cholesterolTotal?.valeur ||
@@ -4349,14 +4349,14 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Unité : g/L</small>
+        <small className="max-lg:text-xs">Unité : g/L</small>
       </div>
       <div>
         <label className="label">Triglycérides (g/L)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[150px]"
+          className="input input-bordered w-full sm:w-[150px]"
           placeholder="ex: 1.5"
           value={
             formData.exceptions.lipidesTotaux?.triglycerides?.valeur || ''
@@ -4377,7 +4377,7 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Unité : g/L</small>
+        <small className="max-lg:text-xs">Unité : g/L</small>
       </div>
       <div>
         <label className="label">
@@ -4386,7 +4386,7 @@ if (data.data.exceptions) {
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[150px]"
+          className="input input-bordered w-full sm:w-[150px]"
           placeholder="ex: 1.8"
           value={
             formData.exceptions.lipidesTotaux?.phospholipides?.valeur || ''
@@ -4407,7 +4407,7 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Unité : g/L</small>
+        <small className="max-lg:text-xs">Unité : g/L</small>
       </div>
       <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
         <label className="label font-semibold text-blue-700">
@@ -4418,7 +4418,7 @@ if (data.data.exceptions) {
             'Auto-calculé'}{' '}
           g/L
         </div>
-        <small className="text-blue-600">
+        <small className="text-blue-600 max-lg:text-xs">
           Formule: (Cholestérol × 2.5) + Triglycérides [+
           Phospholipides]
         </small>
@@ -4429,15 +4429,15 @@ if (data.data.exceptions) {
 
 {/* 12. Microalbuminurie 24h */}
 {selectedTestCategory === 'microalbuminurie24h' && (
-  <div className="border p-4 mt-4">
+  <div className="border p-3 mt-4 sm:p-4">
     <h3 className="font-bold mb-2">Microalbuminurie 24h</h3>
-    <div className="flex flex-wrap gap-4 items-center">
+    <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
       <div>
         <label className="label">Albumine urinaire (mg/L)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[150px]"
+          className="input input-bordered w-full sm:w-[150px]"
           placeholder="ex: 30"
           value={
             formData.exceptions.microalbuminurie24h?.albumineUrinaire
@@ -4459,14 +4459,14 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Unité : mg/L</small>
+        <small className="max-lg:text-xs">Unité : mg/L</small>
       </div>
       <div>
         <label className="label">Volume urinaire 24h (L)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[150px]"
+          className="input input-bordered w-full sm:w-[150px]"
           placeholder="ex: 1.5"
           min="0"
           max="10"
@@ -4493,7 +4493,7 @@ if (data.data.exceptions) {
             }
           }}
         />
-        <small>Unité : L</small>
+        <small className="max-lg:text-xs">Unité : L</small>
       </div>
       <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
         <label className="label font-semibold text-blue-700">
@@ -4504,7 +4504,7 @@ if (data.data.exceptions) {
             ?.valeur || 'Auto-calculé'}{' '}
           mg/24h
         </div>
-        <small className="text-blue-600">
+        <small className="text-blue-600 max-lg:text-xs">
           Formule: Albumine × Volume urinaire
         </small>
       </div>
@@ -4514,15 +4514,15 @@ if (data.data.exceptions) {
 
 {/* 13. Protéinurie 24h */}
 {selectedTestCategory === 'proteinurie24h' && (
-  <div className="border p-4 mt-4">
+  <div className="border p-3 mt-4 sm:p-4">
     <h3 className="font-bold mb-2">Protéinurie 24h</h3>
-    <div className="flex flex-wrap gap-4 items-center">
+    <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
       <div>
         <label className="label">Protéines urinaires (mg/L)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[150px]"
+          className="input input-bordered w-full sm:w-[150px]"
           placeholder="ex: 150"
           value={
             formData.exceptions.proteinurie24h?.proteinesUrinaires
@@ -4544,14 +4544,14 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Unité : mg/L</small>
+        <small className="max-lg:text-xs">Unité : mg/L</small>
       </div>
       <div>
         <label className="label">Volume urinaire 24h (L)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[150px]"
+          className="input input-bordered w-full sm:w-[150px]"
           placeholder="ex: 1.5"
           min="0"
           max="10"
@@ -4578,7 +4578,7 @@ if (data.data.exceptions) {
             }
           }}
         />
-        <small>Unité : L</small>
+        <small className="max-lg:text-xs">Unité : L</small>
       </div>
       <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
         <label className="label font-semibold text-blue-700">
@@ -4589,7 +4589,7 @@ if (data.data.exceptions) {
             'Auto-calculé'}{' '}
           mg/24h
         </div>
-        <small className="text-blue-600">
+        <small className="text-blue-600 max-lg:text-xs">
           Formule: Protéines × Volume urinaire
         </small>
       </div>
@@ -4599,15 +4599,15 @@ if (data.data.exceptions) {
 
 {/* 14. Bilirubine indirecte */}
 {selectedTestCategory === 'bilirubineIndirecte' && (
-  <div className="border p-4 mt-4">
+  <div className="border p-3 mt-4 sm:p-4">
     <h3 className="font-bold mb-2">Bilirubine indirecte</h3>
-    <div className="flex flex-wrap gap-4 items-center">
+    <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
       <div>
         <label className="label">Bilirubine totale (mg/L)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[150px]"
+          className="input input-bordered w-full sm:w-[150px]"
           placeholder="ex: 15"
           value={
             formData.exceptions.bilirubineIndirecte?.bilirubineTotale
@@ -4629,14 +4629,14 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Unité : mg/L</small>
+        <small className="max-lg:text-xs">Unité : mg/L</small>
       </div>
       <div>
         <label className="label">Bilirubine directe (mg/L)</label>
         <input
           type="text"
           inputMode="decimal"
-          className="input input-bordered w-[150px]"
+          className="input input-bordered w-full sm:w-[150px]"
           placeholder="ex: 5"
           value={
             formData.exceptions.bilirubineIndirecte?.bilirubineDirecte
@@ -4658,7 +4658,7 @@ if (data.data.exceptions) {
             }))
           }
         />
-        <small>Unité : mg/L</small>
+        <small className="max-lg:text-xs">Unité : mg/L</small>
       </div>
       <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
         <label className="label font-semibold text-blue-700">
@@ -4669,7 +4669,7 @@ if (data.data.exceptions) {
             ?.valeur || 'Auto-calculé'}{' '}
           mg/L
         </div>
-        <small className="text-blue-600">
+        <small className="text-blue-600 max-lg:text-xs">
           Formule: Totale - Directe
         </small>
       </div>
@@ -4679,14 +4679,14 @@ if (data.data.exceptions) {
 
 {/* 15. Gaz du sang */}
 {selectedTestCategory === 'gazDuSang' && (
-  <div className="border p-4 mt-4">
+  <div className="border p-3 mt-4 sm:p-4">
     <h3 className="font-bold mb-2">Gaz du sang (Biochimie sanguine)</h3>
     <p className="text-sm text-gray-600 mb-3">
       Unités et références figées. HCO3 et tCO2 sont calculés
       automatiquement si pH et pCO2 sont renseignés mais qu&apos;ils ne
       sont pas saisis.
     </p>
-    <div className="flex flex-wrap gap-4 items-start">
+    <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start">
       {[
         { key: 'ph',          label: 'pH',                    placeholder: 'ex: 7,44' },
         { key: 'pco2',        label: 'pCO2',                  placeholder: 'ex: 37,0' },
@@ -4701,7 +4701,7 @@ if (data.data.exceptions) {
           <input
             type="text"
             inputMode="decimal"
-            className="input input-bordered w-[150px]"
+            className="input input-bordered w-full sm:w-[150px]"
             placeholder={f.placeholder}
             value={formData.exceptions.gazDuSang?.[f.key]?.valeur || ''}
             onChange={(e) =>
@@ -4720,7 +4720,7 @@ if (data.data.exceptions) {
               }))
             }
           />
-          <small className="text-gray-500">
+          <small className="text-gray-500 max-lg:text-xs">
             {formData.exceptions.gazDuSang?.[f.key]?.unite
               ? `${formData.exceptions.gazDuSang[f.key].unite} | `
               : ''}
@@ -4734,13 +4734,13 @@ if (data.data.exceptions) {
 
 {/* 16. Taux de Prothrombine (TP + INR) */}
 {selectedTestCategory === 'tauxProthrombine' && (
-  <div className="border p-4 mt-4">
+  <div className="border p-3 mt-4 sm:p-4">
     <h3 className="font-bold mb-2">Taux de Prothrombine</h3>
     <p className="text-sm text-gray-600 mb-3">
       TP et INR sont mesurés sur le même tube. Unités et références
       figées.
     </p>
-    <div className="flex flex-wrap gap-4 items-start">
+    <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start">
       {[
         { key: 'tp',  label: 'Taux de Prothrombine (TP)', placeholder: 'ex: 85' },
         { key: 'inr', label: 'INR',                       placeholder: 'ex: 1,10' },
@@ -4750,7 +4750,7 @@ if (data.data.exceptions) {
           <input
             type="text"
             inputMode="decimal"
-            className="input input-bordered w-[180px]"
+            className="input input-bordered w-full sm:w-[180px]"
             placeholder={f.placeholder}
             value={formData.exceptions.tauxProthrombine?.[f.key]?.valeur || ''}
             onChange={(e) =>
@@ -4769,7 +4769,7 @@ if (data.data.exceptions) {
               }))
             }
           />
-          <small className="text-gray-500">
+          <small className="text-gray-500 max-lg:text-xs">
             {formData.exceptions.tauxProthrombine?.[f.key]?.reference || ''}
           </small>
         </div>
@@ -4803,7 +4803,7 @@ if (data.data.exceptions) {
                         Observations Macroscopiques:
                       </label>
                       <select
-                        className="select select-bordered w-full max-w-xs"
+                        className="select select-bordered w-full sm:max-w-xs"
                         onChange={(e) =>
                           handleMacroscopiqueAddition(e.target.value)
                         }
@@ -4846,12 +4846,12 @@ if (data.data.exceptions) {
                             (item, index) => (
                               <div
                                 key={index}
-                                className="badge badge-primary badge-outline"
+                                className="badge badge-primary badge-outline max-lg:h-auto max-lg:min-h-[2.25rem]"
                               >
                                 {item}
                                 <FontAwesomeIcon
                                   icon={faTimes}
-                                  className="ml-2 cursor-pointer"
+                                  className="ml-2 cursor-pointer max-lg:ml-0 max-lg:px-[17px] max-lg:py-[15px]"
                                   onClick={() =>
                                     handleMacroscopiqueRemoval(index)
                                   }
@@ -4863,10 +4863,10 @@ if (data.data.exceptions) {
                     </div>
 
                     <div className="divider"></div>
-                    <h2 className="bold">Microscopie</h2>
+                    <h2 className="bold max-lg:font-semibold">Microscopie</h2>
                     {/* microscopie */}
-                    <div className="flex flex-wrap gap-4 items-center">
-                      <div className="flex flex-nowrap gap-4 items-center w-full">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
+                      <div className="flex flex-col gap-4 sm:grid sm:grid-cols-2 lg:flex lg:flex-row lg:flex-nowrap lg:items-center w-full">
                         <div>
                           <label className="label">Leucocytes</label>
                           <input
@@ -4880,7 +4880,7 @@ if (data.data.exceptions) {
                                 e.target.value
                               )
                             }
-                            className="input input-bordered"
+                            className="input input-bordered w-full lg:w-auto"
                           />
                         </div>
 
@@ -4895,13 +4895,13 @@ if (data.data.exceptions) {
                                 e.target.value
                               )
                             }
-                            className="input input-bordered"
+                            className="input input-bordered w-full lg:w-auto"
                           />
                         </div>
                         <div>
                           <label className="label">Unité de mesure</label>
                           <select
-                            className="select select-bordered"
+                            className="select select-bordered w-full lg:w-auto"
                             value={formData.observations.microscopique.unite}
                             onChange={(e) =>
                               handleMicroscopiqueChange('unite', e.target.value)
@@ -4919,7 +4919,7 @@ if (data.data.exceptions) {
                           <label className="label">pH</label>
                           <input
                             type="text"
-                            className="input input-bordered"
+                            className="input input-bordered w-full lg:w-auto"
                             value={formData.observations.microscopique.ph}
                             onChange={(e) =>
                               handleMicroscopiqueChange('ph', e.target.value)
@@ -4928,11 +4928,11 @@ if (data.data.exceptions) {
                           />
                         </div>
                       </div>
-                      <div className="flex flex-wrap gap-4 items-center">
+                      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
                         <div>
                           <label className="label">Cristaux</label>
                           <select
-                            className="select select-bordered"
+                            className="select select-bordered w-full sm:w-auto"
                             value={formData.observations.microscopique.cristaux}
                             onChange={(e) => {
                               handleMicroscopiqueChange(
@@ -4954,7 +4954,7 @@ if (data.data.exceptions) {
                         <div>
                           <label className="label">Liste des cristaux:</label>
                           <select
-                            className="select select-bordered w-[150px]"
+                            className="select select-bordered w-full sm:w-auto max-lg:max-w-full lg:w-[150px]"
                             onChange={(e) =>
                               handleDetailAddition(
                                 'cristauxDetails',
@@ -4985,12 +4985,12 @@ if (data.data.exceptions) {
                                 (detail, index) => (
                                   <div
                                     key={index}
-                                    className="badge badge-primary badge-outline w-full"
+                                    className="badge badge-primary badge-outline w-full max-lg:h-auto max-lg:min-h-[2.25rem]"
                                   >
                                     {detail}
                                     <FontAwesomeIcon
                                       icon={faTimes}
-                                      className="ml-2 cursor-pointer"
+                                      className="ml-2 cursor-pointer max-lg:ml-0 max-lg:px-[17px] max-lg:py-[15px]"
                                       onClick={() =>
                                         handleDetailRemoval(
                                           'cristauxDetails',
@@ -5007,7 +5007,7 @@ if (data.data.exceptions) {
                         <div>
                           <label className="label">Parasites</label>
                           <select
-                            className="select select-bordered"
+                            className="select select-bordered w-full sm:w-auto"
                             value={
                               formData.observations.microscopique.parasites
                             }
@@ -5031,7 +5031,7 @@ if (data.data.exceptions) {
                         <div>
                           <label className="label">Liste des parasites:</label>
                           <select
-                            className="select select-bordered w-[150px]"
+                            className="select select-bordered w-full sm:w-auto max-lg:max-w-full lg:w-[150px]"
                             onChange={(e) =>
                               handleDetailAddition(
                                 'parasitesDetails',
@@ -5062,12 +5062,12 @@ if (data.data.exceptions) {
                                 (detail, index) => (
                                   <div
                                     key={index}
-                                    className="badge badge-primary badge-outline w-full"
+                                    className="badge badge-primary badge-outline w-full max-lg:h-auto max-lg:min-h-[2.25rem]"
                                   >
                                     {detail}
                                     <FontAwesomeIcon
                                       icon={faTimes}
-                                      className="ml-2 cursor-pointer"
+                                      className="ml-2 cursor-pointer max-lg:ml-0 max-lg:px-[17px] max-lg:py-[15px]"
                                       onClick={() =>
                                         handleDetailRemoval(
                                           'parasitesDetails',
@@ -5085,7 +5085,7 @@ if (data.data.exceptions) {
                       <div>
                         <label className="label">Cellules épithéliales</label>
                         <select
-                          className="select select-bordered"
+                          className="select select-bordered w-full sm:w-auto"
                           value={
                             formData.observations.microscopique
                               .cellulesEpitheliales
@@ -5105,7 +5105,7 @@ if (data.data.exceptions) {
                       <div>
                         <label className="label">Eléments levuriformes</label>
                         <select
-                          className="select select-bordered"
+                          className="select select-bordered w-full sm:w-auto"
                           value={
                             formData.observations.microscopique
                               .elementsLevuriforme
@@ -5125,7 +5125,7 @@ if (data.data.exceptions) {
                       <div>
                         <label className="label">filaments mycéliens</label>
                         <select
-                          className="select select-bordered"
+                          className="select select-bordered w-full sm:w-auto"
                           value={
                             formData.observations.microscopique
                               .filamentsMyceliens
@@ -5145,7 +5145,7 @@ if (data.data.exceptions) {
                       <div>
                         <label className="label">Trichomonas vaginalis</label>
                         <select
-                          className="select select-bordered"
+                          className="select select-bordered w-full sm:w-auto"
                           value={
                             formData.observations.microscopique
                               .trichomonasVaginalis
@@ -5165,7 +5165,7 @@ if (data.data.exceptions) {
                       <div>
                         <label className="label">cylindres</label>
                         <select
-                          className="select select-bordered"
+                          className="select select-bordered w-full sm:w-auto"
                           value={formData.observations.microscopique.cylindres}
                           onChange={(e) =>
                             handleMicroscopiqueChange(
@@ -5183,7 +5183,7 @@ if (data.data.exceptions) {
                       <div>
                         <label className="label">Oeufs de Bilharzies</label>
                         <select
-                          className="select select-bordered"
+                          className="select select-bordered w-full sm:w-auto"
                           value={
                             formData.observations.microscopique
                               .oeufsDeBilharzies
@@ -5203,7 +5203,7 @@ if (data.data.exceptions) {
                       <div>
                         <label className="label">Clue Cells</label>
                         <select
-                          className="select select-bordered"
+                          className="select select-bordered w-full sm:w-auto"
                           value={formData.observations.microscopique.clueCells}
                           onChange={(e) =>
                             handleMicroscopiqueChange(
@@ -5220,7 +5220,7 @@ if (data.data.exceptions) {
                       <div>
                         <label className="label">Gardnerella Vaginalis</label>
                         <select
-                          className="select select-bordered"
+                          className="select select-bordered w-full sm:w-auto"
                           value={
                             formData.observations.microscopique
                               .gardnerellaVaginalis
@@ -5240,7 +5240,7 @@ if (data.data.exceptions) {
                       <div>
                         <label className="label">Bacilles de Doderlein</label>
                         <select
-                          className="select select-bordered"
+                          className="select select-bordered w-full sm:w-auto"
                           value={
                             formData.observations.microscopique
                               .bacillesDeDoderlein
@@ -5260,7 +5260,7 @@ if (data.data.exceptions) {
                       <div>
                         <label className="label">Type de Flore</label>
                         <select
-                          className="select select-bordered"
+                          className="select select-bordered w-full sm:w-auto"
                           value={
                             formData.observations.microscopique.typeDeFlore
                           }
@@ -5285,7 +5285,7 @@ if (data.data.exceptions) {
                           Recherche de Streptocoque B
                         </label>
                         <select
-                          className="select select-bordered"
+                          className="select select-bordered w-full sm:w-auto"
                           value={
                             formData.observations.microscopique
                               .rechercheDeStreptocoqueB
@@ -5307,7 +5307,7 @@ if (data.data.exceptions) {
                         <label className="label">Monocytes</label>
                         <input
                           type="text"
-                          className="input input-bordered"
+                          className="input input-bordered w-full sm:w-auto"
                           value={formData.observations.microscopique.monocytes}
                           onChange={(e) =>
                             handleMicroscopiqueChange(
@@ -5324,7 +5324,7 @@ if (data.data.exceptions) {
                         </label>
                         <input
                           type="text"
-                          className="input input-bordered"
+                          className="input input-bordered w-full sm:w-auto"
                           value={
                             formData.observations.microscopique
                               .polynucleairesNeutrophilesAlterees
@@ -5344,7 +5344,7 @@ if (data.data.exceptions) {
                         </label>
                         <input
                           type="text"
-                          className="input input-bordered"
+                          className="input input-bordered w-full sm:w-auto"
                           value={
                             formData.observations.microscopique
                               .polynucleairesNeutrophilesNonAlterees
@@ -5362,7 +5362,7 @@ if (data.data.exceptions) {
                         <label className="label">Éosinophiles</label>
                         <input
                           type="text"
-                          className="input input-bordered"
+                          className="input input-bordered w-full sm:w-auto"
                           value={
                             formData.observations.microscopique.eosinophiles
                           }
@@ -5379,7 +5379,7 @@ if (data.data.exceptions) {
                         <label className="label">Basophiles</label>
                         <input
                           type="text"
-                          className="input input-bordered"
+                          className="input input-bordered w-full sm:w-auto"
                           value={formData.observations.microscopique.basophiles}
                           onChange={(e) =>
                             handleMicroscopiqueChange(
@@ -5393,10 +5393,10 @@ if (data.data.exceptions) {
                       {/* Continuez pour les autres champs microscopiques */}
                     </div>
                     <div className="divider"></div>
-                    <h2 className="bold">Chimie</h2>
+                    <h2 className="bold max-lg:font-semibold">Chimie</h2>
                     {/* Chimie */}
                     <div className="">
-                      <div className="flex flex-wrap gap-2 items-center">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                         <div>
                           <label className="label">proteinesTotales</label>
                           <input
@@ -5410,7 +5410,7 @@ if (data.data.exceptions) {
                                 e.target.value
                               )
                             }
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                           />
                         </div>
 
@@ -5427,7 +5427,7 @@ if (data.data.exceptions) {
                                 e.target.value
                               )
                             }
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                           />
                         </div>
 
@@ -5435,7 +5435,7 @@ if (data.data.exceptions) {
                           <label className="label">glycorachie</label>
                           <input
                             type="text"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={formData.observations.chimie.glycorachie}
                             onChange={(e) =>
                               handleChimieChange('glycorachie', e.target.value)
@@ -5448,7 +5448,7 @@ if (data.data.exceptions) {
                           <label className="label">acideUrique</label>
                           <input
                             type="text"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={formData.observations.chimie.acideUrique}
                             onChange={(e) =>
                               handleChimieChange('acideUrique', e.target.value)
@@ -5461,7 +5461,7 @@ if (data.data.exceptions) {
                           <label className="label">LDH</label>
                           <input
                             type="text"
-                            className="input input-bordered"
+                            className="input input-bordered w-full sm:w-auto"
                             value={formData.observations.chimie.LDH}
                             onChange={(e) =>
                               handleChimieChange('LDH', e.target.value)
@@ -5472,9 +5472,9 @@ if (data.data.exceptions) {
                       </div>
                     </div>
                     <div className="divider"></div>
-                    <h2 className="bold">culture</h2>
+                    <h2 className="bold max-lg:font-semibold">culture</h2>
                     {/* culture */}
-                    <div className="mt-2 mb-2">
+                    <div className="mt-2 mb-2 max-lg:space-y-3">
                       <div>
                         <label className="label">Culture: concentration</label>
                         <select
@@ -5482,7 +5482,7 @@ if (data.data.exceptions) {
                           onChange={(e) =>
                             handleCultureChange('description', e.target.value)
                           }
-                          className="select select-bordered"
+                          className="select select-bordered w-full sm:w-auto"
                         >
                           <option value="">
                             Sélectionner une concentration
@@ -5518,7 +5518,7 @@ if (data.data.exceptions) {
                           onChange={(e) =>
                             handleCultureChange('culture', e.target.value)
                           }
-                          className="select select-bordered"
+                          className="select select-bordered w-full sm:w-auto"
                         >
                           <option value="">Sélectionner un état</option>
                           <option value="Negatives">Négatives</option>
@@ -5534,7 +5534,7 @@ if (data.data.exceptions) {
                           Culture: Germe Identifié - Sélection
                         </label>
                         <select
-                          className="select select-bordered"
+                          className="select select-bordered w-full sm:w-auto max-lg:max-w-full max-lg:h-auto max-lg:whitespace-normal max-lg:py-2 max-lg:leading-5"
                           onChange={(e) => handleGermeAddition(e.target.value)}
                           defaultValue=""
                         >
@@ -5552,12 +5552,12 @@ if (data.data.exceptions) {
                           formData.culture.germeIdentifie.map((germe) => (
                             <div
                               key={germe.nom}
-                              className="badge badge-primary badge-outline"
+                              className="badge badge-primary badge-outline max-lg:h-auto max-lg:min-h-[2.25rem] max-lg:py-1"
                             >
                               {germe.nom} {/* Affiche le nom du germe */}
                               <FontAwesomeIcon
                                 icon={faTimes}
-                                className="ml-2 cursor-pointer"
+                                className="ml-2 cursor-pointer max-lg:ml-0 max-lg:px-[17px] max-lg:py-[15px]"
                                 onClick={() => handleGermeRemoval(germe.nom)}
                               />
                               <button
@@ -5576,16 +5576,16 @@ if (data.data.exceptions) {
                       {Array.isArray(formData.culture.germeIdentifie) &&
                         formData.culture.germeIdentifie.map((germe) => (
                           <div key={germe.nom}>
-                            <h4>{germe.nom} - Antibio</h4>
+                            <h4 className="max-lg:mt-3 max-lg:mb-1">{germe.nom} - Antibio</h4>
                             {antibiogrammes[germe.nom] && // Assurez-vous que antibiogrammes utilise la clé `nom` du germe
                               antibiogrammes[germe.nom].map(
                                 (antibio, index) => (
                                   <div
                                     key={index}
-                                    className="flex items-center gap-2 mb-2"
+                                    className="flex flex-wrap items-center gap-2 mb-2 rounded-lg border border-base-300 p-2 sm:border-0 sm:p-0 lg:flex-nowrap"
                                   >
                                     <select
-                                      className="select select-bordered"
+                                      className="select select-bordered w-full sm:w-auto max-lg:max-w-full max-lg:h-auto max-lg:whitespace-normal max-lg:py-2 max-lg:leading-5"
                                       value={antibio.antibiotique}
                                       onChange={(e) =>
                                         handleUpdateAntibiogramme(
@@ -5609,7 +5609,7 @@ if (data.data.exceptions) {
                                       ))}
                                     </select>
                                     <select
-                                      className="select select-bordered"
+                                      className="select select-bordered min-w-0 flex-1 sm:flex-none"
                                       value={antibio.sensibilite}
                                       onChange={(e) =>
                                         handleUpdateAntibiogramme(
@@ -5652,7 +5652,7 @@ if (data.data.exceptions) {
                     <div>
                       <label className="label">Gram</label>
                       <select
-                        className="select select-bordered"
+                        className="select select-bordered w-full sm:w-auto"
                         value={formData.gram}
                         onChange={(e) =>
                           setFormData({ ...formData, gram: e.target.value })
@@ -5679,13 +5679,13 @@ if (data.data.exceptions) {
                     </div>
                     <div className="divider"></div>
                     {/* Chlamydiae */}
-                    <div>
+                    <div className="max-lg:space-y-3">
                       <div>
                         <label className="label">
                           Nature du prélèvement pour Chlamydia
                         </label>
                         <select
-                          className="select select-bordered"
+                          className="select select-bordered w-full sm:w-auto"
                           value={
                             formData.observations.rechercheChlamydia
                               .naturePrelevement
@@ -5709,7 +5709,7 @@ if (data.data.exceptions) {
                           Recherche d'antigène de Chlamydia trachomatis
                         </label>
                         <select
-                          className="select select-bordered"
+                          className="select select-bordered w-full sm:w-auto"
                           value={
                             formData.observations.rechercheChlamydia
                               .rechercheAntigeneChlamydiaTrochomatis
@@ -5733,7 +5733,7 @@ if (data.data.exceptions) {
                           Nature du prélèvement pour Mycoplasmes
                         </label>
                         <select
-                          className="select select-bordered"
+                          className="select select-bordered w-full sm:w-auto"
                           value={
                             formData.observations.rechercheMycoplasmes
                               .naturePrelevement
@@ -5757,7 +5757,7 @@ if (data.data.exceptions) {
                           Recherche d'Ureaplasma urealyticum
                         </label>
                         <select
-                          className="select select-bordered"
+                          className="select select-bordered w-full sm:w-auto"
                           value={
                             formData.observations.rechercheMycoplasmes
                               .rechercheUreaplasmaUrealyticum
@@ -5779,7 +5779,7 @@ if (data.data.exceptions) {
                           Recherche de Mycoplasma hominis
                         </label>
                         <select
-                          className="select select-bordered"
+                          className="select select-bordered w-full sm:w-auto"
                           value={
                             formData.observations.rechercheMycoplasmes
                               .rechercheMycoplasmaHominis
@@ -5803,9 +5803,9 @@ if (data.data.exceptions) {
                     <div className="divider"></div>
                     {/* conclusion */}
                     <div>
-                      <label>Conclusion / Commentaire</label>
+                      <label className="block mb-1 px-1 lg:inline lg:mb-0 lg:px-0">Conclusion / Commentaire</label>
                       <select
-                        className="select select-bordered w-[250px] "
+                        className="select select-bordered w-full lg:w-[250px] max-lg:h-auto max-lg:whitespace-normal max-lg:py-2 max-lg:leading-5"
                         value={selectedConclusion}
                         onChange={(e) => setSelectedConclusion(e.target.value)}
                         disabled={!formData.testId} // Désactivez le select si aucun test n'est sélectionné
@@ -5830,10 +5830,10 @@ if (data.data.exceptions) {
                   une conclusion choisie a l'ajout ne peut plus etre changee
                   ni retiree). */}
               {currentView !== 'complexe' && (
-                <div className="form-control">
+                <div className="form-control max-lg:mt-2">
                   <label className="label">Conclusion / Commentaire</label>
                   <select
-                    className="select select-bordered w-full max-w-md"
+                    className="select select-bordered w-full max-w-md max-lg:max-w-none max-lg:h-auto max-lg:whitespace-normal max-lg:py-2 max-lg:leading-5"
                     value={selectedConclusion || ''}
                     onChange={(e) => setSelectedConclusion(e.target.value)}
                     disabled={!formData.testId}
@@ -5874,9 +5874,9 @@ if (data.data.exceptions) {
                 />
               </div>
 
-              <div className="modal-action sticky bottom-0 bg-base-100 pt-3 mt-3 border-t border-base-300">
+              <div className="modal-action sticky bottom-0 bg-base-100 pt-3 mt-3 border-t border-base-300 max-sm:!flex-row">
                 <button
-                  className="btn btn-primary"
+                  className="btn btn-primary max-sm:!w-auto max-sm:flex-1"
                   type="submit"
                   disabled={isLoading}
                 >
@@ -5888,7 +5888,7 @@ if (data.data.exceptions) {
                 </button>
                 <button
                   type="button"
-                  className="btn"
+                  className="btn max-sm:!ml-0 max-sm:!w-auto"
                   onClick={() => setShowModal(false)}
                 >
                   Annuler

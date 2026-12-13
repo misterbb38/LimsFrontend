@@ -37,8 +37,8 @@ function DetailEtiquettes({ partner, colSpan, onUpdated }) {
   const lignes = Array.isArray(partner?.etiquettes) ? partner.etiquettes : []
   if (lignes.length === 0) {
     return (
-      <tr>
-        <td colSpan={colSpan} className="bg-base-200 text-sm italic opacity-70">
+      <tr className="max-md:!border-0 max-md:!bg-transparent max-md:!p-0">
+        <td colSpan={colSpan} className="bg-base-200 text-sm italic opacity-70 max-md:rounded-xl max-md:!p-3">
           Aucun dossier sur la période.
         </td>
       </tr>
@@ -47,10 +47,13 @@ function DetailEtiquettes({ partner, colSpan, onUpdated }) {
   const triees = [...lignes].sort(
     (a, b) => new Date(a.createdAt) - new Date(b.createdAt)
   )
+  // Telephone : le detail est un bloc gris sous la carte du partenaire ;
+  // chaque dossier y est une carte (patient en titre, bouton de date a
+  // cote de la date).
   return (
-    <tr>
-      <td colSpan={colSpan} className="bg-base-200 p-0">
-        <table className="table table-sm w-full">
+    <tr className="max-md:!border-0 max-md:!bg-transparent max-md:!p-0">
+      <td colSpan={colSpan} className="bg-base-200 p-0 max-md:rounded-xl max-md:!p-2">
+        <table className="table table-sm w-full table-cartes">
           <thead>
             <tr>
               <th>Date de facturation</th>
@@ -63,17 +66,30 @@ function DetailEtiquettes({ partner, colSpan, onUpdated }) {
           </thead>
           <tbody>
             {triees.map((e) => (
-              <tr key={e._id}>
-                <td>{fmtDate(e.createdAt)}</td>
-                <td>{e.analyse?.identifiant || '-'}</td>
-                <td>
+              <tr
+                key={e._id}
+                className="max-md:!flex max-md:flex-wrap max-md:items-center max-md:gap-x-2 max-md:last:!mb-0"
+              >
+                <td data-label="Facturation" className="max-md:-order-1 max-md:flex-1">
+                  {fmtDate(e.createdAt)}
+                </td>
+                <td data-label="Dossier" className="whitespace-nowrap max-md:w-full">
+                  {e.analyse?.identifiant || '-'}
+                </td>
+                <td data-titre className="max-md:-order-2 max-md:w-full">
                   {[e.analyse?.user?.prenom, e.analyse?.user?.nom]
                     .filter(Boolean)
                     .join(' ') || '-'}
                 </td>
-                <td>{e.sommeAPayer}</td>
-                <td>{e.statusPayement}</td>
-                <td>
+                <td data-label="Somme" className="max-md:w-full">
+                  {e.sommeAPayer}
+                </td>
+                <td data-label="Statut" className="max-md:w-full">
+                  {e.statusPayement}
+                </td>
+                {/* data-plein : la fenetre de date s'ouvre dans cette
+                    cellule, son texte doit rester aligne a gauche. */}
+                <td data-plein className="max-md:-order-1 max-md:flex-none">
                   <EditDateEtiquetteButton
                     etiquette={e}
                     onUpdated={onUpdated}
@@ -262,14 +278,15 @@ function PartenaireFacture() {
   }
 
   return (
-    <div className="base-content bg-base-100 mx-auto p-4 min-h-[800px]">
+    <div className="base-content bg-base-100 mx-auto px-3 pt-4 pb-20 sm:px-4 lg:pb-4 min-h-[800px]">
       <Chatbot />
       <NavigationBreadcrumb pageName="Partenaires" />
       <div className="divider"></div>
 
-      <div className="flex flex-wrap gap-4 items-center">
+      {/* Telephone : filtres sur deux colonnes, partenaire et choix de vue en pleine largeur */}
+      <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:gap-4 items-center">
         <select
-          className="select select-bordered"
+          className="select select-bordered w-full sm:w-auto"
           value={mois}
           onChange={(e) => {
             setMois(e.target.value)
@@ -302,33 +319,33 @@ function PartenaireFacture() {
 
         <input
           type="number"
-          className="input input-bordered w-32"
+          className="input input-bordered w-full sm:w-32"
           placeholder="Année"
           value={annee}
           onChange={(e) => setAnnee(e.target.value)}
         />
 
-        <label className="flex items-center gap-1 text-sm">
+        <label className="flex flex-col items-stretch gap-1 text-sm sm:flex-row sm:items-center">
           Du
           <input
             type="date"
-            className="input input-bordered"
+            className="input input-bordered w-full sm:w-auto"
             value={dateDebut}
             onChange={(e) => setDateDebut(e.target.value)}
           />
         </label>
-        <label className="flex items-center gap-1 text-sm">
+        <label className="flex flex-col items-stretch gap-1 text-sm sm:flex-row sm:items-center">
           Au
           <input
             type="date"
-            className="input input-bordered"
+            className="input input-bordered w-full sm:w-auto"
             value={dateFin}
             onChange={(e) => setDateFin(e.target.value)}
           />
         </label>
 
         <select
-          className="select select-bordered"
+          className="select select-bordered col-span-2 w-full max-w-full sm:w-auto"
           value={selectedPartner}
           onChange={(e) => setSelectedPartner(e.target.value)}
         >
@@ -341,7 +358,7 @@ function PartenaireFacture() {
         </select>
 
         <select
-          className="select select-bordered"
+          className="select select-bordered w-full sm:w-auto"
           value={selectedType}
           onChange={(e) => setSelectedType(e.target.value)}
         >
@@ -375,15 +392,15 @@ function PartenaireFacture() {
         )}
 
         {/* Toggle vue Simple / Groupée */}
-        <div className="join ml-auto">
+        <div className="join col-span-2 w-full sm:ml-auto sm:w-auto">
           <button
-            className={`btn join-item ${viewMode === 'simple' ? 'btn-primary' : 'btn-outline'}`}
+            className={`btn join-item flex-1 sm:flex-none ${viewMode === 'simple' ? 'btn-primary' : 'btn-outline'}`}
             onClick={() => setViewMode('simple')}
           >
             Vue simple
           </button>
           <button
-            className={`btn join-item ${viewMode === 'groupe' ? 'btn-primary' : 'btn-outline'}`}
+            className={`btn join-item flex-1 sm:flex-none ${viewMode === 'groupe' ? 'btn-primary' : 'btn-outline'}`}
             onClick={() => setViewMode('groupe')}
           >
             Vue groupée
@@ -399,7 +416,9 @@ function PartenaireFacture() {
         </div>
       ) : viewMode === 'simple' ? (
         <div className="overflow-x-auto">
-          <table className="table w-full">
+          {/* Telephone : une carte par partenaire, avec en tete le
+              chevron, le nom et le bouton PDF sur une meme ligne. */}
+          <table className="table w-full table-cartes md:max-lg:[&_td]:px-2 md:max-lg:[&_th]:whitespace-normal md:max-lg:[&_th]:px-2 md:max-lg:[&_th]:!text-base">
             <thead>
               <tr>
                 <th className="font-bold text-lg text-base-content w-8"></th>
@@ -425,8 +444,8 @@ function PartenaireFacture() {
                 const isOpen = !!expandedPartners[partner.partenaireId]
                 return (
                   <Fragment key={partner.partenaireId}>
-                    <tr>
-                      <td>
+                    <tr className="max-md:!flex max-md:flex-wrap max-md:items-center max-md:gap-x-2">
+                      <td className="max-md:-order-2 max-md:flex-none">
                         <button
                           className="btn btn-ghost btn-xs"
                           onClick={() => togglePartner(partner.partenaireId)}
@@ -440,14 +459,22 @@ function PartenaireFacture() {
                           {isOpen ? '▼' : '▶'}
                         </button>
                       </td>
-                      <td>{partner.partenaire}</td>
-                      <td>{partner.typePartenaire}</td>
-                      <td>{partner.totalSomme}</td>
-                      <td>{partner.count}</td>
-                      <td className="text-sm">
+                      <td data-titre className="max-md:-order-2 max-md:min-w-0 max-md:flex-1">
+                        {partner.partenaire}
+                      </td>
+                      <td data-label="Type partenaire" className="max-md:w-full">
+                        {partner.typePartenaire}
+                      </td>
+                      <td data-label="Somme" className="max-md:w-full">
+                        {partner.totalSomme}
+                      </td>
+                      <td data-label="Nb factures" className="max-md:w-full">
+                        {partner.count}
+                      </td>
+                      <td data-label="Période" className="text-sm max-md:w-full">
                         {periode(partner.premiereDate, partner.derniereDate)}
                       </td>
-                      <td>
+                      <td className="max-md:-order-1 max-md:flex-none">
                         <GenerateFacturePartenaire
                           partner={partner}
                           mois={mois}
@@ -472,7 +499,7 @@ function PartenaireFacture() {
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="table w-full">
+          <table className="table w-full table-cartes md:max-lg:[&_td]:px-2 md:max-lg:[&_th]:whitespace-normal md:max-lg:[&_th]:px-2 md:max-lg:[&_th]:!text-base">
             <thead>
               <tr>
                 <th className="font-bold text-lg text-base-content w-8"></th>
@@ -507,9 +534,9 @@ function PartenaireFacture() {
                 return (
                   <Fragment key={g.key}>
                     <tr
-                      className={hasMultiple ? 'font-semibold bg-base-200' : ''}
+                      className={`max-md:!flex max-md:flex-wrap max-md:items-center max-md:gap-x-2 ${hasMultiple ? 'font-semibold bg-base-200' : ''}`}
                     >
-                      <td>
+                      <td className="max-md:-order-2 max-md:flex-none">
                         {hasMultiple ? (
                           <button
                             className="btn btn-ghost btn-xs"
@@ -534,15 +561,25 @@ function PartenaireFacture() {
                           </button>
                         )}
                       </td>
-                      <td>{g.name}</td>
-                      <td>{g.dominantType}</td>
-                      <td>{g.totalSomme}</td>
-                      <td>{g.totalCount}</td>
-                      <td className="text-sm">
+                      <td data-titre className="max-md:-order-2 max-md:min-w-0 max-md:flex-1">
+                        {g.name}
+                      </td>
+                      <td data-label="Type partenaire" className="max-md:w-full">
+                        {g.dominantType}
+                      </td>
+                      <td data-label="Somme totale" className="max-md:w-full">
+                        {g.totalSomme}
+                      </td>
+                      <td data-label="Nb factures" className="max-md:w-full">
+                        {g.totalCount}
+                      </td>
+                      <td data-label="Période" className="text-sm max-md:w-full">
                         {periode(g.premiereDate, g.derniereDate)}
                       </td>
-                      <td>{g.filiales.length}</td>
-                      <td>
+                      <td data-label="Filiales" className="max-md:w-full">
+                        {g.filiales.length}
+                      </td>
+                      <td className="max-md:-order-1 max-md:flex-none">
                         {hasMultiple ? (
                           <GenerateFactureGroupePartenaire
                             group={g}
@@ -573,8 +610,9 @@ function PartenaireFacture() {
                     {hasMultiple && isOpen
                       ? g.filiales.map((p) => (
                           <Fragment key={p.partenaireId}>
-                            <tr className="bg-base-100">
-                              <td>
+                            {/* Telephone : carte de filiale en retrait sous son groupe */}
+                            <tr className="bg-base-100 max-md:ml-4 max-md:!flex max-md:flex-wrap max-md:items-center max-md:gap-x-2">
+                              <td className="max-md:-order-2 max-md:flex-none">
                                 <button
                                   className="btn btn-ghost btn-xs"
                                   onClick={() => togglePartner(p.partenaireId)}
@@ -585,15 +623,23 @@ function PartenaireFacture() {
                                     : '▶'}
                                 </button>
                               </td>
-                              <td className="pl-8">↳ {p.partenaire}</td>
-                              <td>{p.typePartenaire}</td>
-                              <td>{p.totalSomme}</td>
-                              <td>{p.count}</td>
-                              <td className="text-sm">
+                              <td data-titre className="pl-8 max-md:-order-2 max-md:min-w-0 max-md:flex-1">
+                                ↳ {p.partenaire}
+                              </td>
+                              <td data-label="Type partenaire" className="max-md:w-full">
+                                {p.typePartenaire}
+                              </td>
+                              <td data-label="Somme" className="max-md:w-full">
+                                {p.totalSomme}
+                              </td>
+                              <td data-label="Nb factures" className="max-md:w-full">
+                                {p.count}
+                              </td>
+                              <td data-label="Période" className="text-sm max-md:w-full">
                                 {periode(p.premiereDate, p.derniereDate)}
                               </td>
                               <td></td>
-                              <td>
+                              <td className="max-md:-order-1 max-md:flex-none">
                                 <GenerateFacturePartenaire
                                   partner={p}
                                   mois={mois}

@@ -109,7 +109,11 @@ function EditPartenaireButton({ partenaireId, onpartenaireUpdated }) {
 
   return (
     <>
-      <button className="btn btn-secondary" onClick={() => setShowModal(true)}>
+      <button
+        className="btn btn-secondary"
+        aria-label="Modifier"
+        onClick={() => setShowModal(true)}
+      >
         <FontAwesomeIcon icon={faEdit} />
       </button>
       {showModal && (
@@ -167,12 +171,15 @@ function EditPartenaireButton({ partenaireId, onpartenaireUpdated }) {
                 </select>
               </div>
               {renderError('typePartenaire')}
+              {/* Telephone : boutons empiles, Enregistrer au-dessus comme
+                  dans les autres fenetres ; sans la marge de DaisyUI, qui
+                  pousse le second bouton hors de la fenetre. */}
               <div className="modal-action">
-                <button className="btn btn-primary" type="submit">
+                <button className="btn btn-primary max-sm:order-1" type="submit">
                   Enregistrer
                 </button>
                 <button
-                  className="btn btn-ghost"
+                  className="btn btn-ghost max-sm:!ml-0"
                   onClick={() => setShowModal(false)}
                 >
                   Annuler

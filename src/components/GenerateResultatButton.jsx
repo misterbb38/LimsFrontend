@@ -801,6 +801,7 @@ const GenerateResultatButton = forwardRef(function GenerateResultatButton(
         className="btn btn-primary btn-sm"
         onClick={generatePDF}
         title="Télécharger le PDF"
+        aria-label="Télécharger le PDF"
       >
         <FontAwesomeIcon icon={faDownload} />
       </button>
@@ -808,6 +809,7 @@ const GenerateResultatButton = forwardRef(function GenerateResultatButton(
         className="btn btn-outline btn-sm"
         onClick={generateWord}
         title="Télécharger le Word éditable"
+        aria-label="Télécharger le Word éditable"
       >
         <FontAwesomeIcon icon={faFileWord} />
       </button>

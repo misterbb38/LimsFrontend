@@ -19,9 +19,10 @@ function FiltreEtiquette({ onFilter }) {
   }
 
   return (
-    <div>
+    // Telephone : champs empiles en pleine largeur, date et mois cote a cote.
+    <div className="grid grid-cols-2 gap-2 sm:block">
       <input
-        className=" base-content bg-base-100 input input-bordered input-primary w-auto max-w-xs mx-2"
+        className=" base-content bg-base-100 input input-bordered input-primary col-span-2 w-full max-w-none mx-0 sm:w-auto sm:max-w-xs sm:mx-2"
         type="text"
         name="identifiantAnalyse"
         placeholder="Identifiant Analyse"
@@ -29,7 +30,7 @@ function FiltreEtiquette({ onFilter }) {
         onChange={handleInputChange}
       />
       <input
-        className=" base-content bg-base-100 input input-bordered input-primary w-auto max-w-xs mx-2"
+        className=" base-content bg-base-100 input input-bordered input-primary col-span-2 w-full max-w-none mx-0 sm:w-auto sm:max-w-xs sm:mx-2"
         type="text"
         name="nomPartenaire"
         placeholder="Nom Partenaire"
@@ -37,7 +38,7 @@ function FiltreEtiquette({ onFilter }) {
         onChange={handleInputChange}
       />
       <input
-        className=" base-content bg-base-100 input input-bordered input-primary w-auto max-w-xs mx-2"
+        className=" base-content bg-base-100 input input-bordered input-primary col-span-2 w-full max-w-none mx-0 sm:w-auto sm:max-w-xs sm:mx-2"
         type="text"
         name="typePartenaire"
         placeholder="Type Partenaire"
@@ -45,7 +46,7 @@ function FiltreEtiquette({ onFilter }) {
         onChange={handleInputChange}
       />
       <input
-        className=" base-content bg-base-100 input input-bordered input-primary w-auto max-w-xs mx-2"
+        className=" base-content bg-base-100 input input-bordered input-primary w-full min-w-0 max-w-none mx-0 sm:w-auto sm:max-w-xs sm:mx-2"
         type="date"
         name="date"
         placeholder="Date"
@@ -53,7 +54,7 @@ function FiltreEtiquette({ onFilter }) {
         onChange={handleInputChange}
       />
       <input
-        className=" base-content bg-base-100 input input-bordered input-primary w-auto max-w-xs mx-2"
+        className=" base-content bg-base-100 input input-bordered input-primary w-full min-w-0 max-w-none mx-0 sm:w-auto sm:max-w-xs sm:mx-2"
         type="number"
         name="mois"
         placeholder="Mois (MM)"
@@ -64,7 +65,7 @@ function FiltreEtiquette({ onFilter }) {
       />
 
       <button
-        className="btn btn-outline btn-primary w-auto mx-2"
+        className="btn btn-outline btn-primary col-span-2 w-full mx-0 sm:w-auto sm:mx-2"
         onClick={handleFilter}
       >
         Filtrer

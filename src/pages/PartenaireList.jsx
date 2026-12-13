@@ -109,10 +109,10 @@ function PartenaireList() {
   }
 
   return (
-    <div className="base-content bg-base-100 mx-auto p-4 min-h-[800px]">
+    <div className="base-content bg-base-100 mx-auto px-3 py-4 sm:px-4 min-h-[800px]">
       <NavigationBreadcrumb pageName="Partenaire" />
       <button
-        className="btn"
+        className="btn w-full sm:w-auto"
         onClick={() => document.getElementById('my_modal_3').showModal()}
       >
         Ajouter un nouveau partenaire
@@ -139,7 +139,7 @@ function PartenaireList() {
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="table w-full">
+          <table className="table w-full table-cartes">
             <thead>
               <tr>
                 <th className="font-bold text-lg text-base-content">Nom</th>
@@ -161,18 +161,22 @@ function PartenaireList() {
               )}
               {displayedPartenaires.map((partenaire) => (
                 <tr key={partenaire._id}>
-                  <td>{partenaire.nom}</td>
-                  <td>{partenaire.typePartenaire}</td>
-                  <td>{partenaire.telephone}</td>
+                  <td data-titre>{partenaire.nom}</td>
+                  <td data-label="Type">{partenaire.typePartenaire}</td>
+                  <td data-label="Telephone">{partenaire.telephone}</td>
 
-                  <td>
-                    <div className="flex space-x-1">
+                  <td data-plein>
+                    {/* Sous 1024px : gap et non space-x, dont la marge decale
+                        aussi la fenetre de modification (hors de l'ecran sur
+                        telephone). */}
+                    <div className="flex justify-end gap-2 md:justify-start md:gap-1 lg:gap-0 lg:space-x-1">
                       <EditpartenaireButton
                         partenaireId={partenaire._id}
                         onpartenaireUpdated={refreshpartenaires}
                       />
                       <button
                         className="btn btn-error"
+                        aria-label="Supprimer"
                         onClick={() => {
                           if (window.confirm('Supprimer ce partenaire ?'))
                             deletepartenaire(partenaire._id)

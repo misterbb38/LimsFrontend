@@ -62,11 +62,12 @@ function Notifications() {
   }
 
   return (
-    <div className="bg-base-100 p-4 min-h-[800px]">
+    <div className="bg-base-100 p-3 sm:p-4 min-h-[800px]">
       <h3 className="text-lg font-semibold mb-4">Notifications</h3>
       <p>Vous avez {unreadCount} notification(s) non lue(s).</p>
       <div className="overflow-x-auto">
-        <table className="table w-full">
+        {/* Telephone : une carte par notification. */}
+        <table className="table w-full table-cartes max-md:mt-3">
           <thead>
             <tr>
               <th>Message</th>
@@ -78,12 +79,18 @@ function Notifications() {
           <tbody>
             {notifications.map((notification) => (
               <tr key={notification._id}>
-                <td>{notification.message}</td>
-                <td>{new Date(notification.createdAt).toLocaleDateString()}</td>
-                <td>{notification.read ? 'Lu' : 'Non lu'}</td>
-                <td>
+                <td className="break-words" data-plein>
+                  {notification.message}
+                </td>
+                <td data-label="Date">
+                  {new Date(notification.createdAt).toLocaleDateString()}
+                </td>
+                <td data-label="Status">
+                  {notification.read ? 'Lu' : 'Non lu'}
+                </td>
+                <td data-plein>
                   <button
-                    className={`btn ${notification.read ? 'btn-error' : 'btn-primary'} btn-xs`}
+                    className={`btn ${notification.read ? 'btn-error' : 'btn-primary'} btn-xs w-full md:w-auto`}
                     onClick={() =>
                       markNotification(notification._id, !notification.read)
                     }

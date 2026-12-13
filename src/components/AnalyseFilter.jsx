@@ -23,9 +23,11 @@ function FiltreAnalyse({ onFilter }) {
   }
 
   return (
-    <div className="filter-factures  base-content bg-base-100 ">
+    // Telephone : filtres empiles ; tablette : trois par rangee ; ordinateur :
+    // disposition d'origine (champs a la suite).
+    <div className="filter-factures  base-content bg-base-100 grid grid-cols-1 gap-2 sm:grid-cols-3 lg:block">
       <input
-        className=" base-content bg-base-100 input input-bordered input-primary w-auto max-w-xs mx-2"
+        className=" base-content bg-base-100 input input-bordered input-primary w-full lg:w-auto lg:max-w-xs lg:mx-2"
         type="text"
         name="name"
         placeholder="Prenom du patient"
@@ -33,7 +35,7 @@ function FiltreAnalyse({ onFilter }) {
         onChange={handleInputChange}
       />
       <input
-        className=" base-content bg-base-100 input input-bordered input-primary w-auto max-w-xs mx-2"
+        className=" base-content bg-base-100 input input-bordered input-primary w-full lg:w-auto lg:max-w-xs lg:mx-2"
         type="text"
         name="identifiant"
         placeholder="Num dossier"
@@ -41,7 +43,7 @@ function FiltreAnalyse({ onFilter }) {
         onChange={handleInputChange}
       />
       <input
-        className=" base-content bg-base-100 input input-bordered input-primary w-auto max-w-xs mx-2"
+        className=" base-content bg-base-100 input input-bordered input-primary w-full lg:w-auto lg:max-w-xs lg:mx-2"
         type="text"
         name="nip"
         placeholder="nip du patient"
@@ -49,17 +51,19 @@ function FiltreAnalyse({ onFilter }) {
         onChange={handleInputChange}
       />
       <input
-        className=" base-content bg-base-100 input input-bordered input-primary w-auto max-w-xs mx-2"
+        className=" base-content bg-base-100 input input-bordered input-primary w-full lg:w-auto lg:max-w-xs lg:mx-2"
         type="date"
         name="date"
         placeholder="Choisis une date"
+        aria-label="Choisis une date"
         value={filters.date}
         onChange={handleInputChange}
       />
 
       <select
-        className=" base-content bg-base-100 select select-bordered select-primary w-auto max-w-xs mx-2"
+        className=" base-content bg-base-100 select select-bordered select-primary w-full lg:w-auto lg:max-w-xs lg:mx-2"
         name="status"
+        aria-label="Choisir un statut"
         value={filters.status}
         onChange={handleInputChange}
       >
@@ -76,7 +80,7 @@ function FiltreAnalyse({ onFilter }) {
         <option value="Validation technique">Validation technique</option>
       </select>
       <button
-        className="btn btn-outline btn-primary w-auto mx-2"
+        className="btn btn-outline btn-primary w-full lg:w-auto lg:mx-2"
         onClick={handleFilter}
       >
         Filtrer

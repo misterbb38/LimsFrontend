@@ -120,69 +120,76 @@ function TopBar({ toggleSidebar, isSidebarOpen }) {
   }
 
   return (
-    <div className="flex items-center justify-between bg-base-300 p-4 shadow">
-      {/* Bouton de menu pour mobile */}
+    <div className="flex items-center justify-between gap-2 bg-base-300 px-2 py-2 shadow sm:px-4 sm:py-4">
+      {/* Bouton du menu : ouvre le tiroir sur telephone / tablette, replie
+          la colonne sur ordinateur. */}
       <button
+        type="button"
         onClick={() => toggleSidebar && toggleSidebar()}
-        className="p-2 text-base-content "
+        className="btn btn-ghost btn-circle text-base-content"
+        aria-label="Menu"
       >
-        {isSidebarOpen ? <FiChevronLeft size={24} /> : <FiMenu size={24} />}
+        <FiMenu size={24} className="lg:hidden" />
+        <span className="hidden lg:inline">
+          {isSidebarOpen ? <FiChevronLeft size={24} /> : <FiMenu size={24} />}
+        </span>
       </button>
 
-      {/* Champ de recherche uniquement visible sur les écrans plus grands */}
-      {/* <div className="hidden md:flex flex-grow mx-4">
-        <FiSearch className="text-base-content mr-2" size={20} />
-        <input
-          className="flex-grow border-2 border-base-300 bg-base-200 h-10 px-5 rounded-lg text-sm focus:outline-none"
-          type="search"
-          placeholder="Type to search..."
-        />
-      </div> */}
-
-      <div className="flex items-center">
+      <div className="flex min-w-0 items-center gap-1 sm:gap-2">
         {/* Seul l'espace du personnel a une page de notifications. */}
-        <div
-          className={`relative mx-4 indicator ${baseEspace === '/dash' ? '' : 'hidden'}`}
+        <button
+          type="button"
+          className={`btn btn-ghost btn-circle text-base-content ${baseEspace === '/dash' ? '' : 'hidden'}`}
+          aria-label="Notifications"
+          onClick={() => {
+            if (baseEspace === '/dash') navigate('/dash/notification')
+          }}
         >
-          <FiBell
-            className="cursor-pointer text-base-content"
-            size={24}
-            onClick={() => {
-              // Seul l'espace du personnel a une page de notifications.
-              if (baseEspace === '/dash') navigate('/dash/notification')
-            }}
-          />
-          {/* {unreadCount > 0 && (
-    <span className="indicator-item badge badge-secondary">{unreadCount}</span>
-  )} */}
-          {unreadCount > 0 && (
-            <span className="indicator-item badge badge-primary">
-              {unreadCount}
-            </span>
-          )}
-        </div>
+          <span className="indicator">
+            <FiBell size={24} />
+            {unreadCount > 0 && (
+              <span className="indicator-item badge badge-primary">
+                {unreadCount}
+              </span>
+            )}
+          </span>
+        </button>
 
-        <div className="relative mx-4">
-          <FiSettings
-            className="cursor-pointer text-base-content"
-            size={24}
+        <div className="relative">
+          <button
+            type="button"
+            className="btn btn-ghost btn-circle text-base-content"
+            aria-label="Réglages et déconnexion"
+            aria-expanded={isSettingsMenuOpen}
             onClick={() => setIsSettingsMenuOpen(!isSettingsMenuOpen)}
-          />
+          >
+            <FiSettings size={24} />
+          </button>
           {isSettingsMenuOpen && (
-            <div className="absolute right-0 mt-2 py-2 w-48 bg-base-100 rounded-md shadow-xl z-50">
+            <div className="absolute right-0 z-50 mt-2 w-56 max-w-[calc(100vw-1rem)] rounded-md bg-base-100 py-2 shadow-xl">
+              {/* Sur petit ecran le nom n'est pas dans la barre : on le
+                  rappelle en tete du menu. */}
+              <div className="border-b border-base-300 px-4 pb-2 md:hidden">
+                <div className="truncate font-medium text-base-content">
+                  {user.nom}
+                </div>
+                <div className="text-xs text-base-content/60">
+                  {user.userType}
+                </div>
+              </div>
               <a
                 onClick={() => {
                   // Navigation interne (un lien href rechargeait toute l'app).
                   setIsSettingsMenuOpen(false)
                   navigate(`${baseEspace}/parametre`)
                 }}
-                className="block px-4 py-2 text-sm text-base-content hover:bg-base-200 cursor-pointer"
+                className="flex min-h-[2.75rem] cursor-pointer items-center px-4 py-2 text-sm text-base-content hover:bg-base-200 md:min-h-0"
               >
                 Réglages
               </a>
               <a
                 onClick={handleLogout}
-                className="block px-4 py-2 text-sm text-base-content hover:bg-base-200 cursor-pointer"
+                className="flex min-h-[2.75rem] cursor-pointer items-center px-4 py-2 text-sm text-base-content hover:bg-base-200 md:min-h-0"
               >
                 Déconnexion
               </a>
@@ -190,7 +197,7 @@ function TopBar({ toggleSidebar, isSidebarOpen }) {
           )}
         </div>
 
-        <label className="  lg:hidden cursor-pointer grid place-items-center">
+        <label className="grid min-h-[2.75rem] cursor-pointer place-items-center px-1 md:hidden">
           <input
             type="checkbox"
             value="synthwave"
@@ -230,7 +237,7 @@ function TopBar({ toggleSidebar, isSidebarOpen }) {
         {/* Informations de l'utilisateur uniquement pour les écrans plus grands */}
 
         <div className="hidden md:flex items-center ml-4">
-          <div className="dropdown z-50">
+          <div className="dropdown dropdown-end z-50">
             <div tabIndex={0} role="button" className="btn m-1">
               Theme
               <svg

@@ -489,7 +489,7 @@ if (pc2Quantity > 0) formData.append('pc2', pc2Quantity * 4000)
                   value={numeroTest}
                   onChange={(e) => setNumeroTest(e.target.value)}
                   required
-                  className="input input-bordered input-warning w-full max-w-xs"
+                  className="input input-bordered input-warning w-full sm:max-w-xs"
                 />
               </div>
             )}
@@ -504,13 +504,13 @@ if (pc2Quantity > 0) formData.append('pc2', pc2Quantity * 4000)
               placeholder="Rechercher un patient..."
               value={searchTermPatient}
               onChange={(e) => setSearchTermPatient(e.target.value)}
-              className="input input-bordered input-primary w-full max-w-xs"
+              className="input input-bordered input-primary w-full sm:max-w-xs"
             />
             <label className="label">
               <span className="label-text">Patient</span>
             </label>
             <select
-              className="select select-primary w-full max-w-xs"
+              className="select select-primary w-full sm:max-w-xs"
               id="userSelect"
               onChange={handleUserChange}
               value={selectedUserId}
@@ -535,13 +535,13 @@ if (pc2Quantity > 0) formData.append('pc2', pc2Quantity * 4000)
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               autoFocus
-              className="input input-bordered input-primary w-full max-w-xs"
+              className="input input-bordered input-primary w-full sm:max-w-xs"
             />
             <label className="label">
               <span className="label-text">Paramettre</span>
             </label>
             <select
-              className="select select-primary w-full max-w-xs"
+              className="select select-primary w-full sm:max-w-xs"
               onChange={(e) => {
                 handleTestSelection(e.target.value)
                 // Deselectionne l'option : un test retire peut etre rechoisi.
@@ -558,16 +558,19 @@ if (pc2Quantity > 0) formData.append('pc2', pc2Quantity * 4000)
                 </option>
               ))}
             </select>
+            {/* Ecran tactile : chaque parametre choisi est une rangee qui
+                passe a la ligne, avec une croix de 44px (pleine largeur
+                sur telephone, pour que les croix soient alignees). */}
             <div className="flex flex-wrap gap-2 mt-2">
               {selectedTests.map((test) => (
                 <div
                   key={test._id}
-                  className="badge badge-primary badge-outline"
+                  className="badge badge-primary badge-outline max-lg:h-auto max-lg:min-h-[2.75rem] max-lg:justify-between max-lg:gap-1 max-lg:whitespace-normal max-lg:break-words max-lg:py-0 max-lg:pl-3 max-lg:pr-0 max-lg:text-left max-sm:w-full"
                 >
                   {test.nom}
                   <FontAwesomeIcon
                     icon={faTimes}
-                    className="ml-2 cursor-pointer"
+                    className="ml-2 cursor-pointer max-lg:ml-0 max-lg:h-4 max-lg:w-4 max-lg:shrink-0 max-lg:p-3.5"
                     onClick={() => handleTestRemoval(test._id)}
                   />
                 </div>
@@ -614,11 +617,12 @@ if (pc2Quantity > 0) formData.append('pc2', pc2Quantity * 4000)
                 (assurance/ipm/sococim avec couverture, ou clinique au
                 prixClinique). */}
             <div className="form-control">
-              <label className="cursor-pointer label">
+              {/* Telephone : la question au-dessus, Oui / Non dessous. */}
+              <label className="cursor-pointer label max-sm:flex-col max-sm:items-start">
                 <span className="label-text">
                   Le patient a-t-il un partenaire ?
                 </span>
-                <div className="flex mt-2">
+                <div className="flex mt-2 max-lg:items-center">
                   <input
                     className="radio radio-primary"
                     type="radio"
@@ -628,7 +632,7 @@ if (pc2Quantity > 0) formData.append('pc2', pc2Quantity * 4000)
                   />{' '}
                   <span className="ml-2">Oui</span>
                   <input
-                    className="radio radio-primary ml-4"
+                    className="radio radio-primary ml-4 max-lg:ml-8"
                     type="radio"
                     value="non"
                     checked={hasPartenaire === 'non'}
@@ -660,10 +664,10 @@ if (pc2Quantity > 0) formData.append('pc2', pc2Quantity * 4000)
                     placeholder="Filtrer les assurances..."
                     value={searchTermPartenaire}
                     onChange={(e) => setSearchTermPartenaire(e.target.value)}
-                    className="input input-bordered input-primary w-full max-w-xs mb-1"
+                    className="input input-bordered input-primary w-full sm:max-w-xs mb-1"
                   />
                   <select
-                    className="select select-primary w-full max-w-xs"
+                    className="select select-primary w-full sm:max-w-xs"
                     value={
                       selectedPartenaireType === 'assurance'
                         ? selectedPartenaireId
@@ -690,10 +694,10 @@ if (pc2Quantity > 0) formData.append('pc2', pc2Quantity * 4000)
                     placeholder="Filtrer IPM / Sococim..."
                     value={searchTermIpm}
                     onChange={(e) => setSearchTermIpm(e.target.value)}
-                    className="input input-bordered input-primary w-full max-w-xs mb-1"
+                    className="input input-bordered input-primary w-full sm:max-w-xs mb-1"
                   />
                   <select
-                    className="select select-primary w-full max-w-xs"
+                    className="select select-primary w-full sm:max-w-xs"
                     value={
                       ['ipm', 'sococim'].includes(selectedPartenaireType)
                         ? selectedPartenaireId
@@ -720,10 +724,10 @@ if (pc2Quantity > 0) formData.append('pc2', pc2Quantity * 4000)
                     placeholder="Filtrer les cliniques..."
                     value={searchTermClinique}
                     onChange={(e) => setSearchTermClinique(e.target.value)}
-                    className="input input-bordered input-primary w-full max-w-xs mb-1"
+                    className="input input-bordered input-primary w-full sm:max-w-xs mb-1"
                   />
                   <select
-                    className="select select-primary w-full max-w-xs"
+                    className="select select-primary w-full sm:max-w-xs"
                     value={selectedCliniqueId}
                     onChange={(e) => handleSelectClinique(e.target.value)}
                   >
@@ -748,7 +752,7 @@ if (pc2Quantity > 0) formData.append('pc2', pc2Quantity * 4000)
                     </label>
                     <input
                       type="number"
-                      className="input input-primary w-full max-w-xs"
+                      className="input input-primary w-full sm:max-w-xs"
                       value={pourcentageCouverture}
                       onChange={(e) => setPourcentageCouverture(e.target.value)}
                     />
@@ -788,7 +792,7 @@ if (pc2Quantity > 0) formData.append('pc2', pc2Quantity * 4000)
     min="0"
     value={pc1Quantity}
     onChange={(e) => setPc1Quantity(parseInt(e.target.value) || 0)}
-    className="input input-bordered input-primary w-full max-w-xs"
+    className="input input-bordered input-primary w-full sm:max-w-xs"
     placeholder="Ex: 2 pour sang + urine"
   />
   <span className="text-sm text-gray-600 mt-1">
@@ -805,7 +809,7 @@ if (pc2Quantity > 0) formData.append('pc2', pc2Quantity * 4000)
     min="0"
     value={pc2Quantity}
     onChange={(e) => setPc2Quantity(parseInt(e.target.value) || 0)}
-    className="input input-bordered input-primary w-full max-w-xs"
+    className="input input-bordered input-primary w-full sm:max-w-xs"
     placeholder="Nombre de prélèvements PC2"
   />
   <span className="text-sm text-gray-600 mt-1">
@@ -821,25 +825,25 @@ if (pc2Quantity > 0) formData.append('pc2', pc2Quantity * 4000)
               type="number"
               value={deplacement}
               onChange={(e) => setDeplacement(e.target.value)}
-              className="input input-bordered input-primary w-full max-w-xs"
+              className="input input-bordered input-primary w-full sm:max-w-xs"
             />
           </div>
 
           {/* Ajouter dans le formulaire, au-dessus du bouton de soumission */}
           <div>
-            <label className="cursor-pointer label">
+            <label className="cursor-pointer label max-sm:flex-col max-sm:items-start">
               <span className="label-text">Avez-vous une réduction ?</span>
-              <div>
+              <div className="max-sm:mt-2 max-sm:flex max-sm:items-center">
                 <input
                   type="radio"
-                  className="radio radio-primary ml-4"
+                  className="radio radio-primary ml-4 max-sm:ml-0"
                   name="hasReduction"
                   checked={hasReduction}
                   onChange={() => setHasReduction(true)}
                 />{' '}
                 <span className="ml-2">Oui</span>
                 <input
-                  className="radio radio-primary ml-4"
+                  className="radio radio-primary ml-4 max-lg:ml-8"
                   type="radio"
                   name="hasReduction"
                   checked={!hasReduction}
@@ -856,7 +860,7 @@ if (pc2Quantity > 0) formData.append('pc2', pc2Quantity * 4000)
                 <select
                   value={reductionType}
                   onChange={(e) => setReductionType(e.target.value)}
-                  className="select select-primary w-full max-w-xs"
+                  className="select select-primary w-full sm:max-w-xs"
                 >
                   <option value="pourcentage">Pourcentage</option>
                   <option value="montant">Montant</option>
@@ -868,7 +872,7 @@ if (pc2Quantity > 0) formData.append('pc2', pc2Quantity * 4000)
                   type="number"
                   value={reductionValue}
                   onChange={(e) => setReductionValue(e.target.value)}
-                  className="input input-primary w-full max-w-xs"
+                  className="input input-primary w-full sm:max-w-xs"
                 />
               </div>
             </>
@@ -879,7 +883,7 @@ if (pc2Quantity > 0) formData.append('pc2', pc2Quantity * 4000)
             </label>
             <input
               type="file"
-              className="file-input file-input-bordered file-input-primary w-full max-w-xs"
+              className="file-input file-input-bordered file-input-primary w-full sm:max-w-xs"
               onChange={handleOrdonnanceChange}
             />
           </div>
@@ -934,7 +938,7 @@ if (pc2Quantity > 0) formData.append('pc2', pc2Quantity * 4000)
             <div className="actions">
               <button
                 type="submit"
-                className="btn btn-primary mt-1"
+                className="btn btn-primary mt-4 w-full sm:mt-1 sm:w-auto"
                 disabled={isLoading}
               >
                 Enregistrer

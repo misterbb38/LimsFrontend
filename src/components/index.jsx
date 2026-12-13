@@ -299,19 +299,19 @@ const HomeContent = () => {
     : []
 
   return (
-    <div className="bg-base-100 p-4 md:p-6 min-h-screen">
+    <div className="bg-base-100 px-3 py-4 sm:p-4 md:p-6 min-h-screen">
       <NavigationBreadcrumb pageName="Accueil" />
 
       {/* Header bienvenue */}
-      <div className="bg-gradient-to-r from-primary to-secondary text-primary-content rounded-2xl p-6 shadow-lg mb-6">
-        <h1 className="text-2xl md:text-3xl font-bold">
+      <div className="bg-gradient-to-r from-primary to-secondary text-primary-content rounded-2xl p-4 sm:p-6 shadow-lg mb-4 sm:mb-6">
+        <h1 className="text-2xl md:text-3xl font-bold break-words">
           Bonjour {userInfo?.nom || ''} {userInfo?.prenom || ''}
         </h1>
         <p className="opacity-90 mt-1 capitalize">{today}</p>
       </div>
 
       {/* === KPIs PRINCIPAUX === */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
         <BigKpi
           icon={faCalendarDay}
           label="Analyses aujourd'hui"
@@ -343,7 +343,7 @@ const HomeContent = () => {
       </div>
 
       {/* === KPIs SECONDAIRES === */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4 sm:mb-6">
         <MiniKpi
           icon={faUsers}
           label="Patients du jour"
@@ -368,8 +368,8 @@ const HomeContent = () => {
       </div>
 
       {/* === GRAPHIQUES === */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
-        <Card title="Activité des 7 derniers jours" className="lg:col-span-2">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4 sm:mb-6">
+        <Card title="Activité des 7 derniers jours" className="lg:col-span-2 max-lg:[&_.recharts-wrapper]:overflow-hidden">
           <ResponsiveContainer width="100%" height={260}>
             <AreaChart data={stats.sept}>
               <defs>
@@ -407,7 +407,8 @@ const HomeContent = () => {
           </ResponsiveContainer>
         </Card>
 
-        <Card title="Statut des analyses">
+        {/* Camemberts, sous 1024px : l'etiquette du haut n'est plus rognee. */}
+        <Card title="Statut des analyses" className="max-lg:[&_.recharts-surface]:overflow-visible">
           <ResponsiveContainer width="100%" height={260}>
             <PieChart>
               <Pie
@@ -432,8 +433,12 @@ const HomeContent = () => {
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
-        <Card title="Top 5 tests cette semaine" icon={faFlask}>
+      {/* Tablette : deux graphiques cote a cote, la synthese sur toute la
+          largeur en dessous. */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4 sm:mb-6">
+        {/* L'infobulle s'ouvre a droite des libelles (140 + 10px) : sa
+            largeur est limitee a la place restante (170 = libelles + marges). */}
+        <Card title="Top 5 tests cette semaine" icon={faFlask} className="max-lg:[&_.recharts-wrapper]:overflow-hidden max-lg:[&_.recharts-tooltip-wrapper]:max-w-[calc(100%-170px)]">
           {stats.topTests.length === 0 ? (
             <div className="text-sm opacity-50 py-8 text-center">
               Aucune analyse cette semaine
@@ -464,7 +469,7 @@ const HomeContent = () => {
           )}
         </Card>
 
-        <Card title="Répartition patients" icon={faVenusMars}>
+        <Card title="Répartition patients" icon={faVenusMars} className="max-lg:[&_.recharts-surface]:overflow-visible">
           {dataSexe.length === 0 ? (
             <div className="text-sm opacity-50 py-8 text-center">
               Pas de données patients
@@ -492,7 +497,11 @@ const HomeContent = () => {
           )}
         </Card>
 
-        <Card title="Synthèse financière" icon={faMoneyBillWave}>
+        <Card
+          title="Synthèse financière"
+          icon={faMoneyBillWave}
+          className="md:col-span-2 lg:col-span-1"
+        >
           <div className="space-y-3 mt-2">
             <FinanceLine
               label="Impayé global"
@@ -523,7 +532,7 @@ const HomeContent = () => {
       {/* === ACTIVITE RECENTE === */}
       <Card title="Dernières analyses" icon={faClock}>
         <div className="overflow-x-auto">
-          <table className="table table-sm">
+          <table className="table table-sm table-cartes">
             <thead>
               <tr>
                 <th>Date</th>
@@ -542,9 +551,11 @@ const HomeContent = () => {
                   </td>
                 </tr>
               )}
+              {/* En carte (telephone) : patient et statut en tete, sur la
+                  meme ligne ; le reste en « libelle : valeur ». */}
               {stats.recentes.map((a) => (
-                <tr key={a._id}>
-                  <td className="text-sm">
+                <tr key={a._id} className="max-md:!flex max-md:flex-wrap">
+                  <td className="text-sm max-md:w-full" data-label="Date">
                     {new Date(a.createdAt).toLocaleString('fr-FR', {
                       day: '2-digit',
                       month: 'short',
@@ -552,13 +563,13 @@ const HomeContent = () => {
                       minute: '2-digit',
                     })}
                   </td>
-                  <td className="font-mono text-xs">{a.identifiant}</td>
-                  <td>
+                  <td className="font-mono text-xs max-md:w-full max-md:before:font-sans" data-label="Identifiant">{a.identifiant}</td>
+                  <td className="max-md:order-first max-md:min-w-0 max-md:flex-1" data-titre>
                     {a.userId?.nom} {a.userId?.prenom}
                   </td>
-                  <td className="text-sm">{a.partenaireId?.nom || '-'}</td>
-                  <td className="text-right">{fmt(a.prixTotal)}</td>
-                  <td>
+                  <td className="text-sm max-md:w-full" data-label="Partenaire">{a.partenaireId?.nom || '-'}</td>
+                  <td className="text-right max-md:w-full" data-label="Montant">{fmt(a.prixTotal)}</td>
+                  <td className="max-md:order-first max-md:shrink-0">
                     <span
                       className={`badge badge-sm ${
                         a.statusPayement === 'Prise en charge'
@@ -605,7 +616,7 @@ function BigKpi({ icon, label, value, variation, color, isMoney }) {
           </div>
         )}
       </div>
-      <div className={`mt-3 font-bold ${isMoney ? 'text-xl' : 'text-3xl'}`}>
+      <div className={`mt-3 font-bold break-words ${isMoney ? 'text-xl' : 'text-3xl'}`}>
         {value}
       </div>
       <div className="text-sm opacity-90 mt-1">{label}</div>
@@ -615,14 +626,16 @@ function BigKpi({ icon, label, value, variation, color, isMoney }) {
 
 function MiniKpi({ icon, label, value, hint }) {
   return (
-    <div className="bg-base-200 rounded-xl p-3 shadow-sm flex items-center gap-3">
-      <div className="bg-primary/10 rounded-full p-3">
+    <div className="bg-base-200 rounded-xl p-3 shadow-sm flex items-center gap-2 lg:gap-3">
+      <div className="bg-primary/10 rounded-full p-2 lg:p-3">
         <FontAwesomeIcon icon={icon} className="text-primary text-lg" />
       </div>
       <div className="flex-1 min-w-0">
-        <div className="text-xs opacity-70 truncate">{label}</div>
+        {/* Tuile etroite (telephone, tablette) : le libelle passe a la ligne
+            au lieu d'etre coupe. */}
+        <div className="text-xs opacity-70 lg:truncate">{label}</div>
         <div className="text-lg font-bold">{value}</div>
-        {hint && <div className="text-[10px] opacity-50">{hint}</div>}
+        {hint && <div className="text-xs lg:text-[10px] opacity-50">{hint}</div>}
       </div>
     </div>
   )
@@ -630,7 +643,9 @@ function MiniKpi({ icon, label, value, hint }) {
 
 function Card({ title, icon, children, className = '' }) {
   return (
-    <div className={`bg-base-200 rounded-2xl p-4 shadow-sm ${className}`}>
+    // Sous 1024px : rien ne sort de la carte (l'infobulle des graphiques, meme
+    // cachee, elargissait la page) et le texte de l'infobulle passe a la ligne.
+    <div className={`bg-base-200 rounded-2xl p-3 sm:p-4 shadow-sm max-lg:overflow-hidden max-lg:[&_.recharts-default-tooltip]:!whitespace-normal ${className}`}>
       <h3 className="font-semibold text-sm mb-3 flex items-center gap-2">
         {icon && (
           <FontAwesomeIcon icon={icon} className="text-primary text-sm" />

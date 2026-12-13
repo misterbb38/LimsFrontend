@@ -274,22 +274,24 @@ function Logs() {
   }
 
   return (
-    <div className="base-content bg-base-100 mx-auto p-4 min-h-[800px]">
+    // pb-20 sous 1024px : le bouton d'aide flottant ne recouvre pas la fin.
+    <div className="base-content bg-base-100 mx-auto px-3 pt-4 pb-20 sm:px-4 lg:pb-4 min-h-[800px]">
       <Chatbot />
       <NavigationBreadcrumb pageName="Historique des actions" />
       <div className="divider"></div>
 
-      {/* Filtres */}
+      {/* Filtres. Telephone : empiles en pleine largeur, les deux dates
+          cote a cote. */}
       <div className="card bg-base-200 shadow-sm mb-3">
         <div className="card-body p-3">
-          <div className="flex flex-wrap items-end gap-3">
+          <div className="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
             <div>
               <label className="label py-1">
                 <span className="label-text text-xs">Date début</span>
               </label>
               <input
                 type="date"
-                className="input input-bordered input-sm"
+                className="input input-bordered input-sm w-full sm:w-auto"
                 value={startDate}
                 onChange={(e) => {
                   setStartDate(e.target.value)
@@ -303,7 +305,7 @@ function Logs() {
               </label>
               <input
                 type="date"
-                className="input input-bordered input-sm"
+                className="input input-bordered input-sm w-full sm:w-auto"
                 value={endDate}
                 onChange={(e) => {
                   setEndDate(e.target.value)
@@ -311,12 +313,12 @@ function Logs() {
                 }}
               />
             </div>
-            <div>
+            <div className="col-span-2">
               <label className="label py-1">
                 <span className="label-text text-xs">Action</span>
               </label>
               <select
-                className="select select-bordered select-sm"
+                className="select select-bordered select-sm w-full sm:w-auto"
                 value={method}
                 onChange={(e) => {
                   setMethod(e.target.value)
@@ -329,12 +331,12 @@ function Logs() {
                 <option value="DELETE">Suppression</option>
               </select>
             </div>
-            <div>
+            <div className="col-span-2">
               <label className="label py-1">
                 <span className="label-text text-xs">Ressource</span>
               </label>
               <select
-                className="select select-bordered select-sm"
+                className="select select-bordered select-sm w-full sm:w-auto"
                 value={resource}
                 onChange={(e) => {
                   setResource(e.target.value)
@@ -349,7 +351,7 @@ function Logs() {
                 ))}
               </select>
             </div>
-            <div className="flex-1 min-w-[200px]">
+            <div className="col-span-2 flex-1 min-w-[200px]">
               <label className="label py-1">
                 <span className="label-text text-xs">Rechercher par nom</span>
               </label>
@@ -369,7 +371,7 @@ function Logs() {
                 Réinitialiser
               </button>
             )}
-            <div className="text-sm opacity-70 ml-auto">
+            <div className="col-start-2 text-sm opacity-70 ml-auto">
               {total} entrée{total > 1 ? 's' : ''}
             </div>
           </div>
@@ -453,17 +455,19 @@ function Logs() {
                 }`}
               >
                 <div className="card-body p-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex-1">
+                  {/* Telephone : la date passe au-dessus, sur une ligne, pour
+                      laisser toute la largeur au texte. */}
+                  <div className="flex flex-col-reverse gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+                    <div className="min-w-0 break-words sm:flex-1">
                       <div className="text-sm">
                         <span className="font-semibold">{who}</span>
                         <span
-                          className={`badge badge-xs ml-2 ${methodBadge(l.method)}`}
+                          className={`badge badge-sm lg:badge-xs ml-2 ${methodBadge(l.method)}`}
                         >
                           {actionLabel(l.method)}
                         </span>
                         {l.userType && (
-                          <span className="badge badge-xs badge-outline ml-1">
+                          <span className="badge badge-sm lg:badge-xs badge-outline ml-1">
                             {l.userType}
                           </span>
                         )}
@@ -500,7 +504,7 @@ function Logs() {
                           </ul>
                         )}
                     </div>
-                    <div className="text-right text-xs opacity-60 shrink-0">
+                    <div className="flex gap-2 text-xs opacity-60 sm:block sm:shrink-0 sm:text-right">
                       <div>
                         {new Date(l.createdAt).toLocaleDateString('fr-FR', {
                           day: '2-digit',
@@ -523,7 +527,7 @@ function Logs() {
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className="flex justify-center gap-2 mt-4">
+            <div className="flex flex-wrap justify-center gap-2 mt-4">
               <button
                 className="btn btn-sm"
                 disabled={page <= 1}

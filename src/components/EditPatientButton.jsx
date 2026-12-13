@@ -493,7 +493,11 @@ function EditPatientButton({ userId, onuserUpdated }) {
 
   return (
     <>
-      <button className="btn btn-secondary" onClick={() => setShowModal(true)}>
+      <button
+        className="btn btn-secondary"
+        aria-label="Modifier"
+        onClick={() => setShowModal(true)}
+      >
         <FontAwesomeIcon icon={faEdit} />
       </button>
       {showModal && (
@@ -510,11 +514,15 @@ function EditPatientButton({ userId, onuserUpdated }) {
                 </div>
               </div>
               <div className="w-full xl:w-1/2 xl:border-l-2">
-                <div className="w-full p-4">
-                  <form onSubmit={handleSubmit}>
+                <div className="w-full sm:p-4">
+                  {/* Tablette : formulaire sur deux colonnes. */}
+                  <form
+                    onSubmit={handleSubmit}
+                    className="md:max-lg:grid md:max-lg:grid-cols-2 md:max-lg:gap-x-6"
+                  >
               {/* Nom + Prénom (meme ligne) */}
-              <div className="mb-4">
-                <div className="flex space-x-4">
+              <div className="mb-4 md:max-lg:col-span-2">
+                <div className="flex flex-col gap-4 md:max-lg:grid md:max-lg:grid-cols-2 md:max-lg:gap-x-6 lg:flex-row">
                   <div>
                     <label
                       htmlFor="nom"
@@ -529,7 +537,7 @@ function EditPatientButton({ userId, onuserUpdated }) {
                       value={formData.nom}
                       onChange={handleChange}
                       placeholder="Entrez le nom"
-                      className="input input-bordered input-primary w-full max-w-xs"
+                      className="input input-bordered input-primary w-full lg:max-w-xs"
                     />
                     {renderError('nom')}
                   </div>
@@ -547,7 +555,7 @@ function EditPatientButton({ userId, onuserUpdated }) {
                       value={formData.prenom}
                       onChange={handleChange}
                       placeholder="Entrez le prénom"
-                      className="input input-bordered input-primary w-full max-w-xs"
+                      className="input input-bordered input-primary w-full lg:max-w-xs"
                     />
                     {renderError('prenom')}
                   </div>
@@ -569,7 +577,7 @@ function EditPatientButton({ userId, onuserUpdated }) {
                   value={formData.password}
                   onChange={handleChange}
                   placeholder="Laisser vide pour ne pas changer"
-                  className="input input-bordered input-primary w-full max-w-xs"
+                  className="input input-bordered input-primary w-full lg:max-w-xs"
                 />
                 <p className="mt-1 text-sm">
                   Si l&apos;utilisateur a oublié son mot de passe, il faut lui
@@ -592,7 +600,7 @@ function EditPatientButton({ userId, onuserUpdated }) {
                   value={formData.telephone}
                   onChange={handleChange}
                   placeholder="Entrez le telephone (optionnel)"
-                  className="input input-bordered input-primary w-full max-w-xs"
+                  className="input input-bordered input-primary w-full lg:max-w-xs"
                 />
                 {renderError('telephone')}
               </div>
@@ -612,7 +620,7 @@ function EditPatientButton({ userId, onuserUpdated }) {
                   value={formData.adresse}
                   onChange={handleChange}
                   placeholder="Entrez l'adresse (optionnel)"
-                  className="input input-bordered input-primary w-full max-w-xs"
+                  className="input input-bordered input-primary w-full lg:max-w-xs"
                 />
                 {renderError('adresse')}
               </div>
@@ -631,7 +639,7 @@ function EditPatientButton({ userId, onuserUpdated }) {
                   type="date"
                   value={formData.dateNaissance}
                   onChange={handleChange}
-                  className="input input-bordered input-primary w-full max-w-xs"
+                  className="input input-bordered input-primary w-full lg:max-w-xs"
                 />
               </div>
 
@@ -649,9 +657,9 @@ function EditPatientButton({ userId, onuserUpdated }) {
                   type="number"
                   value={formData.age}
                   onChange={handleChange}
-                  className="input input-bordered input-primary w-full max-w-xs"
+                  className="input input-bordered input-primary w-full lg:max-w-xs"
                 />
-                <p className="text-xs opacity-70 mt-1 max-w-xs">
+                <p className="text-xs opacity-70 mt-1 lg:max-w-xs">
                   L&apos;âge et la date de naissance sont liés : modifier
                   l&apos;un met l&apos;autre à jour.
                 </p>
@@ -672,7 +680,7 @@ function EditPatientButton({ userId, onuserUpdated }) {
                   value={formData.email}
                   onChange={handleChange}
                   placeholder="Entrez l'email"
-                  className="input input-bordered input-primary w-full max-w-xs"
+                  className="input input-bordered input-primary w-full lg:max-w-xs"
                 />
                 {renderError('email')}
               </div>
@@ -690,7 +698,7 @@ function EditPatientButton({ userId, onuserUpdated }) {
                   name="userType"
                   value={formData.userType}
                   onChange={handleChange}
-                  className="select select-primary w-full max-w-xs"
+                  className="select select-primary w-full lg:max-w-xs"
                 >
                   <option value="">Sélectionnez un type</option>
                   <option value="patient">Patient</option>
@@ -719,7 +727,7 @@ function EditPatientButton({ userId, onuserUpdated }) {
                     name="partenaireId"
                     value={formData.partenaireId}
                     onChange={handleChange}
-                    className="select select-primary w-full max-w-xs"
+                    className="select select-primary w-full lg:max-w-xs"
                   >
                     <option value="">Sélectionnez un partenaire</option>
                     {partenaires.map((p) => (
@@ -744,7 +752,7 @@ function EditPatientButton({ userId, onuserUpdated }) {
                   name="sexe"
                   value={formData.sexe}
                   onChange={handleChange}
-                  className="select select-primary w-full max-w-xs"
+                  className="select select-primary w-full lg:max-w-xs"
                 >
                   <option value="">Sélectionnez</option>
                   <option value="homme">homme</option>
@@ -753,16 +761,21 @@ function EditPatientButton({ userId, onuserUpdated }) {
                 </select>
               </div>
 
-              <div className="modal-action">
+              {/* Téléphone : « Enregistrer » et « Annuler » restent visibles en
+                  bas de l'écran pendant que le formulaire défile ; ils se
+                  partagent la largeur, « Enregistrer » à droite. Le décalage
+                  négatif compense la marge de la fenêtre (1rem), que le
+                  navigateur retranche de la zone d'accroche. */}
+              <div className="modal-action max-sm:sticky max-sm:-bottom-4 max-sm:z-10 max-sm:-mx-4 max-sm:-mb-4 max-sm:!flex-row-reverse max-sm:border-t max-sm:border-base-300 max-sm:bg-base-100 max-sm:px-4 max-sm:py-3 md:max-lg:col-span-2">
                 <button
-                  className="btn btn-primary"
+                  className="btn btn-primary max-sm:!w-auto max-sm:flex-1"
                   type="submit"
                   disabled={loading}
                 >
                   {loading ? 'Chargement...' : 'Enregistrer'}
                 </button>
                 <button
-                  className="btn btn-ghost"
+                  className="btn btn-ghost max-sm:!ml-0 max-sm:!w-auto max-sm:flex-1"
                   onClick={() => setShowModal(false)}
                 >
                   Annuler

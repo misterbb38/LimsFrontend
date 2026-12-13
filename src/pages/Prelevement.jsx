@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import NavigationBreadcrumb from '../components/NavigationBreadcrumb'
 import Chatbot from '../components/Chatbot'
-import { Card, SectionHeader, StatusBadge } from '../components/ui'
+import { Card, SectionHeader, StatusBadge, Pagination } from '../components/ui'
 
 const apiUrl = import.meta.env.VITE_APP_API_BASE_URL
 
@@ -232,19 +232,8 @@ function Prelevement() {
     return { nbPreleves, totalParams: params.length, problemes }
   }
 
-  // Pagination fenetree : au plus 10 numeros affiches, centres sur la
-  // page courante (meme pattern que la page Analyse).
-  const PAGE_WINDOW = 10
-  const windowStart = Math.max(
-    1,
-    Math.min(page - Math.floor(PAGE_WINDOW / 2), totalPages - PAGE_WINDOW + 1)
-  )
-  const windowEnd = Math.min(totalPages, windowStart + PAGE_WINDOW - 1)
-  const pageNumbers = []
-  for (let p = windowStart; p <= windowEnd; p++) pageNumbers.push(p)
-
   return (
-    <div className="max-w-screen-2xl mx-auto px-6 py-6">
+    <div className="page">
       <Chatbot />
       <NavigationBreadcrumb pageName="Prélèvement" />
 
@@ -255,13 +244,15 @@ function Prelevement() {
 
       {/* Filtres */}
       <Card className="mb-4">
-        <div className="flex flex-wrap gap-3 items-end">
-          <div>
+        {/* Telephone : filtres empiles en pleine largeur, les deux dates
+            cote a cote. */}
+        <div className="grid grid-cols-2 gap-3 items-end sm:flex sm:flex-wrap">
+          <div className="col-span-2">
             <label className="label py-1">
               <span className="label-text text-xs">Statut du dossier</span>
             </label>
             <select
-              className="select select-bordered select-sm"
+              className="select select-bordered select-sm w-full sm:w-auto"
               value={filterStatut}
               onChange={(e) => onFilterChange(setFilterStatut)(e.target.value)}
             >
@@ -273,7 +264,7 @@ function Prelevement() {
               ))}
             </select>
           </div>
-          <div>
+          <div className="col-span-2">
             <label className="label py-1">
               <span className="label-text text-xs">
                 Recherche (dossier / nom / NIP)
@@ -281,7 +272,7 @@ function Prelevement() {
             </label>
             <input
               type="text"
-              className="input input-bordered input-sm w-56"
+              className="input input-bordered input-sm w-full sm:w-56"
               placeholder="Ex : 260829001 ou DIOP"
               value={search}
               onChange={(e) => onFilterChange(setSearch)(e.target.value)}
@@ -293,7 +284,7 @@ function Prelevement() {
             </label>
             <input
               type="date"
-              className="input input-bordered input-sm"
+              className="input input-bordered input-sm w-full sm:w-auto"
               value={dateDebut}
               onChange={(e) => onFilterChange(setDateDebut)(e.target.value)}
             />
@@ -304,7 +295,7 @@ function Prelevement() {
             </label>
             <input
               type="date"
-              className="input input-bordered input-sm"
+              className="input input-bordered input-sm w-full sm:w-auto"
               value={dateFin}
               onChange={(e) => onFilterChange(setDateFin)(e.target.value)}
             />
@@ -323,7 +314,7 @@ function Prelevement() {
               Réinitialiser
             </button>
           )}
-          <div className="ml-auto text-sm opacity-70">
+          <div className="col-start-2 ml-auto text-sm opacity-70">
             {total} dossier{total > 1 ? 's' : ''}
           </div>
         </div>
@@ -339,9 +330,16 @@ function Prelevement() {
           Aucun dossier ne correspond aux filtres.
         </div>
       ) : (
-        <Card padding="sm">
+        // Sous 1024px : une carte par dossier, posee directement sur la page
+        // (sans cadre autour), sur deux colonnes en tablette. En tete de
+        // carte le patient et le statut ; « Détail » et « Préleveur » ne
+        // s'affichent que s'ils sont renseignes.
+        <Card
+          padding="sm"
+          className="max-lg:border-0 max-lg:bg-transparent max-lg:p-0 max-lg:shadow-none"
+        >
           <div className="overflow-x-auto">
-            <table className="table table-zebra w-full">
+            <table className="table table-zebra w-full table-cartes-lg">
               <thead>
                 <tr>
                   <th>Date</th>
@@ -355,32 +353,54 @@ function Prelevement() {
                   <th>Actions</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="max-lg:[&>tr]:!bg-base-100 md:max-lg:!grid md:max-lg:grid-cols-2 md:max-lg:gap-x-3">
                 {analyses.map((a) => {
                   const statut = a.prelevement?.statut || 'Non prélevé'
                   const resume = resumeParametres(a)
                   return (
-                    <tr key={a._id}>
-                      <td className="text-sm">{fmtDate(a.createdAt)}</td>
-                      <td className="font-mono text-sm">{a.identifiant}</td>
-                      <td>
+                    <tr
+                      key={a._id}
+                      className="max-lg:!grid max-lg:grid-cols-[minmax(0,1fr)_auto] max-lg:grid-rows-[repeat(4,auto)_1fr] max-lg:gap-x-3"
+                    >
+                      <td
+                        className="text-sm max-lg:col-span-2"
+                        data-label="Date"
+                      >
+                        {fmtDate(a.createdAt)}
+                      </td>
+                      <td
+                        className="font-mono text-sm max-lg:-order-1 max-lg:col-span-2 max-lg:before:font-sans"
+                        data-label="Nº Dossier"
+                      >
+                        {a.identifiant}
+                      </td>
+                      <td className="max-lg:order-first" data-titre>
                         {a.userId?.prenom} {a.userId?.nom}
                       </td>
-                      <td className="font-mono text-sm">{a.userId?.nip}</td>
                       <td
-                        className="text-sm max-w-[14rem]"
+                        className="font-mono text-sm max-lg:col-span-2 max-lg:before:font-sans"
+                        data-label="NIP"
+                      >
+                        {a.userId?.nip}
+                      </td>
+                      <td
+                        className="text-sm max-w-[14rem] max-lg:col-span-2 max-lg:max-w-none max-lg:self-start"
+                        data-plein
                         title={(a.tests || []).map((t) => t.nom).join(', ')}
                       >
-                        <span className="truncate block">
+                        <span className="truncate block max-lg:line-clamp-3 max-lg:whitespace-normal">
                           {(a.tests || []).map((t) => t.nom).join(', ')}
                         </span>
                       </td>
-                      <td>
+                      <td className="max-lg:-order-2">
                         <StatusBadge value={statut} />
                       </td>
-                      <td>
+                      <td
+                        className={`max-lg:col-span-2 ${resume ? '' : 'max-lg:!hidden'}`}
+                        data-plein
+                      >
                         {resume ? (
-                          <div className="flex flex-wrap items-center gap-1 max-w-[16rem]">
+                          <div className="flex flex-wrap items-center gap-1 max-w-[16rem] max-lg:max-w-none">
                             <span className="text-xs opacity-70 whitespace-nowrap">
                               {resume.nbPreleves}/{resume.totalParams} prélevé
                               {resume.nbPreleves > 1 ? 's' : ''}
@@ -388,7 +408,7 @@ function Prelevement() {
                             {resume.problemes.map((p) => (
                               <span
                                 key={p.testId?._id || p.testId}
-                                className={`badge badge-outline badge-sm whitespace-nowrap ${
+                                className={`badge badge-outline badge-sm whitespace-nowrap max-lg:h-auto max-lg:whitespace-normal max-lg:text-left ${
                                   p.statut === 'À reprélever'
                                     ? 'badge-error'
                                     : 'badge-warning'
@@ -403,7 +423,12 @@ function Prelevement() {
                           '-'
                         )}
                       </td>
-                      <td className="text-sm">
+                      <td
+                        className={`text-sm max-lg:col-span-2 ${
+                          a.prelevement?.preleveurId ? '' : 'max-lg:!hidden'
+                        }`}
+                        data-label="Préleveur / Réception"
+                      >
                         {a.prelevement?.preleveurId ? (
                           <div>
                             <div>
@@ -419,9 +444,9 @@ function Prelevement() {
                           '-'
                         )}
                       </td>
-                      <td>
+                      <td className="max-lg:col-span-2" data-plein>
                         <button
-                          className="btn btn-xs btn-primary"
+                          className="btn btn-xs btn-primary w-full lg:w-auto"
                           onClick={() => openModal(a)}
                         >
                           Statut
@@ -434,56 +459,29 @@ function Prelevement() {
             </table>
           </div>
 
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <nav className="flex flex-wrap justify-center items-center gap-2 mt-4">
-              <div className="join">
-                <button
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={page === 1}
-                  className="join-item btn btn-sm btn-ghost"
-                  aria-label="Page précédente"
-                >
-                  «
-                </button>
-                {pageNumbers.map((p) => (
-                  <button
-                    key={p}
-                    onClick={() => setPage(p)}
-                    className={`join-item btn btn-sm ${page === p ? 'btn-primary' : 'btn-ghost'}`}
-                  >
-                    {p}
-                  </button>
-                ))}
-                <button
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={page === totalPages}
-                  className="join-item btn btn-sm btn-ghost"
-                  aria-label="Page suivante"
-                >
-                  »
-                </button>
-              </div>
-              <span className="text-sm opacity-70">
-                Page {page} / {totalPages}
-              </span>
-            </nav>
-          )}
+          <Pagination page={page} total={totalPages} onChange={setPage} />
         </Card>
       )}
 
       {/* Modal : statut par parametre */}
       {selected && (
         <dialog open className="modal">
-          <div className="modal-box max-w-2xl">
-            <button
-              type="button"
-              className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
-              onClick={closeModal}
-            >
-              ✕
-            </button>
-            <h3 className="font-bold text-lg">
+          {/* Ecran tactile : pas de marge basse, c'est la barre des boutons,
+              collee en bas de la fenetre, qui la porte. */}
+          <div className="modal-box max-w-2xl max-lg:!pb-0">
+            {/* modal-fermer : sur ecran tactile la croix reste visible
+                pendant le defilement. */}
+            <div className="modal-fermer">
+              <button
+                type="button"
+                className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
+                onClick={closeModal}
+                aria-label="Fermer"
+              >
+                ✕
+              </button>
+            </div>
+            <h3 className="font-bold text-lg pr-10 lg:pr-0">
               Prélèvement — Dossier {selected.identifiant}
             </h3>
             <p className="text-sm opacity-70 mt-1">
@@ -494,13 +492,13 @@ function Prelevement() {
             {/* Origine : preleve sur place ou echantillon apporte. La
                 personne qui enregistre (connectee) est tracee comme
                 preleveur ou receptionnaire selon ce choix. */}
-            <div className="mt-4 flex flex-wrap items-center gap-4">
+            <div className="mt-4 flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
               <span className="text-xs opacity-70">Origine :</span>
               {['Prélevé au laboratoire', 'Apporté au laboratoire'].map(
                 (o) => (
                   <label
                     key={o}
-                    className="label cursor-pointer justify-start gap-2 py-0"
+                    className="label cursor-pointer justify-start gap-2 py-0 min-h-[2.75rem] lg:min-h-0"
                   >
                     <input
                       type="radio"
@@ -517,20 +515,22 @@ function Prelevement() {
 
             {/* Actions rapides sur TOUS les parametres */}
             <div className="flex flex-wrap items-center gap-2 mt-3">
-              <span className="text-xs opacity-70">Tout marquer :</span>
+              <span className="w-full text-xs opacity-70 sm:w-auto">
+                Tout marquer :
+              </span>
               <button
-                className="btn btn-xs btn-success"
+                className="btn btn-xs btn-success flex-1 sm:flex-none"
                 onClick={() => setTous('Prélevé')}
               >
                 Prélevé
               </button>
               <button
-                className="btn btn-xs"
+                className="btn btn-xs flex-1 sm:flex-none"
                 onClick={() => setTous('Non prélevé')}
               >
                 Non prélevé
               </button>
-              <span className="ml-auto flex items-center gap-2 text-sm">
+              <span className="flex w-full items-center justify-between gap-2 text-sm sm:ml-auto sm:w-auto sm:justify-start">
                 Statut du dossier : <StatusBadge value={statutDerive} />
               </span>
             </div>
@@ -540,47 +540,47 @@ function Prelevement() {
                 exceptions, puis "Marquer la sélection : Non prélevé"
                 (ou cocher les 6 puis Inverser, puis marquer Prélevé). */}
             <div className="flex flex-wrap items-center gap-2 mt-2 p-2 rounded-lg border border-base-300">
-              <span className="text-xs opacity-70 whitespace-nowrap">
+              <span className="w-full text-xs opacity-70 whitespace-nowrap sm:w-auto">
                 Sélection ({checkedParams.size}) :
               </span>
               <button
-                className="btn btn-xs btn-outline"
+                className="btn btn-xs btn-outline flex-auto sm:flex-none"
                 onClick={toggleCheckAll}
               >
                 {allChecked ? 'Tout désélectionner' : 'Tout sélectionner'}
               </button>
               <button
-                className="btn btn-xs btn-outline"
+                className="btn btn-xs btn-outline flex-auto sm:flex-none"
                 onClick={inverserSelection}
               >
                 Inverser
               </button>
-              <span className="text-xs opacity-70 whitespace-nowrap ml-1">
+              <span className="w-full text-xs opacity-70 whitespace-nowrap sm:ml-1 sm:w-auto">
                 Marquer la sélection :
               </span>
               <button
-                className="btn btn-xs btn-success"
+                className="btn btn-xs btn-success grow basis-[40%] sm:grow-0 sm:basis-auto"
                 disabled={checkedParams.size === 0}
                 onClick={() => setSelection('Prélevé')}
               >
                 Prélevé
               </button>
               <button
-                className="btn btn-xs"
+                className="btn btn-xs grow basis-[40%] sm:grow-0 sm:basis-auto"
                 disabled={checkedParams.size === 0}
                 onClick={() => setSelection('Non prélevé')}
               >
                 Non prélevé
               </button>
               <button
-                className="btn btn-xs btn-error"
+                className="btn btn-xs btn-error grow basis-[40%] sm:grow-0 sm:basis-auto"
                 disabled={checkedParams.size === 0}
                 onClick={() => setSelection('À reprélever')}
               >
                 À reprélever
               </button>
               <button
-                className="btn btn-xs btn-warning"
+                className="btn btn-xs btn-warning grow basis-[40%] sm:grow-0 sm:basis-auto"
                 disabled={checkedParams.size === 0}
                 onClick={() => setSelection('À contrôler')}
               >
@@ -588,47 +588,57 @@ function Prelevement() {
               </button>
             </div>
 
-            {/* Un statut PAR PARAMETRE */}
-            <div className="mt-3 p-3 bg-base-200 rounded-lg max-h-72 overflow-y-auto">
+            {/* Un statut PAR PARAMETRE. Ecran tactile : la liste n'a pas son
+                propre defilement, c'est la fenetre qui defile. Telephone :
+                un bloc par parametre (case + nom, puis statut en pleine
+                largeur). */}
+            <div className="mt-3 p-2 bg-base-200 rounded-lg sm:p-3 lg:max-h-72 lg:overflow-y-auto">
               {(selected.tests || []).length === 0 ? (
                 <div className="text-sm opacity-60">
                   Aucun paramètre dans ce dossier.
                 </div>
               ) : (
-                <table className="table table-xs">
-                  <thead>
+                <table className="table table-xs block sm:table">
+                  <thead className="hidden sm:table-header-group">
                     <tr>
                       <th className="w-8">
-                        <input
-                          type="checkbox"
-                          className="checkbox checkbox-xs"
-                          checked={allChecked}
-                          onChange={toggleCheckAll}
-                          title="Tout sélectionner / désélectionner"
-                        />
+                        <label className="flex h-11 w-11 items-center justify-center lg:inline">
+                          <input
+                            type="checkbox"
+                            className="checkbox checkbox-xs"
+                            checked={allChecked}
+                            onChange={toggleCheckAll}
+                            title="Tout sélectionner / désélectionner"
+                          />
+                        </label>
                       </th>
                       <th>Paramètre</th>
                       <th className="w-44">Statut</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="block space-y-2 sm:table-row-group sm:space-y-0">
                     {(selected.tests || []).map((t) => (
-                      <tr key={t._id}>
-                        <td>
-                          <input
-                            type="checkbox"
-                            className="checkbox checkbox-xs"
-                            checked={checkedParams.has(String(t._id))}
-                            onChange={() => toggleChecked(String(t._id))}
-                          />
+                      <tr
+                        key={t._id}
+                        className="grid grid-cols-[2.75rem_minmax(0,1fr)] items-center rounded-lg bg-base-100 p-1 sm:table-row sm:bg-transparent"
+                      >
+                        <td className="p-0 sm:px-2 sm:py-1">
+                          <label className="flex h-11 w-11 items-center justify-center lg:inline">
+                            <input
+                              type="checkbox"
+                              className="checkbox checkbox-xs"
+                              checked={checkedParams.has(String(t._id))}
+                              onChange={() => toggleChecked(String(t._id))}
+                            />
+                          </label>
                         </td>
                         <td
-                          className="text-sm cursor-pointer"
+                          className="text-sm cursor-pointer break-words py-2 pl-1 pr-2 sm:px-2 sm:py-1"
                           onClick={() => toggleChecked(String(t._id))}
                         >
                           {t.nom}
                         </td>
-                        <td>
+                        <td className="col-span-2 px-1 pb-1 pt-0 sm:px-2 sm:py-1">
                           <select
                             className={`select select-bordered select-xs w-full ${
                               formStatuts[String(t._id)] === 'Prélevé'
@@ -678,12 +688,19 @@ function Prelevement() {
               <div className="alert alert-error mt-3 text-sm">{saveError}</div>
             )}
 
-            <div className="modal-action">
-              <button className="btn" onClick={closeModal} disabled={saving}>
+            {/* Ecran tactile : les boutons restent colles en bas de la fenetre
+                pendant qu'on fait defiler les parametres ; sur telephone ils
+                sont cote a cote pour laisser la place a la liste. */}
+            <div className="modal-action sticky bottom-0 z-10 -mx-4 border-t border-base-300 bg-base-100 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 max-sm:!flex-row sm:-mx-6 sm:px-6 sm:pb-6 lg:static lg:mx-0 lg:border-t-0 lg:p-0">
+              <button
+                className="btn max-sm:!w-auto max-sm:flex-1"
+                onClick={closeModal}
+                disabled={saving}
+              >
                 Annuler
               </button>
               <button
-                className="btn btn-primary"
+                className="btn btn-primary max-sm:!w-auto max-sm:flex-[2]"
                 onClick={handleSave}
                 disabled={saving || (selected.tests || []).length === 0}
               >

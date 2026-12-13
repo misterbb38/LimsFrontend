@@ -72,7 +72,9 @@ function AddPartenaireForm({ onPartenaireChange }) {
           </div>
         </div>
       )}
-      <form onSubmit={handleSubmit}>
+      {/* pt-4 : sur ecran tactile la croix de fermeture (44px) ne recouvre
+          pas le premier champ. */}
+      <form onSubmit={handleSubmit} className="pt-4 lg:pt-0">
         <div>
           <label className="text-sm font-medium base-content">Nom</label>
           <br />
@@ -81,7 +83,7 @@ function AddPartenaireForm({ onPartenaireChange }) {
             value={nom}
             onChange={(e) => setNom(e.target.value)}
             required
-            className="w-80 mt-2 rounded border border-stroke bg-gray py-3 pl-11.5 pr-4.5 base-content focus:border-primary focus-visible:outline-none dark:border-strokedark bg-base-300  dark:focus:border-primary"
+            className="w-full sm:w-80 mt-2 rounded border border-stroke bg-gray py-3 pl-11.5 pr-4.5 base-content focus:border-primary focus-visible:outline-none dark:border-strokedark bg-base-300  dark:focus:border-primary"
           />
         </div>
 
@@ -92,7 +94,7 @@ function AddPartenaireForm({ onPartenaireChange }) {
             type="txt"
             value={telephone}
             onChange={(e) => setTelephone(e.target.value)}
-            className="w-80 mt-2 rounded border border-stroke bg-gray py-3 pl-11.5 pr-4.5 base-content focus:border-primary focus-visible:outline-none dark:border-strokedark bg-base-300  dark:focus:border-primary"
+            className="w-full sm:w-80 mt-2 rounded border border-stroke bg-gray py-3 pl-11.5 pr-4.5 base-content focus:border-primary focus-visible:outline-none dark:border-strokedark bg-base-300  dark:focus:border-primary"
           />
         </div>
         <div>
@@ -102,7 +104,7 @@ function AddPartenaireForm({ onPartenaireChange }) {
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-80 mt-2 rounded border border-stroke bg-gray py-3 pl-11.5 pr-4.5 base-content focus:border-primary focus-visible:outline-none dark:border-strokedark bg-base-300  dark:focus:border-primary"
+            className="w-full sm:w-80 mt-2 rounded border border-stroke bg-gray py-3 pl-11.5 pr-4.5 base-content focus:border-primary focus-visible:outline-none dark:border-strokedark bg-base-300  dark:focus:border-primary"
           />
         </div>
         <div className="form-control">
@@ -131,7 +133,7 @@ function AddPartenaireForm({ onPartenaireChange }) {
 
         <button
           type="submit"
-          className="mt-2 mb-2 btn btn-primary"
+          className="mt-2 mb-2 btn btn-primary w-full sm:w-auto"
           disabled={isLoading}
         >
           Ajouter un partenaire

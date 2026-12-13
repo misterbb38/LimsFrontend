@@ -1,6 +1,14 @@
 import { useState, useEffect } from 'react'
 import { themeChange } from 'theme-change'
-import { BrowserRouter, Routes, Route, Outlet, Navigate } from 'react-router-dom'
+import PropTypes from 'prop-types'
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Outlet,
+  Navigate,
+  useLocation,
+} from 'react-router-dom'
 
 import TopBar from './components/TopBar'
 import Sidebar from './components/Sidebar'
@@ -36,14 +44,64 @@ function Role({ allow, children }) {
   const type = userInfo?.userType
   if (allow.includes(type)) return children
   // Le technicien n'a pas de tableau de bord : sa page d'accueil est Analyse.
-  return <Navigate to={type === 'technicien' ? '/dash/Analyse' : '/dash'} replace />
+  return (
+    <Navigate to={type === 'technicien' ? '/dash/Analyse' : '/dash'} replace />
+  )
+}
+
+// Coquille commune aux trois espaces : menu lateral + barre du haut + page.
+// - Ordinateur (>= 1024px) : menu en colonne fixe, repliable par le bouton.
+// - Telephone et tablette : le menu est un tiroir ouvert par le meme bouton ;
+//   il se referme a chaque changement de page.
+const ORDINATEUR = '(min-width: 1024px)'
+
+function Coquille({ menu: Menu }) {
+  const [menuOuvert, setMenuOuvert] = useState(true)
+  const [tiroirOuvert, setTiroirOuvert] = useState(false)
+  const location = useLocation()
+
+  useEffect(() => {
+    setTiroirOuvert(false)
+  }, [location.pathname])
+
+  // Ecran agrandi au-dela du seuil pendant que le tiroir est ouvert : on le
+  // referme pour ne pas le retrouver ouvert en revenant a une petite largeur.
+  useEffect(() => {
+    const mq = window.matchMedia(ORDINATEUR)
+    const surChangement = (e) => {
+      if (e.matches) setTiroirOuvert(false)
+    }
+    mq.addEventListener('change', surChangement)
+    return () => mq.removeEventListener('change', surChangement)
+  }, [])
+
+  const basculerMenu = () => {
+    if (window.matchMedia(ORDINATEUR).matches) setMenuOuvert((o) => !o)
+    else setTiroirOuvert((o) => !o)
+  }
+
+  return (
+    <div className="flex h-screen h-[100dvh] bg-base-200">
+      <Menu
+        ouvert={menuOuvert}
+        tiroirOuvert={tiroirOuvert}
+        onFermer={() => setTiroirOuvert(false)}
+      />
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <TopBar toggleSidebar={basculerMenu} isSidebarOpen={menuOuvert} />
+        <main className="flex-1 overflow-y-auto">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  )
+}
+
+Coquille.propTypes = {
+  menu: PropTypes.elementType.isRequired,
 }
 
 function AppLayout() {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true)
-
-  const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen)
-
   // Seuls les EMPLOYES accedent au tableau de bord /dash. Les clients
   // (patient) et les partenaires sont rediriges vers leur propre espace.
   const userInfo = JSON.parse(localStorage.getItem('userInfo') || 'null')
@@ -58,23 +116,10 @@ function AppLayout() {
   if (userInfo.userType === 'partenaire')
     return <Navigate to="/partenaire-dash" replace />
 
-  return (
-    <div className="flex h-screen bg-base-200">
-      {isSidebarOpen && <Sidebar />}
-      <div className="flex flex-col flex-1 overflow-hidden">
-        <TopBar toggleSidebar={toggleSidebar} isSidebarOpen={isSidebarOpen} />
-        <div className="flex-1 overflow-y-auto">
-          <Outlet />
-        </div>
-      </div>
-    </div>
-  )
+  return <Coquille menu={Sidebar} />
 }
 
 function PatientDashboardLayout() {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true)
-
-  const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen)
   // Session terminee ou absente : retour a la connexion.
   const userInfo = JSON.parse(localStorage.getItem('userInfo') || 'null')
   if (!userInfo || isSessionExpired()) {
@@ -84,23 +129,10 @@ function PatientDashboardLayout() {
   // Cet espace est celui des patients : les autres comptes vont au leur.
   if (userInfo.userType !== 'patient')
     return <Navigate to={espaceDe(userInfo.userType)} replace />
-  return (
-    <div className="flex h-screen bg-base-200">
-      {isSidebarOpen && <SidebarPatient />}
-      <div className="flex flex-col flex-1 overflow-hidden">
-        <TopBar toggleSidebar={toggleSidebar} isSidebarOpen={isSidebarOpen} />
-        <div className="flex-1 overflow-y-auto">
-          <Outlet />
-        </div>
-      </div>
-    </div>
-  )
+  return <Coquille menu={SidebarPatient} />
 }
 
 function PartenaireDashboardLayout() {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true)
-
-  const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen)
   // Session terminee ou absente : retour a la connexion.
   const userInfo = JSON.parse(localStorage.getItem('userInfo') || 'null')
   if (!userInfo || isSessionExpired()) {
@@ -110,17 +142,7 @@ function PartenaireDashboardLayout() {
   // Cet espace est celui des cliniques partenaires.
   if (userInfo.userType !== 'partenaire')
     return <Navigate to={espaceDe(userInfo.userType)} replace />
-  return (
-    <div className="flex h-screen bg-base-200">
-      {isSidebarOpen && <SidebarPartenaire />}
-      <div className="flex flex-col flex-1 overflow-hidden">
-        <TopBar toggleSidebar={toggleSidebar} isSidebarOpen={isSidebarOpen} />
-        <div className="flex-1 overflow-y-auto">
-          <Outlet />
-        </div>
-      </div>
-    </div>
-  )
+  return <Coquille menu={SidebarPartenaire} />
 }
 
 function App() {

@@ -15,9 +15,9 @@ function FiltrePartenaire({ onFilter }) {
   }
 
   return (
-    <div className="filter-partenaires base-content bg-base-100 ">
+    <div className="filter-partenaires base-content bg-base-100 flex flex-col gap-2 sm:block">
       <select
-        className="base-content bg-base-100 select select-bordered select-primary w-auto max-w-xs mx-2"
+        className="base-content bg-base-100 select select-bordered select-primary w-full max-w-none mx-0 sm:w-auto sm:max-w-xs sm:mx-2"
         name="typePartenaire"
         value={filters.typePartenaire}
         onChange={handleInputChange}
@@ -28,7 +28,7 @@ function FiltrePartenaire({ onFilter }) {
         <option value="sococim">Sococim</option>
       </select>
       <button
-        className="btn btn-outline btn-primary w-auto mx-2"
+        className="btn btn-outline btn-primary w-full mx-0 sm:w-auto sm:mx-2"
         onClick={handleFilter}
       >
         Filtrer

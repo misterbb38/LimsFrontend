@@ -236,14 +236,14 @@ function DemandePayement() {
   }
 
   return (
-    <div className="base-content bg-base-100 mx-auto p-4 min-h-[800px]">
+    <div className="base-content bg-base-100 mx-auto px-3 pt-4 pb-20 sm:px-4 lg:pb-4 min-h-[800px]">
       <Chatbot />
       <NavigationBreadcrumb pageName="Demandes de paiement" />
 
-      <div className="flex justify-between items-center mt-4 mb-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center sm:gap-0 mt-4 mb-4">
         <h2 className="text-xl font-bold">Demandes de paiement partenaires</h2>
         <button
-          className="btn btn-primary"
+          className="btn btn-primary w-full sm:w-auto"
           onClick={() => {
             resetModal()
             setShowModal(true)
@@ -256,13 +256,14 @@ function DemandePayement() {
       {/* Filtres */}
       <div className="card bg-base-200 mb-3">
         <div className="card-body p-3">
-          <div className="flex flex-wrap gap-3 items-end">
-            <div>
+          {/* Telephone : partenaire et statut en pleine largeur, dates cote a cote */}
+          <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap items-end">
+            <div className="col-span-2 min-w-0 max-w-full">
               <label className="label py-1">
                 <span className="label-text text-xs">Partenaire</span>
               </label>
               <select
-                className="select select-bordered select-sm"
+                className="select select-bordered select-sm w-full max-w-full sm:w-auto"
                 value={filterPartenaire}
                 onChange={(e) => setFilterPartenaire(e.target.value)}
               >
@@ -274,12 +275,12 @@ function DemandePayement() {
                 ))}
               </select>
             </div>
-            <div>
+            <div className="col-span-2">
               <label className="label py-1">
                 <span className="label-text text-xs">Statut</span>
               </label>
               <select
-                className="select select-bordered select-sm"
+                className="select select-bordered select-sm w-full sm:w-auto"
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
               >
@@ -294,7 +295,7 @@ function DemandePayement() {
               </label>
               <input
                 type="date"
-                className="input input-bordered input-sm"
+                className="input input-bordered input-sm w-full sm:w-auto"
                 value={filterStart}
                 onChange={(e) => setFilterStart(e.target.value)}
               />
@@ -305,7 +306,7 @@ function DemandePayement() {
               </label>
               <input
                 type="date"
-                className="input input-bordered input-sm"
+                className="input input-bordered input-sm w-full sm:w-auto"
                 value={filterEnd}
                 onChange={(e) => setFilterEnd(e.target.value)}
               />
@@ -323,7 +324,7 @@ function DemandePayement() {
                 Réinitialiser
               </button>
             )}
-            <div className="ml-auto text-sm opacity-70">
+            <div className="col-start-2 justify-self-end sm:ml-auto text-sm opacity-70">
               {demandes.length} demande{demandes.length > 1 ? 's' : ''}
             </div>
           </div>
@@ -341,7 +342,8 @@ function DemandePayement() {
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="table table-zebra">
+          {/* Huit colonnes : en cartes sous 1024px (fond uni, sans zebrure) */}
+          <table className="table table-zebra table-cartes-lg max-lg:[&>tbody>tr]:!bg-base-100">
             <thead>
               <tr>
                 <th>Référence</th>
@@ -357,16 +359,21 @@ function DemandePayement() {
             <tbody>
               {demandes.map((d) => (
                 <tr key={d._id}>
-                  <td className="font-mono text-xs">{d.reference || '-'}</td>
-                  <td>{d.partenaireId?.nom || '-'}</td>
-                  <td className="text-sm">
+                  <td data-titre className="font-mono text-xs">
+                    {d.reference || '-'}
+                  </td>
+                  <td data-label="Partenaire">{d.partenaireId?.nom || '-'}</td>
+                  <td data-label="Période" className="text-sm">
                     {fmtDate(d.dateDebut)} → {fmtDate(d.dateFin)}
                   </td>
-                  <td className="text-right">{d.nombreFactures}</td>
-                  <td className="text-right font-semibold">
+                  <td data-label="Nb factures" className="text-right">
+                    {d.nombreFactures}
+                  </td>
+                  <td data-label="Montant" className="text-right font-semibold max-lg:text-base">
                     {fmt(d.sommeTotale)}
                   </td>
-                  <td>
+                  {/* En carte : la date de paiement passe sous le bouton */}
+                  <td data-label="Statut" className="max-lg:flex-wrap max-lg:!gap-y-0">
                     <button
                       onClick={() => toggleStatus(d)}
                       className={`btn btn-xs ${d.statusPayement === 'Payée' ? 'btn-success' : 'btn-error'}`}
@@ -375,24 +382,25 @@ function DemandePayement() {
                       {d.statusPayement}
                     </button>
                     {d.datePayement && (
-                      <div className="text-xs opacity-60 mt-1">
+                      <div className="text-xs opacity-60 mt-1 max-lg:basis-full">
                         le {fmtDate(d.datePayement)}
                       </div>
                     )}
                   </td>
-                  <td className="text-sm">
+                  <td data-label="Créée le" className="text-sm max-lg:flex-wrap max-lg:!gap-y-0">
                     {fmtDate(d.createdAt)}
                     {d.createdBy && (
-                      <div className="text-xs opacity-60">
+                      <div className="text-xs opacity-60 max-lg:basis-full">
                         par {d.createdBy.prenom} {d.createdBy.nom}
                       </div>
                     )}
                   </td>
-                  <td>
-                    <div className="flex gap-1 items-center">
+                  <td data-label="Actions">
+                    <div className="flex gap-3 lg:gap-1 items-center">
                       <GenerateDemandePayementPDF demandeId={d._id} />
                       <button
                         className="btn btn-error btn-xs ml-1"
+                        aria-label="Supprimer"
                         onClick={() => deleteDemande(d._id)}
                       >
                         <FontAwesomeIcon icon={faTrash} />
@@ -410,14 +418,18 @@ function DemandePayement() {
       {showModal && (
         <dialog open className="modal">
           <div className="modal-box max-w-2xl">
+            {/* modal-fermer : la croix reste visible quand la fenetre defile */}
+            <div className="modal-fermer">
             <button
               type="button"
               className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
+              aria-label="Fermer"
               onClick={() => setShowModal(false)}
             >
               ✕
             </button>
-            <h3 className="font-bold text-lg">Nouvelle demande de paiement</h3>
+            </div>
+            <h3 className="font-bold text-lg pr-10 sm:pr-0">Nouvelle demande de paiement</h3>
             <p className="text-sm opacity-70 mt-1">
               Sélectionnez un partenaire et une période. Toutes les factures
               partenaires éligibles sur cette période seront incluses.
@@ -440,7 +452,7 @@ function DemandePayement() {
                   ))}
                 </select>
               </div>
-              <div></div>
+              <div className="hidden md:block"></div>
               <div>
                 <label className="label">Date début</label>
                 <input

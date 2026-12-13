@@ -146,7 +146,7 @@ function PatientList() {
   )
 
   return (
-    <div className="max-w-screen-2xl mx-auto px-6 py-6">
+    <div className="page">
       <Chatbot />
       <NavigationBreadcrumb pageName="Patient" />
 
@@ -155,7 +155,7 @@ function PatientList() {
         subtitle="Liste des patients enregistrés"
         action={
           <button
-            className="btn btn-primary"
+            className="btn btn-primary w-full sm:w-auto"
             onClick={() => document.getElementById('my_modal_4').showModal()}
           >
             + Nouveau patient
@@ -196,6 +196,15 @@ function PatientList() {
 
       <dialog id="my_modal_4" className="modal">
         <div className="modal-box modal-xl max-h-[90vh] overflow-y-auto">
+          {/* Ecran tactile : croix toujours visible, « Fermer » etant tout en bas du formulaire. */}
+          <form method="dialog" className="lg:hidden">
+            <button
+              className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
+              aria-label="Fermer"
+            >
+              ✕
+            </button>
+          </form>
           <SignUp onUser={handlePatientCreated} fixedUserType="patient" />
           <div className="modal-action">
             <form method="dialog">
@@ -228,9 +237,13 @@ function PatientList() {
           <span className="ml-3 text-sm text-base-content/60">Chargement…</span>
         </div>
       ) : (
-        <Card padding="sm">
+        // Sous 1024px la liste est en cartes : le cadre commun s'efface.
+        <Card
+          padding="sm"
+          className="max-lg:border-0 max-lg:bg-transparent max-lg:p-0 max-lg:shadow-none"
+        >
           <div className="overflow-x-auto">
-          <table className="table w-full">
+          <table className="table w-full table-cartes-lg">
             <thead>
               <tr>
                 <th className="text-xs uppercase tracking-wide text-base-content/60">NIP</th>
@@ -242,23 +255,31 @@ function PatientList() {
                 <th className="text-xs uppercase tracking-wide text-base-content/60">Actions</th>
               </tr>
             </thead>
-            <tbody>
+            {/* Tablette : les cartes sur deux colonnes. */}
+            <tbody className="md:max-lg:!grid md:max-lg:grid-cols-2 md:max-lg:gap-x-3">
               {paginatedPatients.map((patient) => (
-                <tr key={patient._id}>
-                  <td className="font-mono text-sm">{patient.nip}</td>
-                  <td>{patient.nom}</td>
-                  <td>{patient.prenom || ''}</td>
-                  <td>{patient.email}</td>
-                  <td>{patient.adresse}</td>
-                  <td>{patient.telephone}</td>
-                  <td>
-                    <div className="flex space-x-1">
+                // En carte : nom et prénom en tête sur une même ligne, puis
+                // NIP, téléphone, email, adresse et les actions.
+                <tr
+                  key={patient._id}
+                  className="max-lg:!flex max-lg:flex-wrap max-lg:content-start max-lg:gap-x-1.5"
+                >
+                  <td className="font-mono text-sm max-lg:w-full max-lg:before:font-sans" data-label="NIP">{patient.nip}</td>
+                  <td className="max-lg:order-first" data-titre>{patient.nom}</td>
+                  <td className="max-lg:order-first" data-titre>{patient.prenom || ''}</td>
+                  <td className="max-lg:order-1 max-lg:w-full" data-label="Email">{patient.email}</td>
+                  <td className="max-lg:order-1 max-lg:w-full" data-label="Adresse">{patient.adresse}</td>
+                  <td className="max-lg:w-full" data-label="Téléphone">{patient.telephone}</td>
+                  <td className="max-lg:order-2 max-lg:w-full" data-plein>
+                    {/* En carte : deux boutons larges, côte à côte */}
+                    <div className="flex gap-2 lg:gap-0 lg:space-x-1 max-lg:[&>.btn]:flex-1">
                       <EditPatientButton
                         userId={patient._id}
                         onuserUpdated={refreshPatients}
                       />
                       <button
                         className="btn btn-error"
+                        aria-label="Supprimer"
                         onClick={() => deletePatient(patient._id)}
                       >
                         <FontAwesomeIcon icon={faTrash} />

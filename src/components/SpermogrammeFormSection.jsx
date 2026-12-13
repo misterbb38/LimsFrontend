@@ -116,9 +116,12 @@ function CommentairesSection({ commentaires, onChange }) {
         Cochez les commentaires applicables ou ajoutez du texte libre.
       </p>
 
-      <div className="grid grid-cols-2 gap-1 mb-2">
+      <div className="grid grid-cols-1 gap-1 mb-2 sm:grid-cols-2">
         {COMMENTAIRES_PREDEFINIS.map((c) => (
-          <label key={c} className="cursor-pointer flex items-center gap-2">
+          <label
+            key={c}
+            className="cursor-pointer flex items-center gap-2 min-h-[2.75rem] lg:min-h-0"
+          >
             <input
               type="checkbox"
               className="checkbox checkbox-sm"
@@ -133,7 +136,7 @@ function CommentairesSection({ commentaires, onChange }) {
       <div className="flex gap-2 items-center">
         <input
           type="text"
-          className="input input-bordered input-sm flex-1"
+          className="input input-bordered input-sm flex-1 min-w-0"
           placeholder="Ajouter un commentaire personnalisé…"
           value={customDraft}
           onChange={(e) => setCustomDraft(e.target.value)}
@@ -287,7 +290,7 @@ function SpermogrammeFormSection({ excepValues, setExcepValues, conclusionsList 
       <input
         type="text"
         inputMode="decimal"
-        className="input input-bordered w-[180px]"
+        className="input input-bordered w-full sm:w-[180px]"
         placeholder={field.placeholder}
         value={displayedVal}
         onChange={(e) => {
@@ -303,7 +306,7 @@ function SpermogrammeFormSection({ excepValues, setExcepValues, conclusionsList 
           }
         }}
       />
-      <small className="text-gray-500">
+      <small className="text-gray-500 max-lg:text-xs">
         {sp[field.key]?.unite ? `${sp[field.key].unite} | ` : ''}
         Ref : {sp[field.key]?.reference || '-'}
       </small>
@@ -316,7 +319,7 @@ function SpermogrammeFormSection({ excepValues, setExcepValues, conclusionsList 
     <div key={field.key} className="flex flex-col">
       <label className="label">{field.label}</label>
       <select
-        className="select select-bordered w-[200px]"
+        className="select select-bordered w-full sm:w-[200px]"
         value={sp[field.key] ?? ''}
         onChange={(e) => updateScalar(field.key, e.target.value)}
       >
@@ -329,7 +332,7 @@ function SpermogrammeFormSection({ excepValues, setExcepValues, conclusionsList 
   )
 
   return (
-    <div className="border p-4 mt-4 space-y-4">
+    <div className="border p-3 mt-4 space-y-4 sm:p-4">
       <h3 className="font-bold text-lg">Spermogramme</h3>
       <p className="text-sm text-gray-600">
         Bilan de fertilite masculine (normes OMS). L&apos;ejaculat total est
@@ -337,23 +340,25 @@ function SpermogrammeFormSection({ excepValues, setExcepValues, conclusionsList 
       </p>
 
       {/* Donnees pre-analytiques */}
-      <div className="flex flex-wrap gap-4 items-end">
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end">
         <div className="flex flex-col">
           <label className="label">Duree d&apos;abstinence</label>
           <input
             type="text"
             inputMode="numeric"
-            className="input input-bordered w-[150px]"
+            className="input input-bordered w-full sm:w-[150px]"
             placeholder="ex: 3"
             value={sp.dureeAbstinence?.valeur ?? ''}
             onChange={(e) => updateNumericField('dureeAbstinence', e.target.value)}
           />
-          <small className="text-gray-500">jours | Ref : 2 - 7</small>
+          <small className="text-gray-500 max-lg:text-xs">
+            jours | Ref : 2 - 7
+          </small>
         </div>
         <div className="flex flex-col">
           <label className="label">Mode de prelevement</label>
           <select
-            className="select select-bordered w-[220px]"
+            className="select select-bordered w-full sm:w-[220px]"
             value={sp.modePrelevement ?? ''}
             onChange={(e) => updateScalar('modePrelevement', e.target.value)}
           >
@@ -368,7 +373,7 @@ function SpermogrammeFormSection({ excepValues, setExcepValues, conclusionsList 
       {/* CARACTERES GENERAUX */}
       <div>
         <h4 className="font-bold mt-2">Caracteres generaux</h4>
-        <div className="flex flex-wrap gap-4 items-end">
+        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end">
           {NUMERIC_GENERAUX.map(renderNumericInput)}
           {TEXT_FIELDS.slice(0, 2).map(renderTextDropdown)}
         </div>
@@ -377,7 +382,7 @@ function SpermogrammeFormSection({ excepValues, setExcepValues, conclusionsList 
       {/* NUMERATION */}
       <div>
         <h4 className="font-bold mt-2">Numeration des spermatozoides</h4>
-        <div className="flex flex-wrap gap-4 items-end">
+        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end">
           {NUMERIC_NUMERATION.map(renderNumericInput)}
           {TEXT_FIELDS.slice(2).map(renderTextDropdown)}
         </div>
@@ -386,7 +391,7 @@ function SpermogrammeFormSection({ excepValues, setExcepValues, conclusionsList 
       {/* VITALITE */}
       <div>
         <h4 className="font-bold mt-2">Etude de la vitalite (test de Williams)</h4>
-        <div className="flex flex-wrap gap-4 items-end">
+        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end">
           {NUMERIC_VITALITE.map(renderNumericInput)}
         </div>
       </div>
@@ -394,7 +399,7 @@ function SpermogrammeFormSection({ excepValues, setExcepValues, conclusionsList 
       {/* MOBILITE */}
       <div>
         <h4 className="font-bold mt-2">Etude de la mobilite</h4>
-        <div className="flex flex-wrap gap-4 items-end">
+        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end">
           {NUMERIC_MOBILITE.map(renderNumericInput)}
         </div>
       </div>
@@ -402,7 +407,8 @@ function SpermogrammeFormSection({ excepValues, setExcepValues, conclusionsList 
       {/* SPERMOCYTOGRAMME */}
       <div>
         <h4 className="font-bold mt-2">Spermocytogramme (morphologie)</h4>
-        <table className="table table-compact w-full">
+        {/* Sous 768px : une carte par ligne (pas de defilement de cote) */}
+        <table className="table table-compact w-full table-cartes">
           <thead>
             <tr>
               <th></th>
@@ -414,8 +420,8 @@ function SpermogrammeFormSection({ excepValues, setExcepValues, conclusionsList 
           <tbody>
             {MORPHO_FIELDS.map((m) => (
               <tr key={m.key}>
-                <td>{m.label}</td>
-                <td>
+                <td data-titre>{m.label}</td>
+                <td data-label="Nombre">
                   <input
                     type="text"
                     inputMode="numeric"
@@ -424,7 +430,7 @@ function SpermogrammeFormSection({ excepValues, setExcepValues, conclusionsList 
                     onChange={(e) => updateMorphoField(m.key, 'count', e.target.value)}
                   />
                 </td>
-                <td>
+                <td data-label="%">
                   <input
                     type="text"
                     inputMode="decimal"
@@ -433,7 +439,7 @@ function SpermogrammeFormSection({ excepValues, setExcepValues, conclusionsList 
                     onChange={(e) => updateMorphoField(m.key, 'pourcentage', e.target.value)}
                   />
                 </td>
-                <td className="text-gray-500 text-sm">
+                <td data-label="Ref" className="text-gray-500 text-sm">
                   {sp[m.key]?.reference || ''}
                 </td>
               </tr>
@@ -446,12 +452,12 @@ function SpermogrammeFormSection({ excepValues, setExcepValues, conclusionsList 
           <input
             type="text"
             inputMode="decimal"
-            className="input input-bordered w-[180px]"
+            className="input input-bordered w-full sm:w-[180px]"
             placeholder="ex: 2,59"
             value={sp.indexAnomaliesMultiples?.valeur ?? ''}
             onChange={(e) => updateMorphoField('indexAnomaliesMultiples', 'valeur', e.target.value)}
           />
-          <small className="text-gray-500">
+          <small className="text-gray-500 max-lg:text-xs">
             Normes : {sp.indexAnomaliesMultiples?.reference || '< 1,6'}
             <br />
             <span className="italic">
@@ -470,11 +476,12 @@ function SpermogrammeFormSection({ excepValues, setExcepValues, conclusionsList 
       {/* CONCLUSION */}
       <div>
         <h4 className="font-bold mt-2">Conclusion</h4>
-        <div className="flex flex-wrap gap-4 items-end">
+        {/* Sous 1024px, la conclusion choisie (une phrase) passe à la ligne au lieu d'être coupée */}
+        <div className="flex flex-col gap-4 sm:grid sm:grid-cols-2 lg:flex lg:flex-row lg:flex-wrap lg:items-end">
           <div className="flex flex-col">
             <label className="label">Spermogramme</label>
             <select
-              className="select select-bordered w-[300px]"
+              className="select select-bordered w-full lg:w-[300px] max-lg:h-auto max-lg:whitespace-normal max-lg:py-2 max-lg:leading-5"
               value={sp.conclusionSpermogramme ?? ''}
               onChange={(e) => updateScalar('conclusionSpermogramme', e.target.value)}
             >
@@ -487,7 +494,7 @@ function SpermogrammeFormSection({ excepValues, setExcepValues, conclusionsList 
           <div className="flex flex-col">
             <label className="label">Spermocytogramme</label>
             <select
-              className="select select-bordered w-[220px]"
+              className="select select-bordered w-full lg:w-[220px] max-lg:h-auto max-lg:whitespace-normal max-lg:py-2 max-lg:leading-5"
               value={sp.conclusionSpermocytogramme ?? ''}
               onChange={(e) => updateScalar('conclusionSpermocytogramme', e.target.value)}
             >

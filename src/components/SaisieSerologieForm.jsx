@@ -172,8 +172,20 @@ function SaisieSerologieForm({
     )
 
   return (
-    <div className="space-y-4">
-      <div>
+    <div className="space-y-4 max-lg:-mr-4 max-lg:pr-4">
+      {/* Sous 1024px : croix qui reste visible pendant le défilement (même
+          effet que « Fermer », tout en bas), posée dans la marge de droite.
+          Bloc de hauteur nulle : -mb-4 annule l'espace que space-y-4 ajoute
+          après lui. */}
+      <form method="dialog" className="sticky top-0 z-30 -mb-4 h-0">
+        <button
+          className="btn btn-circle btn-ghost btn-sm absolute -right-2 -top-2 bg-base-100 ring-1 ring-base-300 sm:-right-4 sm:-top-4 lg:hidden"
+          aria-label="Fermer"
+        >
+          ✕
+        </button>
+      </form>
+      <div className="max-lg:pr-10">
         <h3 className="font-bold text-lg">Sérologies IgG + IgM</h3>
         <p className="text-sm">
           Les deux résultats se saisissent ensemble ; le statut sérologique
@@ -199,7 +211,7 @@ function SaisieSerologieForm({
           >
             <h4 className="font-semibold">{p.base}</h4>
 
-            <div className="flex flex-wrap gap-3 items-end">
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
               <label className="form-control">
                 <span className="label-text">Machine utilisée</span>
                 <select
@@ -283,7 +295,8 @@ function SaisieSerologieForm({
               </label>
             </div>
 
-            <table className="table table-sm">
+            {/* Sous 768px : une carte par paramètre (IgG, IgM) */}
+            <table className="table table-sm table-cartes">
               <thead>
                 <tr>
                   <th>Paramètre</th>
@@ -294,18 +307,18 @@ function SaisieSerologieForm({
               <tbody>
                 {['G', 'M'].map((ig) => (
                   <tr key={ig}>
-                    <td>
+                    <td data-titre>
                       {p[ig].nom}
                       {existant(p[ig]) ? (
-                        <span className="badge badge-ghost badge-sm ml-2">
+                        <span className="badge badge-ghost badge-sm ml-2 shrink-0 whitespace-nowrap">
                           déjà saisi
                         </span>
                       ) : null}
                     </td>
-                    <td>
+                    <td data-label="Valeur">
                       <input
                         type="text"
-                        className="input input-bordered input-sm w-28"
+                        className="input input-bordered input-sm w-36 md:w-28"
                         aria-label={`Valeur ${p[ig].nom}`}
                         value={s[ig].valeur}
                         onChange={(e) =>
@@ -313,9 +326,9 @@ function SaisieSerologieForm({
                         }
                       />
                     </td>
-                    <td>
+                    <td data-label="Résultat qualitatif">
                       <select
-                        className="select select-bordered select-sm"
+                        className="select select-bordered select-sm w-36 md:w-auto"
                         aria-label={`Résultat qualitatif ${p[ig].nom}`}
                         value={s[ig].qualitatif}
                         onChange={(e) =>
@@ -366,7 +379,7 @@ function SaisieSerologieForm({
             )}
             <button
               type="button"
-              className="btn btn-primary btn-sm"
+              className="btn btn-primary btn-sm w-full sm:w-auto"
               onClick={() => enregistrer(p)}
               disabled={enCours === p.base}
             >

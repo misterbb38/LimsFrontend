@@ -392,7 +392,19 @@ formData.append('pc2', pc2Quantity * 4000) // Calculer le montant total PC2
       {showModal && (
         <div className="modal modal-open">
           <div className="modal-box w-11/12 max-w-3xl">
-            <h3 className="font-bold text-lg">Modifier l'analyse</h3>
+            {/* Sous 1024px : croix qui reste visible pendant le defilement
+                (meme effet que « Annuler », tout en bas) */}
+            <div className="modal-fermer lg:hidden">
+              <button
+                type="button"
+                className="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
+                aria-label="Fermer"
+                onClick={() => setShowModal(false)}
+              >
+                ✕
+              </button>
+            </div>
+            <h3 className="font-bold text-lg max-lg:pr-10">Modifier l'analyse</h3>
             {!pret && (
               <div className="flex items-center gap-2 py-2 text-sm opacity-70">
                 <span className="loading loading-spinner loading-sm text-primary"></span>
@@ -424,7 +436,7 @@ formData.append('pc2', pc2Quantity * 4000) // Calculer le montant total PC2
                       value={numeroTest}
                       onChange={(e) => setNumeroTest(e.target.value)}
                       required
-                      className="input input-bordered input-warning w-full max-w-xs"
+                      className="input input-bordered input-warning w-full sm:max-w-xs"
                     />
                   </div>
                 )}
@@ -467,14 +479,16 @@ formData.append('pc2', pc2Quantity * 4000) // Calculer le montant total PC2
                 </select>
                 <div className="flex flex-wrap gap-2 mt-2">
                   {selectedTests.map((test) => (
+                    // Sous 1024px : etiquette plus haute, nom long sur plusieurs
+                    // lignes et croix de retrait assez grande pour le doigt.
                     <div
                       key={test._id}
-                      className="badge badge-primary badge-outline"
+                      className="badge badge-primary badge-outline max-lg:h-auto max-lg:max-w-full max-lg:py-0 max-lg:pl-3 max-lg:pr-0 max-lg:text-left"
                     >
                       {test.nom}
                       <FontAwesomeIcon
                         icon={faTimes}
-                        className="ml-2 cursor-pointer"
+                        className="ml-2 cursor-pointer max-lg:ml-0 max-lg:box-content max-lg:shrink-0 max-lg:px-3 max-lg:py-2.5"
                         onClick={() => handleTestRemoval(test._id)}
                       />
                     </div>
@@ -520,11 +534,13 @@ formData.append('pc2', pc2Quantity * 4000) // Calculer le montant total PC2
                   Assurance / IPM+Sococim / Clinique. Un seul partenaire
                   choisi pilote la tarification. */}
               <div className="form-control">
-                <label className="cursor-pointer label">
+                {/* Telephone : la question au-dessus, Oui / Non dessous (a cote,
+                    « Oui » et « Non » etaient coupes en deux). */}
+                <label className="cursor-pointer label max-sm:flex-col max-sm:items-start">
                   <span className="label-text">
                     Le patient a-t-il un partenaire ?
                   </span>
-                  <div className="flex mt-2">
+                  <div className="flex mt-2 max-lg:items-center">
                     <input
                       type="radio"
                       name="hasPartenaire"
@@ -537,7 +553,7 @@ formData.append('pc2', pc2Quantity * 4000) // Calculer le montant total PC2
                     <input
                       type="radio"
                       name="hasPartenaire"
-                      className="radio radio-primary ml-4"
+                      className="radio radio-primary ml-4 max-lg:ml-8"
                       value="non"
                       checked={hasPartenaire === 'non'}
                       onChange={() => {
@@ -566,10 +582,10 @@ formData.append('pc2', pc2Quantity * 4000) // Calculer le montant total PC2
                       placeholder="Filtrer les assurances..."
                       value={searchTermPartenaire}
                       onChange={(e) => setSearchTermPartenaire(e.target.value)}
-                      className="input input-bordered w-full max-w-xs mb-1"
+                      className="input input-bordered w-full sm:max-w-xs mb-1"
                     />
                     <select
-                      className="select select-primary w-full max-w-xs mb-2"
+                      className="select select-primary w-full sm:max-w-xs mb-2"
                       value={
                         selectedPartenaireType === 'assurance'
                           ? selectedPartenaireId
@@ -594,10 +610,10 @@ formData.append('pc2', pc2Quantity * 4000) // Calculer le montant total PC2
                       placeholder="Filtrer IPM / Sococim..."
                       value={searchTermIpm}
                       onChange={(e) => setSearchTermIpm(e.target.value)}
-                      className="input input-bordered w-full max-w-xs mb-1"
+                      className="input input-bordered w-full sm:max-w-xs mb-1"
                     />
                     <select
-                      className="select select-primary w-full max-w-xs mb-2"
+                      className="select select-primary w-full sm:max-w-xs mb-2"
                       value={
                         ['ipm', 'sococim'].includes(selectedPartenaireType)
                           ? selectedPartenaireId
@@ -622,10 +638,10 @@ formData.append('pc2', pc2Quantity * 4000) // Calculer le montant total PC2
                       placeholder="Filtrer les cliniques..."
                       value={searchTermClinique}
                       onChange={(e) => setSearchTermClinique(e.target.value)}
-                      className="input input-bordered w-full max-w-xs mb-1"
+                      className="input input-bordered w-full sm:max-w-xs mb-1"
                     />
                     <select
-                      className="select select-primary w-full max-w-xs mb-2"
+                      className="select select-primary w-full sm:max-w-xs mb-2"
                       value={selectedCliniqueId}
                       onChange={(e) => handleSelectClinique(e.target.value)}
                     >
@@ -644,7 +660,7 @@ formData.append('pc2', pc2Quantity * 4000) // Calculer le montant total PC2
                       <input
                         type="number"
                         placeholder="Pourcentage de couverture"
-                        className="input input-primary w-full max-w-xs mt-2"
+                        className="input input-primary w-full sm:max-w-xs mt-2"
                         value={pourcentageCouverture}
                         onChange={(e) =>
                           setPourcentageCouverture(e.target.value)
@@ -686,7 +702,7 @@ formData.append('pc2', pc2Quantity * 4000) // Calculer le montant total PC2
     min="0"
     value={pc1Quantity}
     onChange={(e) => setPc1Quantity(parseInt(e.target.value) || 0)}
-    className="input input-bordered input-primary w-full max-w-xs"
+    className="input input-bordered input-primary w-full sm:max-w-xs"
     placeholder="Ex: 2 pour sang + urine"
   />
   <span className="text-sm text-gray-600 mt-1">
@@ -703,7 +719,7 @@ formData.append('pc2', pc2Quantity * 4000) // Calculer le montant total PC2
     min="0"
     value={pc2Quantity}
     onChange={(e) => setPc2Quantity(parseInt(e.target.value) || 0)}
-    className="input input-bordered input-primary w-full max-w-xs"
+    className="input input-bordered input-primary w-full sm:max-w-xs"
     placeholder="Nombre de prélèvements PC2"
   />
   <span className="text-sm text-gray-600 mt-1">
@@ -718,11 +734,11 @@ formData.append('pc2', pc2Quantity * 4000) // Calculer le montant total PC2
                   type="number"
                   value={deplacement}
                   onChange={(e) => setDeplacement(e.target.value)}
-                  className="input input-bordered input-primary w-full max-w-xs"
+                  className="input input-bordered input-primary w-full sm:max-w-xs"
                 />
               </div>
               <div className="form-control">
-                <label className="cursor-pointer label">
+                <label className="cursor-pointer label max-sm:gap-3">
                   <span className="label-text">Avez-vous une réduction ?</span>
                   <div className="flex mt-2">
                     <input
@@ -748,7 +764,7 @@ formData.append('pc2', pc2Quantity * 4000) // Calculer le montant total PC2
                 {hasReduction === 'oui' && (
                   <>
                     <select
-                      className="select select-primary w-full max-w-xs mt-2"
+                      className="select select-primary w-full sm:max-w-xs mt-2"
                       value={reductionType}
                       onChange={(e) => {
                         setReductionType(e.target.value)
@@ -765,7 +781,7 @@ formData.append('pc2', pc2Quantity * 4000) // Calculer le montant total PC2
                     <input
                       type="number"
                       placeholder="Valeur de la réduction"
-                      className="input input-primary w-full max-w-xs mt-2"
+                      className="input input-primary w-full sm:max-w-xs mt-2"
                       value={reductionValue}
                       onChange={(e) => setReductionValue(e.target.value)}
                     />
@@ -779,7 +795,7 @@ formData.append('pc2', pc2Quantity * 4000) // Calculer le montant total PC2
                 </label>
                 <input
                   type="file"
-                  className="file-input file-input-bordered file-input-primary w-full max-w-xs"
+                  className="file-input file-input-bordered file-input-primary w-full sm:max-w-xs"
                   onChange={handleOrdonnanceChange}
                 />
               </div>
@@ -825,7 +841,8 @@ formData.append('pc2', pc2Quantity * 4000) // Calculer le montant total PC2
                   }}
                 />
               </div>
-              <div className="modal-action">
+              {/* Telephone : « Enregistrer » au-dessus d'« Annuler » */}
+              <div className="modal-action max-sm:!flex-col">
                 {isLoading ? (
                   <div className="flex justify-center items-center">
                     <span className="loading loading-spinner text-primary"></span>
@@ -839,9 +856,11 @@ formData.append('pc2', pc2Quantity * 4000) // Calculer le montant total PC2
                     Enregistrer
                   </button>
                 )}
+                {/* !ml-0 : la marge DaisyUI entre boutons ferait deborder le
+                    bouton pleine largeur du telephone */}
                 <button
                   type="button"
-                  className="btn"
+                  className="btn max-sm:!ml-0"
                   onClick={() => setShowModal(false)}
                 >
                   Annuler

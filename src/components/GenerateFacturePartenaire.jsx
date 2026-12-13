@@ -605,7 +605,18 @@ function GenerateFacturePartenaire({
     }
   }
 
-  return <FontAwesomeIcon icon={faFilePdf} onClick={generatePDF} />
+  // Bouton : zone tactile de 44px sous 1024px ; sur ordinateur, l'icone
+  // seule comme avant.
+  return (
+    <button
+      type="button"
+      onClick={generatePDF}
+      aria-label="Facture PDF"
+      className="max-lg:inline-flex max-lg:h-11 max-lg:w-11 max-lg:items-center max-lg:justify-center max-lg:rounded-lg max-lg:border max-lg:border-base-300 max-lg:text-lg"
+    >
+      <FontAwesomeIcon icon={faFilePdf} />
+    </button>
+  )
 }
 
 GenerateFacturePartenaire.propTypes = {
