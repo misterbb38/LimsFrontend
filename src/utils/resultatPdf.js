@@ -615,6 +615,40 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
     return block(cells, { minSize: size })
   }
 
+  // Anteriorites des blocs detailles (NFS, LDL, ionogramme...) : pendant la
+  // construction d'un test, associe chaque cellule { valeur, ... } du resultat
+  // a la meme cellule du resultat precedent du patient.
+  let antCellules = null
+  let antDateRestante = ''
+  const preparerAnteriorites = (test) => {
+    antCellules = new WeakMap()
+    antDateRestante = formatDate(test?.dernierResultatAnterieur?.date)
+    const lier = (a, b) => {
+      if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return
+      antCellules.set(a, b)
+      for (const k of Object.keys(a)) lier(a[k], b[k])
+    }
+    lier(test?.exceptions, test?.dernierResultatAnterieur?.exceptions)
+  }
+  /**
+   * { ant, antDate } depuis la mesure precedente (cellule { valeur } ou valeur
+   * brute) ; la date n'est ecrite qu'une fois par test.
+   */
+  const antDepuis = (avant) => {
+    const v = avant !== null && typeof avant === 'object' ? avant.valeur : avant
+    if (v === undefined || v === null || String(v).trim() === '') return {}
+    const antDate = antDateRestante
+    antDateRestante = ''
+    return { ant: String(v), antDate }
+  }
+  /** Idem, pour la cellule du resultat precedent qui correspond a `cell`. */
+  const antDe = (cell) =>
+    antDepuis(
+      cell && typeof cell === 'object' && antCellules
+        ? antCellules.get(cell)
+        : undefined
+    )
+
   /** Ligne construite depuis une cellule { valeur, unite, reference } du modele. */
   const cellRow = (label, cell, fb = {}, o = {}) => {
     const isObj = cell !== null && typeof cell === 'object'
@@ -631,6 +665,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
       ref,
       bold: o.bold,
       valueBold: o.valueBold,
+      ...(o.avant !== undefined ? antDepuis(o.avant) : antDe(cell)),
     })
   }
 
@@ -699,10 +734,13 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
     ]
   }
 
-  const exceptionNodes = (test) => {
+  const exceptionNodes = (test, dateDejaEcrite = false) => {
     const ex = test.exceptions
     const out = []
     if (!ex) return out
+    preparerAnteriorites(test)
+    // La ligne principale porte deja la date de l'anteriorite.
+    if (dateDejaEcrite) antDateRestante = ''
     const push = (rows, o = {}) => {
       const list = rows.filter(Boolean)
       if (list.length) out.push(group(list, o), gap(o.gapAfter ?? 1.5))
@@ -797,8 +835,14 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
           const cell = ex.ionogramme[key]
           const val =
             cell !== null && typeof cell === 'object' ? cell.valeur : cell
+          // Valeurs plates ("135.6") : l'anteriorite est lue par sa cle.
+          const avant =
+            test.dernierResultatAnterieur?.exceptions?.ionogramme?.[key]
           return filled(val)
-            ? cellRow(label, cell, fb, { valueBold: true })
+            ? cellRow(label, cell, fb, {
+                valueBold: true,
+                avant: avant === undefined ? null : avant,
+              })
             : null
         })
       )
@@ -1043,6 +1087,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
               value: h[key].valeur,
               unit: h[key].unite,
               ref: h[key].reference,
+              ...antDe(h[key]),
             })
           )
         if (rows.length)
@@ -1062,6 +1107,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
                 value: l[key].valeur,
                 unit: l[key].unite,
                 ref: l[key].reference,
+                ...antDe(l[key]),
               })
             : null
         const formule = (key, label) => {
@@ -1074,6 +1120,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
             value: c.valeur,
             unit: c.unite,
             ref: c.referenceValeur,
+            ...antDe(c),
           })
         }
         const rows = [
@@ -1285,6 +1332,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
           ref,
           valueBold: true,
           valueSize: 11,
+          ...antDe(c),
         }),
         note(
           '* Calculé selon la formule de Friedewald - valable si triglycérides < 3,5 g/L',
@@ -2142,7 +2190,9 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
   /** Lignes communes en fin de gabarit : anteriorite, commentaire. */
   const complements = (test) => {
     const out = []
-    const ant = clean(test.dernierResultatAnterieur?.valeur)
+    const ant =
+      clean(test.dernierResultatAnterieur?.valeur) ||
+      clean(test.dernierResultatAnterieur?.qualitatif)
     if (ant) {
       const d = formatDate(test.dernierResultatAnterieur?.date)
       out.push(gap(2), ...texte(`Antériorités : ${ant}${d ? ` (${d})` : ''}`))
@@ -2882,7 +2932,9 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
         : qualitatifSeul
           ? qualitatif
           : clean(test.valeur)
-      const ant = clean(test.dernierResultatAnterieur?.valeur)
+      const ant =
+        clean(test.dernierResultatAnterieur?.valeur) ||
+        clean(test.dernierResultatAnterieur?.qualitatif)
       // L'unite ecrite dans la valeur de reference ("< 2,00 g/L") est affichee
       // a cote du resultat ; la reference garde ses bornes dans sa colonne.
       const refBrute = hasExceptions ? '' : refGlobale
@@ -2934,7 +2986,7 @@ export function renderResultatPdf(doc, invoice, assets = {}) {
         )
       }
 
-      const exNodes = exceptionNodes(test)
+      const exNodes = exceptionNodes(test, !!ant)
       if (exNodes.length) {
         // Titre, prelevement et technique ne restent jamais seuls en bas de
         // page : ils emmenent le debut du premier tableau de resultats.
