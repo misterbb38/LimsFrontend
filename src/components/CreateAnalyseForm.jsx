@@ -5,6 +5,7 @@ import { faTimes } from '@fortawesome/free-solid-svg-icons'
 import SpermogrammeFormSection from './SpermogrammeFormSection'
 import PaiementsSection from './PaiementsSection'
 import RecapPaiement from './RecapPaiement'
+import { aujourdhui } from '../utils/dateDossier'
 
 function CreateAnalyseForm({ onAnalyseChange, preselectedUserId }) {
   const [selectedPartenaireType, setSelectedPartenaireType] = useState('')
@@ -32,6 +33,10 @@ function CreateAnalyseForm({ onAnalyseChange, preselectedUserId }) {
   // d'analyse (dossier) au lieu de la generation automatique.
   const [modeTest, setModeTest] = useState(false)
   const [numeroTest, setNumeroTest] = useState('')
+  // Date du dossier : aujourd'hui par defaut. On la change pour enregistrer
+  // un ancien resultat a sa vraie date (le compte rendu, les anteriorites
+  // et la facturation suivent cette date).
+  const [dateDossier, setDateDossier] = useState(aujourdhui)
   const [pourcentageCouverture, setPourcentageCouverture] = useState('')
   // const [pc1, setPc1] = useState(false)
   // const [pc2, setPc2] = useState(false)
@@ -267,6 +272,7 @@ const [pc2Quantity, setPc2Quantity] = useState(0)
   setTypeAnalyse('Interne')
   setModeTest(false)
   setNumeroTest('')
+  setDateDossier(aujourdhui())
 }
 
   // Calcul LIVE des prix (reproduction de la logique du controller
@@ -375,6 +381,12 @@ if (pc2Quantity > 0) formData.append('pc2', pc2Quantity * 4000)
     if (modeTest && numeroTest.trim() !== '') {
       formData.append('modeTest', 'true')
       formData.append('identifiantManuel', numeroTest.trim())
+    }
+
+    // Date du dossier : envoyee seulement si ce n'est pas aujourd'hui
+    // (sinon le serveur date le dossier lui-meme).
+    if (dateDossier && dateDossier !== aujourdhui()) {
+      formData.append('dateDossier', dateDossier)
     }
 
     if (statusPayement === 'Reliquat') {
@@ -493,6 +505,26 @@ if (pc2Quantity > 0) formData.append('pc2', pc2Quantity * 4000)
                 />
               </div>
             )}
+          </div>
+
+          {/* Date du dossier : a changer pour un ancien resultat */}
+          <div className="form-control mb-3">
+            <label className="label" htmlFor="date-dossier-creation">
+              <span className="label-text">Date du dossier</span>
+            </label>
+            <input
+              id="date-dossier-creation"
+              type="date"
+              className="input input-bordered w-full sm:max-w-xs"
+              value={dateDossier}
+              max={aujourdhui()}
+              onChange={(e) => setDateDossier(e.target.value)}
+            />
+            <span className="mt-1 text-xs opacity-70">
+              {dateDossier && dateDossier !== aujourdhui()
+                ? 'Dossier antidaté : cette date apparaîtra sur le compte rendu, dans les antériorités et dans la facturation.'
+                : 'Aujourd’hui par défaut. Pour un ancien résultat, mettez la vraie date du dossier.'}
+            </span>
           </div>
 
           <div>

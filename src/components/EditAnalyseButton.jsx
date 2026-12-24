@@ -4,6 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faEdit, faTimes } from '@fortawesome/free-solid-svg-icons'
 import PaiementsSection from './PaiementsSection'
 import RecapPaiement from './RecapPaiement'
+import { aujourdhui, jourDuDossier } from '../utils/dateDossier'
 
 function EditAnalyseButton({ analyseId, onAnalyseUpdated }) {
   const [showModal, setShowModal] = useState(false)
@@ -23,6 +24,10 @@ function EditAnalyseButton({ analyseId, onAnalyseUpdated }) {
 const [pc2Quantity, setPc2Quantity] = useState(0)
   const [deplacement, setDeplacement] = useState(0)
   const [dateDeRecuperation, setDateDeRecuperation] = useState('')
+  // Date du dossier (jour de createdAt). `dateDossierInitiale` sert a
+  // n'envoyer la date que si elle a vraiment ete changee.
+  const [dateDossier, setDateDossier] = useState('')
+  const [dateDossierInitiale, setDateDossierInitiale] = useState('')
   const [avance, setAvance] = useState(0) // Nouvel état pour l'avance
   const [paiements, setPaiements] = useState([])
   const [prixPatient, setPrixPatient] = useState(0)
@@ -147,6 +152,9 @@ const [pc2Quantity, setPc2Quantity] = useState(0)
         setSelectedTests(Array.isArray(data.data.tests) ? data.data.tests : [])
         setOrdonnancePdf(data.data.ordonnancePdf || null)
         setNumeroTest(data.data.identifiant || '')
+        const jour = jourDuDossier(data.data.createdAt)
+        setDateDossier(jour)
+        setDateDossierInitiale(jour)
         const partenaireId =
           data.data.partenaireId && data.data.partenaireId._id
             ? data.data.partenaireId._id
@@ -349,6 +357,10 @@ formData.append('pc2', pc2Quantity * 4000) // Calculer le montant total PC2
       formData.append('modeTest', 'true')
       formData.append('identifiantManuel', numeroTest.trim())
     }
+    // Date du dossier : envoyee seulement si elle a ete changee.
+    if (dateDossier && dateDossier !== dateDossierInitiale) {
+      formData.append('dateDossier', dateDossier)
+    }
     if (statusPayement === 'Reliquat') {
       formData.append('avance', avance) // Ajouter l'avance au formData
       console.log('Avance ajoutée au formData:', avance) // Vérification
@@ -440,6 +452,26 @@ formData.append('pc2', pc2Quantity * 4000) // Calculer le montant total PC2
                     />
                   </div>
                 )}
+              </div>
+
+              {/* Date du dossier : a corriger pour un ancien resultat */}
+              <div className="form-control mb-3">
+                <label className="label" htmlFor={`date-dossier-${analyseId}`}>
+                  <span className="label-text">Date du dossier</span>
+                </label>
+                <input
+                  id={`date-dossier-${analyseId}`}
+                  type="date"
+                  className="input input-bordered w-full sm:max-w-xs"
+                  value={dateDossier}
+                  max={aujourdhui()}
+                  onChange={(e) => setDateDossier(e.target.value)}
+                />
+                <span className="mt-1 text-xs opacity-70">
+                  {dateDossier && dateDossier !== dateDossierInitiale
+                    ? 'La date sera modifiée : elle apparaîtra sur le compte rendu, dans les antériorités et dans la facturation.'
+                    : 'Pour un ancien résultat, mettez la vraie date du dossier.'}
+                </span>
               </div>
 
               <div className="form-control">
